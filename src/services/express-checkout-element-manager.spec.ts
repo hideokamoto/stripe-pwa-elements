@@ -87,7 +87,7 @@ describe('ExpressCheckoutElementManager', () => {
     it('should throw error when stripe service not initialized', async () => {
       mockStripeService.getElements.mockReturnValue(undefined);
 
-      await expect(manager.initialize(containerElement, { mode: 'payment' })).rejects.toThrow('StripeService not initialized. Call StripeService.initialize() first.');
+      await expect(manager.initialize(containerElement, { mode: 'payment' })).rejects.toThrow('Stripe is not initialized. Call initialize() first.');
     });
 
     it('should create express checkout element with provided options', async () => {

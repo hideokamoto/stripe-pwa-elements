@@ -287,14 +287,6 @@ class StripeServiceClass implements IStripeService {
 }
 
 /**
- * Singleton instance of StripeService (for backward compatibility)
- * New code should use ServiceFactory for better testability
- *
- * @deprecated Use ServiceFactory.createStripeService() for better DI support
- */
-export const StripeService = new StripeServiceClass();
-
-/**
  * Export class for DI usage
  */
 export { StripeServiceClass };

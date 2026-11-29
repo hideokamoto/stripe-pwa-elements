@@ -84,7 +84,7 @@ describe('PaymentElementManager', () => {
     it('should throw error when stripe service not initialized', async () => {
       mockStripeService.getElements.mockReturnValue(undefined);
 
-      await expect(manager.initialize(containerElement)).rejects.toThrow('StripeService not initialized. Call StripeService.initialize() first.');
+      await expect(manager.initialize(containerElement)).rejects.toThrow('Stripe is not initialized. Call initialize() first.');
     });
 
     it('should create payment element with default options', async () => {
@@ -149,7 +149,7 @@ describe('PaymentElementManager', () => {
       mockStripeService.getCheckout.mockReturnValue(undefined);
 
       await expect(manager.initialize(containerElement)).rejects.toThrow(
-        'StripeService not initialized with Checkout Session. Call StripeService.initializeWithCheckoutSession() first.',
+        'Stripe Checkout is not initialized. Call initializeWithCheckoutSession() first.',
       );
     });
 

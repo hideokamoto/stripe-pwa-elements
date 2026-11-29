@@ -1,9 +1,9 @@
 import type { StripeCheckoutElementsSdk, StripeElements } from '@stripe/stripe-js';
 import type { IStripeService } from './interfaces';
 
-export const STRIPE_ELEMENTS_NOT_INITIALIZED_MESSAGE = 'StripeService not initialized. Call StripeService.initialize() first.' as const;
+export const STRIPE_ELEMENTS_NOT_INITIALIZED_MESSAGE = 'Stripe is not initialized. Call initialize() first.' as const;
 
-export const STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE = 'StripeService not initialized with Checkout Session. Call StripeService.initializeWithCheckoutSession() first.' as const;
+export const STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE = 'Stripe Checkout is not initialized. Call initializeWithCheckoutSession() first.' as const;
 
 /**
  * Returns mounted Stripe Elements when the service finished Payment Intent (or Elements) initialization.
