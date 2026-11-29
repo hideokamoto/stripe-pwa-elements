@@ -22,6 +22,7 @@
 | -------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `linkAuthenticationChange` | Link Authentication Element change event Emitted when the email value changes | `CustomEvent<{ stripe: Stripe; linkAuthenticationElement: StripeLinkAuthenticationElement; email?: string; }>` |
 | `stripeLoaded`             | Stripe Client loaded event                                                    | `CustomEvent<{ stripe: Stripe; }>`                                                                             |
+| `stripeLoadFailed`         | Emitted when Stripe.js failed to load during `initStripe`.                    | `CustomEvent<void>`                                                                                            |
 
 
 ## Methods
@@ -42,10 +43,10 @@ Get Stripe.js, and initialize elements
 
 #### Parameters
 
-| Name             | Type                          | Description |
-| ---------------- | ----------------------------- | ----------- |
-| `publishableKey` | `string`                      |             |
-| `options`        | `{ stripeAccount?: string; }` |             |
+| Name             | Type                                                                                         | Description |
+| ---------------- | -------------------------------------------------------------------------------------------- | ----------- |
+| `publishableKey` | `string`                                                                                     |             |
+| `options`        | `{ stripeAccount?: string; appearance?: Appearance; customerSessionClientSecret?: string; }` |             |
 
 #### Returns
 

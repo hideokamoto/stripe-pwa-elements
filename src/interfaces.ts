@@ -1,3 +1,4 @@
+import type { Appearance } from '@stripe/stripe-js';
 import {
   Stripe,
   StripeCardCvcElement,
@@ -94,6 +95,8 @@ export type DefaultFormSubmitResult = Error | PaymentIntentResult | SetupIntentR
  */
 export type InitStripeOptions = {
   stripeAccount?: string;
+  appearance?: Appearance;
+  customerSessionClientSecret?: string;
 };
 
 /**

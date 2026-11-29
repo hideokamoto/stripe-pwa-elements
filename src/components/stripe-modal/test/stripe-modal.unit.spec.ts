@@ -46,6 +46,25 @@ describe('stripe-modal unit tests', () => {
     });
 
     describe('#onOpenChange', () => {
+      it('marks in-flow siblings inert while open', () => {
+        document.body.innerHTML = '<main id="main"></main><div id="host"></div>';
+
+        const component = new StripeModal();
+        const host = document.getElementById('host') as HTMLElement;
+        const main = document.getElementById('main') as HTMLElement;
+
+        Object.defineProperty(component, 'el', { value: host, configurable: true });
+        component.close = { emit: vi.fn() } as any;
+
+        component.onOpenChange(true);
+
+        expect(main.hasAttribute('inert')).toBe(true);
+
+        component.onOpenChange(false);
+
+        expect(main.hasAttribute('inert')).toBe(false);
+      });
+
       it('should emit close event once and hide the modal when open becomes false', () => {
         const component = new StripeModal();
         const mockEmitter = vi.fn();

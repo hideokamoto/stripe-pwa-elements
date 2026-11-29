@@ -2,6 +2,7 @@ import { Component, Host, h, Prop, Method, Element, Event, EventEmitter, State, 
 import 'ionicons';
 import { checkPlatform } from '../../utils/utils';
 import { getDeepActiveElement, getTabbableElements } from '../../utils/focus';
+import { setModalBackgroundInert } from '../../utils/modal-background-inert';
 import { i18n } from '../../utils/i18n';
 
 @Component({
@@ -52,12 +53,18 @@ export class StripeModal {
    */
   private lastFocusedInside: EventTarget | null = null;
 
+  /** Siblings that received `inert` while the modal is open */
+  private inertedBackground: HTMLElement[] = [];
+
   @Watch('open')
   onOpenChange(open: boolean) {
     if (open) {
+      this.inertedBackground = setModalBackgroundInert(this.el, true);
       this.rememberFocus();
       this.openModalAnimation();
     } else {
+      setModalBackgroundInert(this.el, false);
+      this.inertedBackground = [];
       this.renderedOpen = false;
       this.shouldFocusOnRender = false;
       this.lastFocusedInside = null;
@@ -119,8 +126,16 @@ export class StripeModal {
     }
 
     if (this.open) {
+      this.inertedBackground = setModalBackgroundInert(this.el, true);
       this.rememberFocus();
       this.openModalAnimation();
+    }
+  }
+
+  disconnectedCallback() {
+    if (this.inertedBackground.length > 0) {
+      setModalBackgroundInert(this.el, false);
+      this.inertedBackground = [];
     }
   }
 

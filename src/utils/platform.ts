@@ -23,7 +23,6 @@ export const setupPlatforms = (win: any = window) => {
 
   if (platforms == null) {
     platforms = win.Ionic.platforms = detectPlatforms(win);
-    platforms.forEach(p => win.document.documentElement.classList.add(`plt-${p}`));
   }
 
   return platforms;

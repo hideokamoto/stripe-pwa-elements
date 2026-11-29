@@ -4,10 +4,11 @@ import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, 
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
+import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { confirmCheckoutSession, confirmPaymentOrSetup, isSubmitButtonDisabled, buildSubmitEventProps } from './stripe-payment-element.helpers';
 
-import type { Stripe, StripeElements, StripeCheckoutElementsSdk } from '@stripe/stripe-js';
+import type { Appearance, Stripe, StripeElements, StripeCheckoutElementsSdk } from '@stripe/stripe-js';
 import type { StripeCheckoutConfirmResult } from '../../interfaces';
 
 /**
@@ -103,6 +104,8 @@ export class StripePaymentElement {
       applicationName: this.applicationName,
       // Payment Element needs the client secret when the Elements group is created
       clientSecret: this.intentClientSecret,
+      appearance: options?.appearance ?? this.appearance,
+      customerSessionClientSecret: options?.customerSessionClientSecret ?? this.customerSessionClientSecret,
     });
 
     await this.mountWhenLoaded(generation);
@@ -248,6 +251,16 @@ export class StripePaymentElement {
    * Optional id shared with other Stripe-backed components on the page so they use one Elements group
    */
   @Prop() readonly elementsGroup?: string;
+
+  /**
+   * Appearance options passed to `stripe.elements()` when using a client secret.
+   */
+  @Prop() readonly appearance?: Appearance;
+
+  /**
+   * Customer session client secret for the shared Elements group.
+   */
+  @Prop() readonly customerSessionClientSecret?: string;
 
   /**
    * The client secret from paymentIntent.create or setupIntent.create response
@@ -635,9 +648,7 @@ export class StripePaymentElement {
       return;
     }
 
-    if (this.stripeService.state.loadStripeStatus === 'failure') {
-      this.stripeLoadFailed?.emit();
-    }
+    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
 
     // If already successfully loaded, initialize elements immediately
     if (this.stripeService.state.loadStripeStatus === 'success') {

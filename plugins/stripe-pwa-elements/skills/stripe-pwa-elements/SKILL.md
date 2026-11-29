@@ -167,6 +167,9 @@ Elements group (for example address plus payment), set the same `elements-group`
 `return-url` overrides the return URL used by default PaymentIntent / SetupIntent
 confirm (otherwise the current page URL is used).
 
+Stripe-backed elements emit `stripeLoadFailed` when `initStripe` cannot load Stripe.js
+(`payment-sheet` uses `paymentSheetFailedToLoad` instead).
+
 ## Exact props, events and methods
 
 Do not guess attribute or event names. Look them up in the generated API, which always

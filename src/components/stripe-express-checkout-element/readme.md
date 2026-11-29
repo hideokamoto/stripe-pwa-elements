@@ -36,6 +36,7 @@ Provides one-click payment methods (Apple Pay, Google Pay, Link, PayPal, etc.)
 | `defaultConfirmResult` | Receive the result of default confirm action                                                                                                                                                                                              | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
 | `expressCheckoutClick` | Express Checkout click event Fired when user clicks on an express checkout button                                                                                                                                                         | `CustomEvent<StripeExpressCheckoutElementClickEvent>`                                                                                                                                                                                      |
 | `stripeLoaded`         | Stripe Client loaded event                                                                                                                                                                                                                | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
+| `stripeLoadFailed`     | Emitted when Stripe.js failed to load during `initStripe`.                                                                                                                                                                                | `CustomEvent<void>`                                                                                                                                                                                                                        |
 
 
 ## Methods
@@ -46,10 +47,10 @@ Get Stripe.js, and initialize elements
 
 #### Parameters
 
-| Name             | Type                          | Description |
-| ---------------- | ----------------------------- | ----------- |
-| `publishableKey` | `string`                      |             |
-| `options`        | `{ stripeAccount?: string; }` |             |
+| Name             | Type                                                                                         | Description |
+| ---------------- | -------------------------------------------------------------------------------------------- | ----------- |
+| `publishableKey` | `string`                                                                                     |             |
+| `options`        | `{ stripeAccount?: string; appearance?: Appearance; customerSessionClientSecret?: string; }` |             |
 
 #### Returns
 

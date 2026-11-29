@@ -8,11 +8,13 @@ import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AddressSubmitEvent, AddressSubmitHandler } from "./components/stripe-address-element/stripe-address-element";
 import { CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
 import { CheckoutSessionOptions, ExpressCheckoutElementOptions } from "./services/interfaces";
+import { Appearance } from "@stripe/stripe-js";
 import { CheckoutSessionFormSubmitResult, InitCheckoutSessionOptions, PaymentElementSubmitEvent, PaymentElementSubmitHandler } from "./components/stripe-payment-element/stripe-payment-element";
 import { PaymentSheetOptions, PaymentSheetPresentResult } from "./components/stripe-payment-sheet/stripe-payment-sheet.helpers";
 export { AddressSubmitEvent, AddressSubmitHandler } from "./components/stripe-address-element/stripe-address-element";
 export { CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
 export { CheckoutSessionOptions, ExpressCheckoutElementOptions } from "./services/interfaces";
+export { Appearance } from "@stripe/stripe-js";
 export { CheckoutSessionFormSubmitResult, InitCheckoutSessionOptions, PaymentElementSubmitEvent, PaymentElementSubmitHandler } from "./components/stripe-payment-element/stripe-payment-element";
 export { PaymentSheetOptions, PaymentSheetPresentResult } from "./components/stripe-payment-sheet/stripe-payment-sheet.helpers";
 export namespace Components {
@@ -497,6 +499,10 @@ export namespace Components {
     }
     interface StripePaymentElement {
         /**
+          * Appearance options passed to `stripe.elements()` when using a client secret.
+         */
+        "appearance"?: Appearance;
+        /**
           * Overwrite the application name that registered For wrapper library (like Capacitor)
           * @default 'stripe-pwa-elements'
          */
@@ -526,6 +532,10 @@ export namespace Components {
           * @example ``` <stripe-payment-element checkout-session-client-secret="cs_xxx_secret_xxx" checkout-session-return-url="https://example.com/return" /> ```
          */
         "checkoutSessionReturnUrl"?: string;
+        /**
+          * Customer session client secret for the shared Elements group.
+         */
+        "customerSessionClientSecret"?: string;
         /**
           * Optional id shared with other Stripe-backed components on the page so they use one Elements group
          */
@@ -769,6 +779,7 @@ export interface StripePaymentSheetCustomEvent<T> extends CustomEvent<T> {
 declare global {
     interface HTMLStripeAddressElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
+        "stripeLoadFailed": void;
         "formSubmit": AddressSubmitEvent;
     }
     interface HTMLStripeAddressElementElement extends Components.StripeAddressElement, HTMLStencilElement {
@@ -824,6 +835,7 @@ declare global {
     };
     interface HTMLStripeCurrencySelectorElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
+        "stripeLoadFailed": void;
         "currencyChange": CurrencySelectorChangeEvent;
     }
     /**
@@ -847,6 +859,7 @@ declare global {
     };
     interface HTMLStripeExpressCheckoutElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
+        "stripeLoadFailed": void;
         "confirm": StripeExpressCheckoutElementConfirmEvent;
         "expressCheckoutClick": StripeExpressCheckoutElementClickEvent;
         "cancel": void;
@@ -880,6 +893,7 @@ declare global {
     };
     interface HTMLStripeLinkAuthenticationElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
+        "stripeLoadFailed": void;
         "linkAuthenticationChange": LinkAuthenticationElementChangeEvent;
     }
     interface HTMLStripeLinkAuthenticationElementElement extends Components.StripeLinkAuthenticationElement, HTMLStencilElement {
@@ -1035,6 +1049,10 @@ declare namespace LocalJSX {
           * @example ``` const stripeElement = document.createElement('stripe-address-element'); customElements  .whenDefined('stripe-address-element')  .then(() => {     stripeElement       .addEventListener('formSubmit', async props => {         const { detail: { address } } = props;         console.log('Address submitted:', address);       })   }) ```
          */
         "onFormSubmit"?: (event: StripeAddressElementCustomEvent<AddressSubmitEvent>) => void;
+        /**
+          * Emitted when Stripe.js failed to load during `initStripe`.
+         */
+        "onStripeLoadFailed"?: (event: StripeAddressElementCustomEvent<void>) => void;
         /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-address-element'); customElements  .whenDefined('stripe-address-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);       });   }) ```
@@ -1242,6 +1260,10 @@ declare namespace LocalJSX {
          */
         "onCurrencyChange"?: (event: StripeCurrencySelectorCustomEvent<CurrencySelectorChangeEvent>) => void;
         /**
+          * Emitted when Stripe.js failed to load during `initStripe`.
+         */
+        "onStripeLoadFailed"?: (event: StripeCurrencySelectorCustomEvent<void>) => void;
+        /**
           * Stripe Client loaded event
           * @example ``` const stripeCurrencySelector = document.createElement('stripe-currency-selector'); customElements  .whenDefined('stripe-currency-selector')  .then(() => {     stripeCurrencySelector      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);       });   }) ```
          */
@@ -1324,6 +1346,10 @@ declare namespace LocalJSX {
          */
         "onExpressCheckoutClick"?: (event: StripeExpressCheckoutElementCustomEvent<StripeExpressCheckoutElementClickEvent>) => void;
         /**
+          * Emitted when Stripe.js failed to load during `initStripe`.
+         */
+        "onStripeLoadFailed"?: (event: StripeExpressCheckoutElementCustomEvent<void>) => void;
+        /**
           * Stripe Client loaded event
           * @example ``` const element = document.createElement('stripe-express-checkout-element'); customElements  .whenDefined('stripe-express-checkout-element')  .then(() => {     element.addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {       console.log('Stripe loaded', stripe)     });   }) ```
          */
@@ -1371,6 +1397,10 @@ declare namespace LocalJSX {
          */
         "onLinkAuthenticationChange"?: (event: StripeLinkAuthenticationElementCustomEvent<LinkAuthenticationElementChangeEvent>) => void;
         /**
+          * Emitted when Stripe.js failed to load during `initStripe`.
+         */
+        "onStripeLoadFailed"?: (event: StripeLinkAuthenticationElementCustomEvent<void>) => void;
+        /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-link-authentication-element'); customElements  .whenDefined('stripe-link-authentication-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);      });   }) ```
          */
@@ -1404,6 +1434,10 @@ declare namespace LocalJSX {
     }
     interface StripePaymentElement {
         /**
+          * Appearance options passed to `stripe.elements()` when using a client secret.
+         */
+        "appearance"?: Appearance;
+        /**
           * Overwrite the application name that registered For wrapper library (like Capacitor)
           * @default 'stripe-pwa-elements'
          */
@@ -1433,6 +1467,10 @@ declare namespace LocalJSX {
           * @example ``` <stripe-payment-element checkout-session-client-secret="cs_xxx_secret_xxx" checkout-session-return-url="https://example.com/return" /> ```
          */
         "checkoutSessionReturnUrl"?: string;
+        /**
+          * Customer session client secret for the shared Elements group.
+         */
+        "customerSessionClientSecret"?: string;
         /**
           * Optional id shared with other Stripe-backed components on the page so they use one Elements group
          */
@@ -1695,6 +1733,7 @@ declare namespace LocalJSX {
         "stripeAccount": string;
         "applicationName": string;
         "elementsGroup": string;
+        "customerSessionClientSecret": string;
         "intentClientSecret": string;
         "checkoutSessionClientSecret": string;
         "shouldUseDefaultFormSubmitAction": boolean;

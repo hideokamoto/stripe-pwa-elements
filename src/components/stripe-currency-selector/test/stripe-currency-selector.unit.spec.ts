@@ -355,6 +355,21 @@ describe('stripe-currency-selector unit tests', () => {
     });
   });
 
+  describe('stripeLoadFailed', () => {
+    it('emits when Stripe.js failed to load', async () => {
+      const element = new StripeCurrencySelector();
+      const emit = vi.fn();
+
+      element.stripeLoadFailed = { emit } as any;
+      mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.initialize.mockImplementation(async () => undefined);
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(emit).toHaveBeenCalled();
+    });
+  });
+
   describe('checkout session client secret alias', () => {
     it('stores checkoutSessionClientSecret in clientSecret and passes it to initialize', async () => {
       const element = new StripeCurrencySelector();

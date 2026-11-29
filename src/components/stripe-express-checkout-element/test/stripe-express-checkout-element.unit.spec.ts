@@ -399,6 +399,21 @@ describe('StripeExpressCheckoutElement', () => {
     });
   });
 
+  describe('stripeLoadFailed', () => {
+    it('emits when Stripe.js failed to load', async () => {
+      const element = new StripeExpressCheckoutElement();
+      const emit = vi.fn();
+
+      element.stripeLoadFailed = { emit } as any;
+      mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.initialize.mockImplementation(async () => undefined);
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(emit).toHaveBeenCalled();
+    });
+  });
+
   describe('client secret alias', () => {
     it('stores intentClientSecret in clientSecret and sends it to Stripe.js', async () => {
       const element = new StripeExpressCheckoutElement();

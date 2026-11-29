@@ -228,6 +228,20 @@ describe('StripeServiceClass', () => {
       expect(mockStripe.elements).toHaveBeenCalledWith(elementsOptions);
     });
 
+    it('passes appearance and customerSessionClientSecret with clientSecret', async () => {
+      await service.initialize('pk_test_xxx', {
+        clientSecret: 'pi_secret',
+        appearance: { theme: 'night' },
+        customerSessionClientSecret: 'cuss_secret',
+      });
+
+      expect(mockStripe.elements).toHaveBeenCalledWith({
+        clientSecret: 'pi_secret',
+        appearance: { theme: 'night' },
+        customerSessionClientSecret: 'cuss_secret',
+      });
+    });
+
     it('prefers clientSecret over elementsOptions', async () => {
       await service.initialize('pk_test_xxx', { clientSecret: 'pi_xxx_secret_xxx', elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
 

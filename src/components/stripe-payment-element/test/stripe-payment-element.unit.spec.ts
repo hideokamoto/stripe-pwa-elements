@@ -395,6 +395,27 @@ describe('stripe-payment-element unit tests', () => {
     });
   });
 
+  describe('Elements create options', () => {
+    it('passes appearance and customerSessionClientSecret to StripeService.initialize', async () => {
+      const element = mountPaymentElement();
+
+      (element as any).intentClientSecret = 'pi_secret';
+      (element as any).appearance = { theme: 'night' };
+      (element as any).customerSessionClientSecret = 'cuss_secret';
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(mockStripeService.initialize).toHaveBeenCalledWith(
+        'pk_test_xxx',
+        expect.objectContaining({
+          clientSecret: 'pi_secret',
+          appearance: { theme: 'night' },
+          customerSessionClientSecret: 'cuss_secret',
+        }),
+      );
+    });
+  });
+
   describe('conflicting client secrets', () => {
     it('sets an error when a watcher adds a second secret', async () => {
       const element = mountPaymentElement();

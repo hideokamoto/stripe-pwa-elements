@@ -23,10 +23,11 @@ Allows customers to select their preferred currency for Adaptive Pricing
 
 ## Events
 
-| Event            | Description                | Type                                 |
-| ---------------- | -------------------------- | ------------------------------------ |
-| `currencyChange` | Currency change event      | `CustomEvent<{ currency: string; }>` |
-| `stripeLoaded`   | Stripe Client loaded event | `CustomEvent<{ stripe: Stripe; }>`   |
+| Event              | Description                                                | Type                                 |
+| ------------------ | ---------------------------------------------------------- | ------------------------------------ |
+| `currencyChange`   | Currency change event                                      | `CustomEvent<{ currency: string; }>` |
+| `stripeLoaded`     | Stripe Client loaded event                                 | `CustomEvent<{ stripe: Stripe; }>`   |
+| `stripeLoadFailed` | Emitted when Stripe.js failed to load during `initStripe`. | `CustomEvent<void>`                  |
 
 
 ## Methods
@@ -47,10 +48,10 @@ Get Stripe.js, and initialize elements
 
 #### Parameters
 
-| Name             | Type                          | Description                                             |
-| ---------------- | ----------------------------- | ------------------------------------------------------- |
-| `publishableKey` | `string`                      | - Your Stripe publishable API key                       |
-| `options`        | `{ stripeAccount?: string; }` | - Optional initialization options (e.g., stripeAccount) |
+| Name             | Type                                                                                         | Description                                             |
+| ---------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
+| `publishableKey` | `string`                                                                                     | - Your Stripe publishable API key                       |
+| `options`        | `{ stripeAccount?: string; appearance?: Appearance; customerSessionClientSecret?: string; }` | - Optional initialization options (e.g., stripeAccount) |
 
 #### Returns
 
