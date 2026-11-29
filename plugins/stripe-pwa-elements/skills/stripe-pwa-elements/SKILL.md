@@ -199,10 +199,8 @@ Simplest path. The component calls `stripe.confirmPayment()` and emits the resul
     const el = document.querySelector('stripe-payment-element');
     el.addEventListener('defaultFormSubmitResult', ({ detail }) => {
       if (detail instanceof Error || detail.error) {
-        el.updateProgress('failure');
         console.error('Payment failed', detail);
       } else {
-        el.updateProgress('success');
         console.log('Payment succeeded', detail);
       }
     });
