@@ -70,11 +70,9 @@
           <p>
             <strong>Implementation Pattern:</strong>
           </p>
-          <pre><code>// 1. Create card modal and mount it
-const cardModal = document.createElement('stripe-card-element-modal');
+          <pre><code>const cardModal = document.createElement('stripe-card-element-modal');
 targetElement.appendChild(cardModal);
 
-// 2. Wait for the custom element, then configure
 await customElements.whenDefined('stripe-card-element-modal');
 cardModal.setAttribute('publishable-key', publishableKey);
 cardModal.setAttribute('intent-client-secret', clientSecret);
@@ -83,14 +81,12 @@ cardModal.setAttribute('should-use-default-form-submit-action', 'false');
 const cardElement = await cardModal.getStripeCardElementElement();
 await customElements.whenDefined('stripe-card-element');
 
-// 3. Custom submit (or omit step 3 and listen for defaultFormSubmitResult)
 cardElement.addEventListener('formSubmit', async ({ detail: { stripe, cardNumberElement } }) => {
   const result = await stripe.createPaymentMethod({ type: 'card', card: cardNumberElement });
   console.log(result);
   cardModal.updateProgress('success');
 });
 
-// 4. Open modal
 cardModal.setAttribute('open', 'true');</code></pre>
         </div>
       </div>

@@ -35,16 +35,11 @@ const read = (path: string): string => readFileSync(path, 'utf8');
 const skillMd = read(join(skillDir, 'SKILL.md'));
 const frontmatter = skillMd.split(/^---$/m)[1];
 
-/**
- * Components that exist in src/ but are deliberately left out of the skill.
- * Remove an entry once the component ships in a published release and the skill documents it.
- */
 const tagsNotInSkill: Record<string, string> = {
   'stripe-payment-sheet': 'not in a published npm release yet',
   'stripe-payment-request-button': 'deprecated; migrate to stripe-express-checkout-element',
 };
 
-/** Language names the skill uses for each i18n resource key */
 const languageNames: Record<string, string> = {
   'en': 'English',
   'ja': 'Japanese',

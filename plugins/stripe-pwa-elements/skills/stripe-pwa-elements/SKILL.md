@@ -202,7 +202,6 @@ Simplest path. The component calls `stripe.confirmPayment()` and emits the resul
       } else {
         el.updateProgress('success');
         console.log('Payment succeeded', detail);
-        // redirect to your success page, close modal, etc.
       }
     });
   });
@@ -260,7 +259,7 @@ el.addEventListener('checkoutSessionConfirmResult', ({ detail }) => {
     el.setErrorMessage(detail.error.message);
     el.updateProgress('failure');
   } else {
-    el.updateProgress('success'); // detail.session has the result
+    el.updateProgress('success');
   }
 });
 ```
@@ -283,7 +282,7 @@ Related attributes (Checkout Session mode only):
 const el = document.createElement('stripe-express-checkout-element');
 el.setAttribute('publishable-key', 'pk_test_xxxxx');
 el.setAttribute('client-secret', 'pi_xxxxx_secret_xxxxx');
-el.setAttribute('amount', '1099');      // minor units
+el.setAttribute('amount', '1099');
 el.setAttribute('currency', 'usd');
 el.setAttribute('button-height', '48px');
 document.getElementById('container').appendChild(el);
@@ -323,13 +322,12 @@ handling set `should-use-default-confirm-action="false"` and handle `confirm`.
       const { stripe, cardNumberElement } = detail;
       const result = await stripe.createPaymentMethod({
         type: 'card',
-        card: cardNumberElement, // also: cardExpiryElement, cardCVCElement
+        card: cardNumberElement,
       });
       if (result.error) {
         el.setErrorMessage(result.error.message);
         el.updateProgress('failure');
       } else {
-        // Send result.paymentMethod.id to your server to confirm the PaymentIntent.
         el.updateProgress('success');
       }
     });
@@ -340,13 +338,12 @@ handling set `should-use-default-confirm-action="false"` and handle `confirm`.
 ### 6. Address Element
 
 ```js
-const el = document.querySelector('stripe-address-element'); // mode="shipping" / "billing"
+const el = document.querySelector('stripe-address-element');
 await customElements.whenDefined('stripe-address-element');
 el.addEventListener('formSubmit', ({ detail: { address } }) => {
   console.log(address.value, address.complete);
   el.updateProgress('success');
 });
-// Or read on demand:
 const { value, complete } = await el.getValue();
 ```
 
@@ -392,7 +389,6 @@ declare module 'react' {
 Never expose your secret key in the browser. Create the intent server-side:
 
 ```js
-// Node.js — wrap in an async function (top-level await isn't valid in CommonJS)
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 
 async function createIntent() {
@@ -401,7 +397,7 @@ async function createIntent() {
     currency: 'usd',
     automatic_payment_methods: { enabled: true },
   });
-  return intent.client_secret; // send this to the browser
+  return intent.client_secret;
 }
 ```
 

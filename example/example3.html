@@ -68,8 +68,7 @@
           <p>
             <strong>Implementation Pattern:</strong>
           </p>
-          <pre><code>&lt;!-- Declare Payment Element in HTML --&gt;
-&lt;stripe-modal open="true"&gt;
+          <pre><code>&lt;stripe-modal open="true"&gt;
   &lt;stripe-payment-element
     publishable-key="pk_test_xxxxx"
     intent-client-secret="pi_xxxxx_secret_xxxxx"
@@ -78,7 +77,6 @@
 &lt;/stripe-modal&gt;
 
 &lt;script&gt;
-  // Wait for component to be defined, then set up event listener
   customElements.whenDefined('stripe-payment-element')
     .then(() => {
       const element = document.querySelector('stripe-payment-element');
@@ -126,16 +124,15 @@
           <p>
             <strong>Server-side setup (Node.js example):</strong>
           </p>
-          <pre><code>// Server-side code to create PaymentIntent
-const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
+          <pre><code>const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 
 app.post('/create-payment-intent', async (req, res) => {
   try {
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: 1099, // Amount in cents
+      amount: 1099,
       currency: 'usd',
       automatic_payment_methods: {
-        enabled: true, // Enable all available payment methods
+        enabled: true,
       },
     });
 
@@ -164,16 +161,12 @@ app.post('/create-payment-intent', async (req, res) => {
     .then(() => {
       const element = document.querySelector('stripe-payment-element');
 
-      // Listen for the result of the default submission
       element.addEventListener('defaultFormSubmitResult', async (props) => {
         const { detail } = props;
         if (detail instanceof Error) {
-          // Handle error
           console.error('Payment failed:', detail.message);
         } else {
-          // Handle success
           console.log('Payment succeeded:', detail);
-          // Redirect to success page, close modal, etc.
         }
       });
     });
@@ -184,7 +177,6 @@ app.post('/create-payment-intent', async (req, res) => {
           <pre><code>element.addEventListener('formSubmit', async (props) => {
   const { detail: { stripe, elements } } = props;
 
-  // Custom payment confirmation with redirect
   const { error } = await stripe.confirmPayment({
     elements,
     confirmParams: {
@@ -196,7 +188,6 @@ app.post('/create-payment-intent', async (req, res) => {
     element.setErrorMessage(error.message);
     element.updateProgress('failure');
   } else {
-    // Customer will be redirected to return_url
     element.updateProgress('success');
   }
 });</code></pre>
