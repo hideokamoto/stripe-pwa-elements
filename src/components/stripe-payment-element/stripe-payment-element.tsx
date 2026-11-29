@@ -13,6 +13,7 @@ import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { confirmCheckoutSession, confirmPaymentOrSetup, isSubmitButtonDisabled, buildSubmitEventProps } from './stripe-payment-element.helpers';
 
@@ -558,7 +559,7 @@ export class StripePaymentElement {
       return;
     }
 
-    if (['success', 'loading'].includes(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
       return;
     }
 
