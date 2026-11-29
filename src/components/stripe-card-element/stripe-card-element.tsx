@@ -84,7 +84,7 @@ export class StripeCardElement {
       applicationName: this.applicationName,
     });
 
-    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+    emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -296,7 +296,7 @@ export class StripeCardElement {
   /**
    * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
    */
-  @Event() stripeLoadFailed: EventEmitter<void>;
+  @Event() stripeLoadFailed: EventEmitter<unknown>;
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
       stripe: this.stripeService.getStripe(),

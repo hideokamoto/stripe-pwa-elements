@@ -156,7 +156,7 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
 - `setErrorMessage(message)` — show an inline error.
 - `stripeLoaded` event — fires with `{ stripe }` once Stripe.js is ready.
 - `stripeLoadFailed` event — fires when Stripe.js fails to load (all Stripe-backed elements except
-  `<stripe-payment-sheet>`, which uses `paymentSheetFailedToLoad`).
+  `<stripe-payment-sheet>`, which uses `paymentSheetFailedToLoad`). The `stripeLoadFailed` detail is the load error.
 
 `applicationName` and `stripe-account` (Connect) props are available on every
 Stripe-backed component. i18n (English, Japanese, Portuguese, Brazilian Portuguese) is auto-detected from

@@ -565,13 +565,15 @@ describe('stripe-payment-element unit tests', () => {
     it('emits when Stripe.js failed to load', async () => {
       const element = mountPaymentElement();
       const emit = vi.fn();
+      const loadError = new Error('Network error');
 
       element.stripeLoadFailed = { emit } as any;
       mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.state.loadError = loadError;
 
       await element.initStripe('pk_test_xxx');
 
-      expect(emit).toHaveBeenCalled();
+      expect(emit).toHaveBeenCalledWith(loadError);
       expect(mockPaymentElementManager.initialize).not.toHaveBeenCalled();
     });
   });

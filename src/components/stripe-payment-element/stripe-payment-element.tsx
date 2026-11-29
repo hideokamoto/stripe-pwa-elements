@@ -437,7 +437,7 @@ export class StripePaymentElement {
   /**
    * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
    */
-  @Event() stripeLoadFailed: EventEmitter<void>;
+  @Event() stripeLoadFailed: EventEmitter<unknown>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
@@ -653,7 +653,7 @@ export class StripePaymentElement {
       return;
     }
 
-    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+    emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
     // If already successfully loaded, initialize elements immediately
     if (this.stripeService.state.loadStripeStatus === 'success') {
@@ -677,7 +677,7 @@ export class StripePaymentElement {
       }
 
       if (newState === 'failure') {
-        emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+        emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
         return;
       }

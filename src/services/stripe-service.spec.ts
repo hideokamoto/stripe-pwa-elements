@@ -29,6 +29,7 @@ const { mockStore, mockStoreState } = vi.hoisted(() => {
       mockStoreState.stripe = undefined;
       mockStoreState.elements = undefined;
       mockStoreState.checkout = undefined;
+      delete mockStoreState.loadError;
     }),
     dispose: vi.fn(),
   };
@@ -64,6 +65,7 @@ describe('StripeServiceClass', () => {
     mockStoreState.stripe = undefined;
     mockStoreState.elements = undefined;
     mockStoreState.checkout = undefined;
+    delete mockStoreState.loadError;
 
     vi.clearAllMocks();
 
@@ -184,11 +186,13 @@ describe('StripeServiceClass', () => {
 
     it('handles errors gracefully', async () => {
       const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-      vi.mocked(loadStripe).mockRejectedValue(new Error('Network error'));
+      const loadError = new Error('Network error');
+      vi.mocked(loadStripe).mockRejectedValue(loadError);
 
       await service.initialize('pk_test_xxx');
 
       expect(service.state.loadStripeStatus).toBe('failure');
+      expect(service.state.loadError).toBe(loadError);
       expect(consoleSpy).toHaveBeenCalled();
       consoleSpy.mockRestore();
     });
@@ -205,6 +209,7 @@ describe('StripeServiceClass', () => {
 
       expect(loadStripe).toHaveBeenCalledTimes(2);
       expect(service.state.loadStripeStatus).toBe('success');
+      expect(service.state.loadError).toBeUndefined();
       consoleSpy.mockRestore();
     });
 

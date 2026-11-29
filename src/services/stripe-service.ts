@@ -208,6 +208,7 @@ class StripeServiceClass implements IStripeService {
     failureMessage: string,
     useStripe: (stripe: Stripe) => void,
   ): Promise<void> {
+    this.store.state.loadError = undefined;
     this.store.state.loadStripeStatus = 'loading';
 
     try {
@@ -225,9 +226,11 @@ class StripeServiceClass implements IStripeService {
 
       this.store.state.stripe = stripe;
       useStripe(stripe);
+      this.store.state.loadError = undefined;
       this.store.state.loadStripeStatus = 'success';
     } catch (e) {
       console.error(failureMessage, e);
+      this.store.state.loadError = e;
       this.store.state.loadStripeStatus = 'failure';
     }
   }

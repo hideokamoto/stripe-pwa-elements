@@ -42,6 +42,10 @@ export type StripeServiceState = {
   stripeAccount?: string;
   applicationName: string;
   loadStripeStatus: ProgressStatus;
+  /**
+   * Rejection from the latest Stripe.js load. Set only while `loadStripeStatus` is `failure`.
+   */
+  loadError?: unknown;
   stripe?: Stripe;
   elements?: StripeElements;
   /**

@@ -367,14 +367,16 @@ describe('stripe-currency-selector unit tests', () => {
     it('emits when Stripe.js failed to load', async () => {
       const element = mountCurrencySelector();
       const emit = vi.fn();
+      const loadError = new Error('Network error');
 
       element.stripeLoadFailed = { emit } as any;
       mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.state.loadError = loadError;
       mockStripeService.initialize.mockImplementation(async () => undefined);
 
       await element.initStripe('pk_test_xxx');
 
-      expect(emit).toHaveBeenCalled();
+      expect(emit).toHaveBeenCalledWith(loadError);
     });
   });
 
