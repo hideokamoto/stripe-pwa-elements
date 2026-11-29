@@ -604,7 +604,7 @@ export namespace Components {
          */
         "applicationName": string;
         /**
-          * Use showButton: true to render a Pay button. With false or omitted, open the wallet directly from a user action.
+          * Get Stripe.js, and initialize elements
           * @param publishableKey
           * @param options
          */

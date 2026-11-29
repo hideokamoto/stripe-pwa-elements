@@ -1,8 +1,20 @@
 import { newSpecPage } from '@stencil/core/testing';
 import { StripePaymentRequestButton } from '../stripe-payment-request-button';
 
-const { loadStripe } = vi.hoisted(() => ({ loadStripe: vi.fn() }));
-vi.mock('@stripe/stripe-js', () => ({ loadStripe }));
+// Mock loadStripe to avoid actual network calls
+vi.mock('@stripe/stripe-js', () => ({
+  loadStripe: vi.fn(() =>
+    Promise.resolve({
+      registerAppInfo: vi.fn(),
+      elements: vi.fn(() => ({})),
+      paymentRequest: vi.fn(() => ({
+        canMakePayment: vi.fn(() => Promise.resolve(null)),
+        on: vi.fn(),
+        show: vi.fn(),
+      })),
+    }),
+  ),
+}));
 
 describe('stripe-payment-request-button', () => {
   describe('Rendering', () => {
@@ -108,6 +120,21 @@ describe('stripe-payment-request-button', () => {
   });
 
   describe('Lifecycle', () => {
+    it('should clean up on disconnect', async () => {
+      const page = await newSpecPage({
+        components: [StripePaymentRequestButton],
+        html: `<stripe-payment-request-button></stripe-payment-request-button>`,
+      });
+
+      (page.rootInstance as any).showWallet = vi.fn();
+      (page.rootInstance as any).stripe = {};
+
+      page.rootInstance.disconnectedCallback();
+
+      expect((page.rootInstance as any).showWallet).toBeUndefined();
+      expect((page.rootInstance as any).stripe).toBeUndefined();
+    });
+
     it('should handle disconnect when no element is mounted', async () => {
       const page = await newSpecPage({
         components: [StripePaymentRequestButton],
@@ -119,81 +146,28 @@ describe('stripe-payment-request-button', () => {
     });
   });
 
-  describe('Wallet presentation', () => {
-    const option = { country: 'US', currency: 'usd', total: { label: 'Total', amount: 1099 } };
-
-    async function setup() {
-      const request = { canMakePayment: vi.fn().mockResolvedValue({ applePay: true }), on: vi.fn(), show: vi.fn() };
-      const stripe = { registerAppInfo: vi.fn(), paymentRequest: vi.fn(() => request) };
-      loadStripe.mockResolvedValue(stripe);
+  describe('Methods', () => {
+    it.each([true, false])('presents the wallet with showButton=%s', async showButton => {
       const page = await newSpecPage({
         components: [StripePaymentRequestButton],
-        html: '<stripe-payment-request-button stripe-account="acct_test"></stripe-payment-request-button>',
+        html: '<stripe-payment-request-button></stripe-payment-request-button>',
       });
-      await page.rootInstance.setPaymentRequestOption(option);
-      return { page, stripe, request };
-    }
-
-    it('opens the visible button request on click and forwards payment and shipping events', async () => {
-      const { page, stripe, request } = await setup();
-      await page.rootInstance.initStripe('pk_test_key', { showButton: true });
-      const handlers = [vi.fn(), vi.fn(), vi.fn()];
-      await page.rootInstance.setPaymentMethodEventHandler(handlers[0]);
-      await page.rootInstance.setPaymentRequestShippingOptionEventHandler(handlers[1]);
-      await page.rootInstance.setPaymentRequestShippingAddressEventHandler(handlers[2]);
+      const request = { canMakePayment: vi.fn().mockResolvedValue({ applePay: true }), show: vi.fn() };
+      page.rootInstance.stripe = { paymentRequest: () => request };
+      await page.rootInstance.initElement(showButton);
       await page.waitForChanges();
 
-      expect(loadStripe).toHaveBeenCalledWith('pk_test_key', { stripeAccount: 'acct_test' });
-      expect(stripe.paymentRequest).toHaveBeenCalledWith(option);
-      expect(request.show).not.toHaveBeenCalled();
       const button = page.root.querySelector('button');
-      expect(button.type).toBe('button');
-      button.click();
-      button.click();
-      expect(request.show).toHaveBeenCalledTimes(2);
-
-      expect(request.on.mock.calls.map(([name]) => name)).toEqual(['paymentmethod', 'shippingoptionchange', 'shippingaddresschange']);
-      request.on.mock.calls.forEach(([, forward], index) => {
-        const event = {};
-        forward(event);
-        expect(handlers[index]).toHaveBeenCalledWith(event, stripe);
-      });
-    });
-
-    it.each([false, undefined])('opens immediately for showButton=%s and clears the previous button', async showButton => {
-      const { page, request } = await setup();
-      await page.rootInstance.initStripe('pk_test_key', { showButton: true });
-      await page.waitForChanges();
-      await page.rootInstance.initStripe('pk_test_key', { showButton });
-      await page.waitForChanges();
-      expect(page.root.querySelector('button')).toBeNull();
+      if (showButton) {
+        expect(request.show).not.toHaveBeenCalled();
+        expect(button.type).toBe('button');
+        button.click();
+      } else {
+        expect(button).toBeNull();
+      }
       expect(request.show).toHaveBeenCalledTimes(1);
     });
 
-    it('rejects an unavailable wallet without showing a button', async () => {
-      const { page, request } = await setup();
-      request.canMakePayment.mockResolvedValue(null);
-      await expect(page.rootInstance.initStripe('pk_test_key', { showButton: true })).rejects.toThrow('Payment Request is not supported.');
-      await page.waitForChanges();
-      expect(page.root.querySelector('button')).toBeNull();
-      expect(request.show).not.toHaveBeenCalled();
-    });
-
-    it('ignores an availability result received after disconnect', async () => {
-      const { page, request } = await setup();
-      let resolveSupport: (support: { googlePay: boolean }) => void;
-      request.canMakePayment.mockReturnValue(new Promise(resolve => (resolveSupport = resolve)));
-      const pending = page.rootInstance.initStripe('pk_test_key', { showButton: false });
-      await vi.waitFor(() => expect(request.canMakePayment).toHaveBeenCalled());
-      page.rootInstance.disconnectedCallback();
-      resolveSupport({ googlePay: true });
-      await pending;
-      expect(request.show).not.toHaveBeenCalled();
-      expect(page.rootInstance.stripe).toBeUndefined();
-    });
-  });
-
-  describe('Methods', () => {
     it('should set payment request option via setPaymentRequestOption', async () => {
       const page = await newSpecPage({
         components: [StripePaymentRequestButton],

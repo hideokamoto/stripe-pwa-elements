@@ -34,7 +34,7 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/guides/mi
 
 ### `initStripe(publishableKey: string, options?: { showButton?: boolean; stripeAccount?: string; }) => Promise<void>`
 
-Use showButton: true to render a Pay button. With false or omitted, open the wallet directly from a user action.
+Get Stripe.js, and initialize elements
 
 #### Parameters
 
