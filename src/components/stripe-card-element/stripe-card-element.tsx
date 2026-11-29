@@ -546,11 +546,14 @@ export class StripeCardElement {
 
     targetElement.appendChild(stripePaymentRequestElement);
 
-    customElements.whenDefined('stripe-payment-request-button').then(() => {
-      attachPaymentRequestHandlers(stripePaymentRequestElement, paymentRequestOption);
+    customElements
+      .whenDefined('stripe-payment-request-button')
+      .then(() => {
+        attachPaymentRequestHandlers(stripePaymentRequestElement, paymentRequestOption);
 
-      return stripePaymentRequestElement.initStripe(this.publishableKey);
-    });
+        return stripePaymentRequestElement.initStripe(this.publishableKey, { showButton: true, stripeAccount: this.stripeAccount });
+      })
+      .catch(error => console.warn('Wallet button unavailable', error));
 
     // Mark as created
     this.paymentRequestButtonCreated = true;

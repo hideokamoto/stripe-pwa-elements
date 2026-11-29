@@ -10,7 +10,7 @@ This document provides comprehensive guidance for AI assistants working with the
 - **License**: MIT
 - **Version**: 4.0.0
 - **Main Technology**: Stencil.js 4.x (web components framework)
-- **Primary Dependencies**: @stripe/stripe-js ^9.17.0, i18next for internationalization, ionicons
+- **Primary Dependencies**: @stripe/stripe-js ^10.4.0, i18next for internationalization, ionicons
 
 ## Repository Structure
 

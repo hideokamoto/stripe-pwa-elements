@@ -103,8 +103,8 @@ and the payment methods enabled in the Stripe Dashboard.
 
 ## Deprecated components
 
-Do **not** recommend `stripe-payment-request-button` for new integrations. Stripe is
-removing `stripe.paymentRequest()`; use `<stripe-express-checkout-element>` instead.
+Do **not** recommend `stripe-payment-request-button` for new integrations. Use `<stripe-express-checkout-element>` for Stripe-rendered wallet buttons.
+On Stripe.js 10, the legacy component uses `PaymentRequest.show()` with a plain Pay button or a caller-supplied user action.
 Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides/migrate-payment-request-button-to-express-checkout/
 
 ## Golden-path rules (always follow these)

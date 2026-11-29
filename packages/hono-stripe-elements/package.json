@@ -22,7 +22,7 @@
     "stripe-pwa-elements": ">=4.0.1"
   },
   "devDependencies": {
-    "@stripe/stripe-js": "^9.17.0",
+    "@stripe/stripe-js": "^10.4.0",
     "hono": "^4.13.13",
     "stripe-pwa-elements": "workspace:*",
     "typescript": "^5.9.3"

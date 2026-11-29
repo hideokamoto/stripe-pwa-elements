@@ -1,12 +1,11 @@
 ---
 title: stripe-payment-request-button から stripe-express-checkout-element への移行
-description: stripe.paymentRequest() の廃止に伴う移行ガイド。
+description: Stripe.js 10 の Payment Request Button 変更に伴う移行ガイド。
 ---
 
 ## なぜ移行が必要か
 
-Stripe は `stripe.paymentRequest()` API を **Stripe.js 9.x で削除予定**です（2025-09-30 非推奨宣言 / 2026-03-25 削除予定）。
-`<stripe-payment-request-button>` はこの API に依存しているため、**非推奨（deprecated）** となりました。
+Stripe.js 10で、Stripeが描画するPayment Request Buttonが削除されました。非推奨のコンポーネントは `PaymentRequest.show()` でウォレットを開きます。`showButton: true` で通常の支払いボタンを表示できます。ユーザー操作から直接開く場合は、その操作で `initStripe` を呼び出します。
 
 代替として、`<stripe-express-checkout-element>` を使用してください。こちらはモダンな Express Checkout Element API を使用し、Apple Pay・Google Pay・Link・PayPal・Amazon Pay など多数の決済手段をサポートします。
 
@@ -37,7 +36,7 @@ await element.setPaymentRequestOption({
 });
 
 // Stripe を初期化
-await element.initStripe('pk_test_xxxxx');
+await element.initStripe('pk_test_xxxxx', { showButton: true });
 
 // 決済メソッドイベントを処理
 await element.setPaymentMethodEventHandler(async (event, stripe) => {

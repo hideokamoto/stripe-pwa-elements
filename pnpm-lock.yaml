@@ -41,8 +41,8 @@ importers:
         specifier: ^4.38.3
         version: 4.43.5
       '@stripe/stripe-js':
-        specifier: ^9.17.0
-        version: 9.17.0
+        specifier: ^10.4.0
+        version: 10.4.0
       i18next:
         specifier: ^26.3.4
         version: 26.4.4(typescript@5.9.3)
@@ -160,8 +160,8 @@ importers:
   packages/hono-stripe-elements:
     devDependencies:
       '@stripe/stripe-js':
-        specifier: ^9.17.0
-        version: 9.17.0
+        specifier: ^10.4.0
+        version: 10.4.0
       hono:
         specifier: ^4.13.13
         version: 4.13.13
@@ -1948,8 +1948,8 @@ packages:
       playwright:
         optional: true
 
-  '@stripe/stripe-js@9.17.0':
-    resolution: {integrity: sha512-uidL4OJum5kivsOAQnVfQmYLJ2zdgirtmT0zWgskASZ4TPXxpXQ0MNrzW4NsXB90uEqmPHpSEtciLFbF1QQvNA==}
+  '@stripe/stripe-js@10.4.0':
+    resolution: {integrity: sha512-ZGwmBIbKD9V8AA79nux7YxIrY+H3x3cOR60VYHTeBykJ5ZnNqFxhD+eNOg3t5Qz5QyB4Pfy6JnGaCmysYCD9IQ==}
     engines: {node: '>=12.16'}
 
   '@tybys/wasm-util@0.10.4':
@@ -7332,7 +7332,7 @@ snapshots:
       '@playwright/test': 1.56.1
       jsdom: 31.0.1
 
-  '@stripe/stripe-js@9.17.0': {}
+  '@stripe/stripe-js@10.4.0': {}
 
   '@tybys/wasm-util@0.10.4':
     dependencies:

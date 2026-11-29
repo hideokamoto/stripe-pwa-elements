@@ -120,7 +120,7 @@ Used in production as the web layer of [`@capacitor-community/stripe`](https://g
 - **Framework-agnostic** — Standard Web Components that work everywhere
 - **Full Stripe Elements coverage** — Card, Payment, Express Checkout, Address, and more
 - **Multiple payment flows** — PaymentIntent, SetupIntent, and Checkout Session
-- **Apple Pay / Google Pay** — Payment Request Button and Express Checkout support
+- **Apple Pay / Google Pay** — Express Checkout with Stripe-rendered wallet buttons
 - **Internationalization** — Built-in i18n support (English, Japanese, Portuguese)
 - **Lightweight** — Minimal dependencies, lazy-loaded Stripe.js
 
@@ -130,15 +130,21 @@ Used in production as the web layer of [`@capacitor-community/stripe`](https://g
 npm install stripe-pwa-elements
 ```
 
-### Upgrading from Stripe.js 8
+### Upgrading from Stripe.js 9
 
-This package now uses Stripe.js 9 (Dahlia). Component methods and event names are unchanged, but Stripe objects exposed through events follow the [Dahlia breaking changes](https://docs.stripe.com/changelog/dahlia):
+This package loads Stripe.js 10 (Endive). If your app includes Stripe.js directly, use `https://js.stripe.com/endive/stripe.js` so all integrations on the page share the same release train.
+
+The deprecated payment request component now renders a localized Pay button when you pass `showButton: true`. Its payment and shipping callbacks and its direct wallet flow (`showButton: false`) continue to use the Payment Request API. For Stripe-rendered Apple Pay and Google Pay buttons, use the Express Checkout Element. See the [migration guide](https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides/migrate-payment-request-button-to-express-checkout/).
+
+### Earlier migration from Stripe.js 8 to 9
+
+Stripe.js 9 introduced Dahlia. Component methods and event names are unchanged, but Stripe objects exposed through events follow the [Dahlia breaking changes](https://docs.stripe.com/changelog/dahlia):
 
 - Replace direct `stripe.initCheckout()` calls and `StripeCheckout` imports with `initCheckoutElementsSdk()` and `StripeCheckoutElementsSdk`. The component's `initStripeWithCheckoutSession()` handles this internally.
 - Handle the Promise returned by `elements.update()` and replace boolean `layout.radios` options with supported string values.
 - Replace legacy Sources/Intent methods (including `createSource` in older examples) with current Payment Methods/Intent APIs. Direct Embedded Checkout integrations must use `createEmbeddedCheckoutPage()`.
 - The Address component explicitly requests localized values to preserve its existing `getValue()` and submit results. Raw Stripe Address Element change events now return Latin-formatted `address.state` values.
-- If you load Stripe.js manually, use `https://js.stripe.com/dahlia/stripe.js` and align other Stripe.js dependencies to v9. Server API versions are managed separately; on Dahlia, this component's Checkout Sessions use `ui_mode: 'elements'`.
+- On Dahlia, this component's Checkout Sessions use `ui_mode: 'elements'`.
 
 ### Script tag
 

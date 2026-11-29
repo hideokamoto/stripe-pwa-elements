@@ -1,5 +1,5 @@
-import { Component, Prop, h, State, Method, EventEmitter, Event, Host, Element } from '@stencil/core';
-import { loadStripe, Stripe, StripePaymentRequestButtonElement } from '@stripe/stripe-js';
+import { Component, Prop, h, State, Method, EventEmitter, Event, Host } from '@stencil/core';
+import { loadStripe, type PaymentRequest, type Stripe } from '@stripe/stripe-js';
 import {
   StripeDidLoadedHandler,
   StripeLoadedEvent,
@@ -7,11 +7,11 @@ import {
   PaymentRequestPaymentMethodEventHandler,
   PaymentRequestShippingOptionEventHandler,
 } from '../../interfaces';
+import { i18n } from '../../utils/i18n';
 import type { PaymentRequestOptions, PaymentRequestWallet } from '../../interfaces';
 
 /**
  * @deprecated `stripe-payment-request-button` is deprecated and will be removed in a future release.
- * `stripe.paymentRequest()` is being removed in Stripe.js 9.x (deprecated as of 2025-09-30 / 2026-03-25).
  * Please migrate to `<stripe-express-checkout-element>` which supports Apple Pay, Google Pay, Link, PayPal,
  * and more via the modern Express Checkout Element API.
  * Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/guides/migrate-payment-request-button-to-express-checkout/
@@ -22,17 +22,14 @@ import type { PaymentRequestOptions, PaymentRequestWallet } from '../../interfac
   shadow: false,
 })
 export class StripePaymentRequestButton {
-  @Element() el: HTMLStripePaymentRequestButtonElement;
   @State() loadStripeStatus: '' | 'loading' | 'success' | 'failure' = '';
 
   @State() stripe: Stripe;
 
   @State() paymentRequestOption?: PaymentRequestOptions;
 
-  /**
-   * Store references for cleanup
-   */
-  private paymentRequestElement?: StripePaymentRequestButtonElement;
+  @State() private showWallet?: () => void;
+  private initialization = 0;
 
   /**
    * Check isAvailable ApplePay or GooglePay.
@@ -210,9 +207,7 @@ export class StripePaymentRequestButton {
    */
   componentWillLoad() {
     if (this.publishableKey !== undefined && this.paymentRequestOption !== undefined) {
-      this.initStripe(this.publishableKey, {
-        stripeAccount: this.stripeAccount,
-      });
+      return this.initStripe(this.publishableKey, { showButton: true, stripeAccount: this.stripeAccount }).catch(error => console.error(error));
     } else {
       this.loadStripeStatus = 'failure';
     }
@@ -221,7 +216,6 @@ export class StripePaymentRequestButton {
   connectedCallback() {
     console.warn(
       '[stripe-pwa-elements] <stripe-payment-request-button> is deprecated. ' +
-        'stripe.paymentRequest() is being removed in Stripe.js 9.x (deprecated 2025-09-30 / removed 2026-03-25). ' +
         'Please migrate to <stripe-express-checkout-element>, which supports Apple Pay, Google Pay, Link, PayPal, and more. ' +
         'Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/guides/migrate-payment-request-button-to-express-checkout/',
     );
@@ -238,7 +232,7 @@ export class StripePaymentRequestButton {
   }
 
   /**
-   * Get Stripe.js, and initialize elements
+   * Use showButton: true to render a Pay button. With false or omitted, open the wallet directly from a user action.
    * @param publishableKey
    * @param options
    */
@@ -250,116 +244,100 @@ export class StripePaymentRequestButton {
       stripeAccount?: string;
     } = undefined,
   ) {
+    const initialization = ++this.initialization;
+
+    this.showWallet = undefined;
     this.loadStripeStatus = 'loading';
-    loadStripe(publishableKey, {
-      stripeAccount: options?.stripeAccount,
-    })
-      .then(stripe => {
-        this.loadStripeStatus = 'success';
-        stripe.registerAppInfo({
-          name: this.applicationName,
-        });
-        this.stripe = stripe;
-        return;
-      })
-      .catch(e => {
-        console.log(e);
-        this.loadStripeStatus = 'failure';
-        return;
-      })
-      .then(() => {
-        if (!this.stripe) {
-          return;
-        }
 
-        // 後方互換のため、明確にfalseにしていないものはtrue扱い
-        return this.initElement(!options?.showButton === false);
-      })
-      .then(() => {
-        if (!this.stripe) {
-          return;
-        }
+    try {
+      const stripe = await loadStripe(publishableKey, { stripeAccount: options?.stripeAccount ?? this.stripeAccount });
 
-        this.stripeLoadedEventHandler();
-      });
+      if (initialization !== this.initialization) {
+        return;
+      }
+
+      if (stripe == null) {
+        throw new Error('Failed to load Stripe.');
+      }
+
+      stripe.registerAppInfo({ name: this.applicationName });
+      const request = stripe.paymentRequest(this.paymentRequestOption);
+      const support = await request.canMakePayment();
+
+      if (initialization !== this.initialization) {
+        return;
+      }
+
+      if (support == null) {
+        throw new Error('Payment Request is not supported.');
+      }
+
+      if (options?.showButton) {
+        let handlersAttached = false;
+
+        this.showWallet = () => {
+          if (!handlersAttached) {
+            this.attachHandlers(request, stripe);
+            handlersAttached = true;
+          }
+
+          request.show();
+        };
+      } else {
+        this.attachHandlers(request, stripe);
+        request.show();
+      }
+
+      this.stripe = stripe;
+      this.loadStripeStatus = 'success';
+      this.stripeLoadedEventHandler();
+    } catch (error) {
+      if (initialization !== this.initialization) {
+        return;
+      }
+
+      this.loadStripeStatus = 'failure';
+      throw error;
+    }
   }
 
-  /**
-   * Initialize Component using Stripe Element
-   */
-  private async initElement(showButton = true) {
-    const paymentRequest = this.stripe.paymentRequest(this.paymentRequestOption);
-
-    // Check if the Payment Request is available (or Apple Pay on the Web).
-    const paymentRequestSupport = await paymentRequest.canMakePayment();
-
-    if (!paymentRequestSupport) {
-      throw new Error('Payment Request is not supported.');
-    }
-
+  private attachHandlers(paymentRequest: PaymentRequest, stripe: Stripe) {
     if (this.paymentMethodEventHandler) {
       paymentRequest.on('paymentmethod', event => {
-        this.paymentMethodEventHandler(event, this.stripe);
+        this.paymentMethodEventHandler(event, stripe);
       });
     }
 
     if (this.shippingOptionEventHandler) {
       paymentRequest.on('shippingoptionchange', event => {
-        this.shippingOptionEventHandler(event, this.stripe);
+        this.shippingOptionEventHandler(event, stripe);
       });
     }
 
     if (this.shippingAddressEventHandler) {
       paymentRequest.on('shippingaddresschange', event => {
-        this.shippingAddressEventHandler(event, this.stripe);
+        this.shippingAddressEventHandler(event, stripe);
       });
-    }
-
-    if (showButton) {
-      // Cleanup previous element if exists
-      if (this.paymentRequestElement) {
-        this.paymentRequestElement.unmount();
-      }
-
-      // Display the Pay button by mounting the Element in the DOM.
-      const elements = this.stripe.elements();
-      const paymentRequestButton = elements.create('paymentRequestButton', {
-        paymentRequest,
-      });
-
-      // Store reference for cleanup
-      this.paymentRequestElement = paymentRequestButton;
-
-      const paymentRequestButtonElement: HTMLElement = this.el.querySelector('#payment-request-button');
-
-      paymentRequestButton.mount(paymentRequestButtonElement);
-      // Show the payment request section.
-      this.el.querySelector('#payment-request').classList.add('visible');
-    } else {
-      /**
-       * This method must be called as the result of a user interaction (for example, in a click handler).
-       * https://stripe.com/docs/js/payment_request/show
-       */
-      paymentRequest.show();
     }
   }
 
   disconnectedCallback() {
-    // Cleanup payment request element
-    if (this.paymentRequestElement) {
-      this.paymentRequestElement.unmount();
-      this.paymentRequestElement = undefined;
-    }
-
-    // Clear stripe reference
+    ++this.initialization;
+    this.showWallet = undefined;
     this.stripe = undefined;
   }
 
   render() {
     return (
       <Host>
-        <div id="payment-request">
-          <div id="payment-request-button"></div>
+        <div id="payment-request" class={{ visible: this.showWallet != null }}>
+          <div id="payment-request-button">
+            {this.showWallet && (
+              <button type="button" onClick={this.showWallet}>
+                {i18n.t('Pay')}
+              </button>
+            )}
+          </div>
         </div>
         <slot></slot>
       </Host>
