@@ -14,5 +14,12 @@ describe('element demos', () => {
 
     const index = readFileSync(join(repoRoot, 'examples/codesandbox/index.html'), 'utf8');
     expect(index).toContain('href="./payment.html"');
+
+    const currencyExample = readFileSync(join(repoRoot, 'example/currency-example.html'), 'utf8');
+    expect(currencyExample).toContain('submitGeneration');
+
+    const paymentJs = readFileSync(join(repoRoot, 'examples/codesandbox/payment.js'), 'utf8');
+    expect(paymentJs).toContain('detail instanceof Error');
+    expect(paymentJs).toContain('el.isConnected');
   });
 });

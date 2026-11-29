@@ -47,9 +47,13 @@ vi.mock('@stripe/stripe-js', () => ({
 }));
 
 import { loadStripe } from '@stripe/stripe-js';
-import { StripeServiceClass } from './stripe-service';
+import { StripeService, StripeServiceClass } from './stripe-service';
 
 describe('StripeServiceClass', () => {
+  it('keeps the deprecated singleton until a major release', () => {
+    expect(StripeService).toBeInstanceOf(StripeServiceClass);
+  });
+
   let service: StripeServiceClass;
   let mockStripe: any;
   let mockElements: any;
@@ -291,6 +295,29 @@ describe('StripeServiceClass', () => {
       expect(loadStripe).toHaveBeenCalledTimes(1);
     });
 
+    it('does not recreate client-secret Elements when only elementsOptions differ', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_1_secret_1' });
+      mockStoreState.stripe = mockStripe;
+
+      await service.initialize('pk_test_xxx', {
+        clientSecret: 'pi_1_secret_1',
+        elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' },
+      });
+
+      expect(mockStripe.elements).toHaveBeenCalledTimes(1);
+    });
+
+    it('keeps the Checkout session when Elements are created for the same Checkout client secret', async () => {
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
+      mockStoreState.stripe = mockStripe;
+
+      await service.initialize('pk_test_xxx', { clientSecret: 'cs_test_secret' });
+
+      expect(service.state.isCheckoutSession).toBe(true);
+      expect(service.getCheckout()).toBe(mockCheckout);
+      expect(service.getElements()).toBe(mockElements);
+    });
+
     it('re-initializes elements when switching back from Checkout Session mode', async () => {
       await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_xxx_secret_xxx');
       mockStoreState.stripe = mockStripe;
@@ -467,6 +494,28 @@ describe('StripeServiceClass', () => {
       await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
 
       expect(service.getElements()).toBeUndefined();
+    });
+
+    it('keeps Elements created for the same Checkout client secret', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'cs_test_secret' });
+      mockStoreState.stripe = mockStripe;
+
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
+
+      expect(service.getElements()).toBe(mockElements);
+      expect(service.getCheckout()).toBe(mockCheckout);
+      expect(service.state.isCheckoutSession).toBe(true);
+    });
+
+    it('drops Checkout when Elements are rebound to a PaymentIntent secret', async () => {
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
+      mockStoreState.stripe = mockStripe;
+
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_1_secret_1' });
+
+      expect(service.state.isCheckoutSession).toBe(false);
+      expect(service.getCheckout()).toBeUndefined();
+      expect(service.getElements()).toBe(mockElements);
     });
 
     it('sets loadStripeStatus to success', async () => {

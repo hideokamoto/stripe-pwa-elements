@@ -453,4 +453,28 @@ describe('StripeExpressCheckoutElement', () => {
       expect(init).toHaveBeenCalledWith('pk_test_xxx', { stripeAccount: undefined });
     });
   });
+
+  describe('initStripe before componentWillLoad', () => {
+    it('applies the key after the service is created with elementsGroup', async () => {
+      const element = new StripeExpressCheckoutElement();
+
+      element.elementsGroup = 'checkout-block';
+
+      await element.initStripe('pk_test_early');
+
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      await vi.waitFor(() => {
+        expect(mockStripeService.initialize).toHaveBeenCalledWith(
+          'pk_test_early',
+          expect.objectContaining({
+            applicationName: 'stripe-pwa-elements',
+          }),
+        );
+      });
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+  });
 });

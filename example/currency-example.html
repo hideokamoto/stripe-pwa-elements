@@ -154,8 +154,11 @@
     </div>
 
     <script>
+      let submitGeneration = 0;
+
       document.getElementById('currency-form').addEventListener('submit', async e => {
         e.preventDefault();
+        const generation = ++submitGeneration;
 
         const formData = new FormData(e.target);
         const publishableKey = formData.get('stripe-publishable-api-key');
@@ -184,6 +187,10 @@
         currencyElement.setAttribute('checkout-session-client-secret', clientSecret);
 
         await customElements.whenDefined('stripe-currency-selector');
+
+        if (generation !== submitGeneration) {
+          return;
+        }
 
         currencyElement.addEventListener('currencyChange', event => {
           resultDiv.innerHTML = `

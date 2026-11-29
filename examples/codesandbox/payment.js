@@ -67,7 +67,13 @@ renderBtn.addEventListener('click', async () => {
     el.addEventListener('stripeLoaded', () => logResult('event: stripeLoaded', { loaded: true }));
     el.addEventListener('defaultFormSubmitResult', ({ detail }) => {
       console.log(detail);
-      logResult('event: defaultFormSubmitResult', detail);
+
+      if (!el.isConnected) {
+        return;
+      }
+
+      const recorded = detail instanceof Error ? { message: detail.message } : detail;
+      logResult('event: defaultFormSubmitResult', recorded);
     });
 
     demoContainer.appendChild(el);

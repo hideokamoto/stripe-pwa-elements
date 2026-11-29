@@ -23,6 +23,9 @@ export class StripeCurrencySelector {
 
   // Injected dependencies
   private stripeService!: IStripeService;
+
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
   private currencySelectorElementManager!: ICurrencySelectorElementManager;
 
   /**
@@ -118,6 +121,11 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { publishableKey, options };
+      return;
+    }
+
     const initOptions: { stripeAccount?: string; applicationName: string; clientSecret?: string } = {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -259,8 +267,14 @@ export class StripeCurrencySelector {
       this.currencySelectorElementManager = serviceFactory.createCurrencySelectorElementManager(this.stripeService);
     }
 
-    if (this.publishableKey) {
-      this.initStripe(this.publishableKey, {
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending != null) {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else if (this.publishableKey) {
+      void this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,
       });
     }

@@ -16,6 +16,9 @@ class StripeServiceClass implements IStripeService {
 
   private intentClientSecret?: string;
 
+  /** Checkout Session client secret of the active checkout instance, when one exists */
+  private checkoutClientSecret?: string;
+
   private elementsAppearance?: Appearance;
 
   private customerSessionClientSecret?: string;
@@ -76,9 +79,10 @@ class StripeServiceClass implements IStripeService {
       customerSessionClientSecret?: string;
     },
   ): Promise<void> {
-    const elementsOptionsKey = options?.elementsOptions != null ? JSON.stringify(options.elementsOptions) : undefined;
-
     const clientSecretForMatch = options != null && 'clientSecret' in options ? options.clientSecret : this.intentClientSecret;
+    const hasClientSecret = clientSecretForMatch != null && clientSecretForMatch !== '';
+    // A client secret owns the Elements instance. mode / amount / currency are not applied, so they must not force a rebuild.
+    const elementsOptionsKey = !hasClientSecret && options?.elementsOptions != null ? JSON.stringify(options.elementsOptions) : undefined;
 
     if (options != null && 'appearance' in options) {
       this.elementsAppearance = options.appearance;
@@ -88,13 +92,16 @@ class StripeServiceClass implements IStripeService {
       this.customerSessionClientSecret = options.customerSessionClientSecret;
     }
 
-    const boundElementsOptionsKey =
-      clientSecretForMatch != null && clientSecretForMatch !== ''
-        ? JSON.stringify({
-            appearance: this.elementsAppearance,
-            customerSessionClientSecret: this.customerSessionClientSecret,
-          })
-        : undefined;
+    const boundElementsOptionsKey = hasClientSecret
+      ? JSON.stringify({
+          appearance: this.elementsAppearance,
+          customerSessionClientSecret: this.customerSessionClientSecret,
+        })
+      : undefined;
+
+    const incomingClientSecret = options != null && 'clientSecret' in options ? options.clientSecret : undefined;
+    const preserveCheckout =
+      this.store.state.isCheckoutSession === true && this.checkoutClientSecret != null && this.checkoutClientSecret !== '' && incomingClientSecret === this.checkoutClientSecret;
 
     // Capture the previous config before overwriting it, so we can detect real changes
     const configMatches =
@@ -107,7 +114,11 @@ class StripeServiceClass implements IStripeService {
       this.boundElementsOptionsKey === boundElementsOptionsKey;
 
     this.store.state.publishableKey = publishableKey;
-    this.store.state.isCheckoutSession = false;
+
+    if (!preserveCheckout) {
+      this.store.state.isCheckoutSession = false;
+      this.checkoutClientSecret = undefined;
+    }
 
     if (options != null && 'clientSecret' in options) {
       this.intentClientSecret = options.clientSecret;
@@ -143,7 +154,9 @@ class StripeServiceClass implements IStripeService {
         this.store.state.elementsBoundToClientSecret = false;
       }
 
-      this.store.state.checkout = undefined;
+      if (!preserveCheckout) {
+        this.store.state.checkout = undefined;
+      }
     });
   }
 
@@ -159,9 +172,11 @@ class StripeServiceClass implements IStripeService {
     options?: { stripeAccount?: string; applicationName?: string } & CheckoutSessionOptions,
   ): Promise<void> {
     const generation = ++this.initGeneration;
+    const keepElements = this.intentClientSecret != null && this.intentClientSecret === checkoutSessionClientSecret && this.store.state.elements != null;
 
     this.store.state.publishableKey = publishableKey;
     this.store.state.isCheckoutSession = true;
+    this.checkoutClientSecret = checkoutSessionClientSecret;
     this.assignAccountAndApplicationName(options);
 
     await this.loadAndMountStripe(publishableKey, options?.stripeAccount, generation, 'Failed to initialize Stripe Checkout:', stripe => {
@@ -170,8 +185,11 @@ class StripeServiceClass implements IStripeService {
         elementsOptions: options?.elementsOptions,
         defaultValues: options?.defaultValues,
       });
-      this.store.state.elements = undefined;
-      this.store.state.elementsBoundToClientSecret = false;
+
+      if (!keepElements) {
+        this.store.state.elements = undefined;
+        this.store.state.elementsBoundToClientSecret = false;
+      }
     });
   }
 
@@ -266,6 +284,7 @@ class StripeServiceClass implements IStripeService {
   reset(): void {
     this.store.reset();
     this.intentClientSecret = undefined;
+    this.checkoutClientSecret = undefined;
     this.elementsAppearance = undefined;
     this.customerSessionClientSecret = undefined;
     this.elementsOptionsKey = undefined;
@@ -288,6 +307,14 @@ class StripeServiceClass implements IStripeService {
     this.store.dispose();
   }
 }
+
+/**
+ * Singleton instance of StripeService (for backward compatibility)
+ * New code should use ServiceFactory for better testability
+ *
+ * @deprecated Use ServiceFactory.createStripeService() for better DI support
+ */
+export const StripeService = new StripeServiceClass();
 
 /**
  * Export class for DI usage

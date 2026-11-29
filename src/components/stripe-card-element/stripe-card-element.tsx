@@ -30,6 +30,9 @@ export class StripeCardElement {
 
   // Injected dependencies
   private stripeService!: IStripeService;
+
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
   private cardElementManager!: ICardElementManager;
 
   /**
@@ -79,6 +82,11 @@ export class StripeCardElement {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { publishableKey, options };
+      return;
+    }
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -425,8 +433,14 @@ export class StripeCardElement {
       this.cardElementManager = serviceFactory.createCardElementManager(this.stripeService);
     }
 
-    if (this.publishableKey != null && this.publishableKey !== '') {
-      this.initStripe(this.publishableKey, buildInitStripeOptionsFromAccount(this.stripeAccount));
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending != null) {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else if (this.publishableKey != null && this.publishableKey !== '') {
+      void this.initStripe(this.publishableKey, buildInitStripeOptionsFromAccount(this.stripeAccount));
     }
   }
 
