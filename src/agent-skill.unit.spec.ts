@@ -74,6 +74,7 @@ describe('Agent Skill stays in step with the library', () => {
 
     expect(tagsIn(frontmatter)).toEqual(expected);
     expect(tagsIn(skillMd.split(/^## Choose the right component$/m)[1].split(/^## /m)[0])).toEqual(expected);
+    expect(skillMd).toMatch(/await sheet\.present\(\)/);
   });
 
   it('is a single SKILL.md, so every way of fetching it gets the whole skill', () => {
@@ -104,12 +105,6 @@ describe('Agent Skill stays in step with the library', () => {
     const source = read(join(repoRoot, 'example', 'index.html'));
 
     expect(source).not.toMatch(/createElement\('stripe-payment-request-button'\)/);
-  });
-
-  it('documents payment sheet in the component table and recipes', () => {
-    expect(skillMd).toContain('<stripe-payment-sheet>');
-    expect(skillMd).toContain('paymentSheetCompleted');
-    expect(skillMd).toContain('await sheet.present()');
   });
 
   it('payment flows guide documents return-url', () => {

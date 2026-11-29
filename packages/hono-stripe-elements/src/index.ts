@@ -170,8 +170,13 @@ type StripeCommonProps = {
   stripeAccount?: string;
 };
 
+type StripeLoadFailedProps = {
+  onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
+};
+
 export type StripeCardElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     intentClientSecret?: string;
     intentType?: IntentType;
     buttonLabel?: string;
@@ -180,7 +185,6 @@ export type StripeCardElementProps = StripeElementBaseProps &
     showLabel?: boolean;
     applicationName?: string;
     shouldUseDefaultFormSubmitAction?: boolean;
-    onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
     handleSubmit?: (event: Event, props: FormSubmitEvent) => Promise<void>;
     stripeDidLoaded?: (event: StripeLoadedEvent) => Promise<void>;
     onStripeLoaded?: (event: CustomEvent<StripeLoadedEvent>) => void;
@@ -189,7 +193,8 @@ export type StripeCardElementProps = StripeElementBaseProps &
   };
 
 export type StripePaymentElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     intentClientSecret?: string;
     checkoutSessionClientSecret?: string;
     checkoutSessionReturnUrl?: string;
@@ -209,11 +214,11 @@ export type StripePaymentElementProps = StripeElementBaseProps &
     onFormSubmit?: (event: CustomEvent<PaymentElementSubmitEvent>) => void;
     onDefaultFormSubmitResult?: (event: CustomEvent<DefaultFormSubmitResult>) => void;
     onCheckoutSessionConfirmResult?: (event: CustomEvent<CheckoutSessionFormSubmitResult>) => void;
-    onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
   };
 
 export type StripeExpressCheckoutElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     clientSecret?: string;
     intentClientSecret?: string;
     intentType?: IntentType;
@@ -225,11 +230,11 @@ export type StripeExpressCheckoutElementProps = StripeElementBaseProps &
     onExpressCheckoutClick?: (event: CustomEvent<StripeExpressCheckoutElementClickEvent>) => void;
     onCancel?: (event: CustomEvent<void>) => void;
     onDefaultConfirmResult?: (event: CustomEvent<DefaultFormSubmitResult>) => void;
-    onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
   };
 
 export type StripeAddressElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     mode?: 'shipping' | 'billing';
     defaultCountry?: string;
     allowedCountries?: string[];
@@ -241,11 +246,11 @@ export type StripeAddressElementProps = StripeElementBaseProps &
     stripeDidLoaded?: (event: StripeLoadedEvent) => Promise<void>;
     onStripeLoaded?: (event: CustomEvent<StripeLoadedEvent>) => void;
     onFormSubmit?: (event: CustomEvent<AddressSubmitEvent>) => void;
-    onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
   };
 
 export type StripeLinkAuthenticationElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     defaultEmail?: string;
     showLabel?: boolean;
     applicationName?: string;
@@ -253,11 +258,11 @@ export type StripeLinkAuthenticationElementProps = StripeElementBaseProps &
     stripeDidLoaded?: (event: StripeLoadedEvent) => Promise<void>;
     onStripeLoaded?: (event: CustomEvent<StripeLoadedEvent>) => void;
     onLinkAuthenticationChange?: (event: CustomEvent<LinkAuthenticationElementChangeEvent>) => void;
-    onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
   };
 
 export type StripeCurrencySelectorProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     clientSecret?: string;
     checkoutSessionClientSecret?: string;
     showLabel?: boolean;
@@ -266,7 +271,6 @@ export type StripeCurrencySelectorProps = StripeElementBaseProps &
     stripeDidLoaded?: (event: StripeLoadedEvent) => Promise<void>;
     onStripeLoaded?: (event: CustomEvent<StripeLoadedEvent>) => void;
     onCurrencyChange?: (event: CustomEvent<CurrencySelectorChangeEvent>) => void;
-    onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
   };
 
 export type StripePaymentSheetProps = StripeElementBaseProps &
@@ -280,7 +284,7 @@ export type StripePaymentSheetProps = StripeElementBaseProps &
     options?: PaymentSheetOptions;
     onPaymentSheetLoaded?: (event: CustomEvent<StripeLoadedEvent>) => void;
     onPaymentSheetFailedToLoad?: (event: CustomEvent<unknown>) => void;
-    onPaymentSheetCompleted?: (event: CustomEvent<PaymentIntentResult | SetupIntentResult | StripeCheckoutConfirmResult>) => void;
+    onPaymentSheetCompleted?: (event: CustomEvent<unknown>) => void;
     onPaymentSheetCanceled?: (event: CustomEvent<void>) => void;
     onPaymentSheetFailed?: (event: CustomEvent<unknown>) => void;
   };

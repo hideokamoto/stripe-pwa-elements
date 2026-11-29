@@ -357,18 +357,10 @@ sheet.intentClientSecret = 'pi_xxxxx_secret_xxxxx';
 document.body.appendChild(sheet);
 
 await customElements.whenDefined('stripe-payment-sheet');
-
-sheet.addEventListener('paymentSheetCompleted', ({ detail }) => {
-  console.log('completed', detail);
-});
-
 const { paymentResult } = await sheet.present();
-console.log(paymentResult);
 ```
 
-Use `checkoutSessionClientSecret` instead of `intentClientSecret` for Checkout Session mode.
-Listen for `paymentSheetFailedToLoad`, `paymentSheetFailed`, or `paymentSheetCanceled` when debugging.
-Pass `options` (JavaScript property) for billing/shipping collection and `returnURL` inside options when redirects apply.
+Use `checkoutSessionClientSecret` for Checkout Session mode. Set the `options` property for billing/shipping and `returnURL` when redirects apply.
 
 ### 8. Link Authentication Element
 

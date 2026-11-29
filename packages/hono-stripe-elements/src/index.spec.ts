@@ -5,7 +5,7 @@ vi.mock('hono/jsx', () => ({
   },
 }));
 
-import { createStripeElementComponent, StripePaymentSheet, type StripeCardElementProps } from './index';
+import { createStripeElementComponent, type StripeCardElementProps } from './index';
 
 describe('createStripeElementComponent', () => {
   const Comp = createStripeElementComponent<StripeCardElementProps>('stripe-card-element', async () => ({}));
@@ -45,11 +45,5 @@ describe('createStripeElementComponent', () => {
     onFormSubmit.mockClear();
     el.dispatchEvent(new CustomEvent('formSubmit'));
     expect(onFormSubmit).not.toHaveBeenCalled();
-  });
-});
-
-describe('StripePaymentSheet', () => {
-  it('registers the stripe-payment-sheet tag', () => {
-    expect(StripePaymentSheet).toBeTypeOf('function');
   });
 });

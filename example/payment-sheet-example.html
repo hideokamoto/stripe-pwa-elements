@@ -45,20 +45,12 @@
         if (existing) existing.remove();
 
         const sheet = document.createElement('stripe-payment-sheet');
-        sheet.publishableKey = publishableKey;
-        sheet.intentClientSecret = clientSecret;
+        sheet.setAttribute('publishable-key', publishableKey);
+        sheet.setAttribute('intent-client-secret', clientSecret);
         document.body.appendChild(sheet);
 
-        sheet.addEventListener('paymentSheetFailedToLoad', ({ detail }) => {
-          resultEl.textContent = JSON.stringify({ paymentSheetFailedToLoad: String(detail) }, null, 2);
-        });
-
-        try {
-          const { paymentResult } = await sheet.present();
-          resultEl.textContent = JSON.stringify({ paymentResult }, null, 2);
-        } catch (error) {
-          resultEl.textContent = String(error);
-        }
+        const { paymentResult } = await sheet.present();
+        resultEl.textContent = JSON.stringify({ paymentResult }, null, 2);
       });
     </script>
   </body>
