@@ -272,6 +272,11 @@ export class StripePaymentElement {
 
   @Watch('intentClientSecret')
   async updateIntentClientSecret() {
+    if (this.bothClientSecretsSet()) {
+      this.paymentElementManager.setError('Set either intent-client-secret or checkout-session-client-secret, not both.');
+      return;
+    }
+
     // Checkout Session mode takes precedence (same rule as startStripe); an intent secret must not switch the mode
     if (this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '') {
       return;
@@ -311,6 +316,11 @@ export class StripePaymentElement {
 
   @Watch('checkoutSessionClientSecret')
   async updateCheckoutSessionClientSecret(newValue: string) {
+    if (this.bothClientSecretsSet()) {
+      this.paymentElementManager.setError('Set either intent-client-secret or checkout-session-client-secret, not both.');
+      return;
+    }
+
     // Re-initialize with checkout session when client secret changes
     if (this.publishableKey != null && this.publishableKey !== '' && newValue != null && newValue !== '') {
       await this.initStripeWithCheckoutSession(this.publishableKey, newValue, {
@@ -677,6 +687,13 @@ export class StripePaymentElement {
     return this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '';
   }
 
+  private bothClientSecretsSet(): boolean {
+    const hasIntentSecret = this.intentClientSecret != null && this.intentClientSecret !== '';
+    const hasCheckoutSecret = this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '';
+
+    return hasIntentSecret && hasCheckoutSecret;
+  }
+
   /**
    * Start Stripe.js in the mode that matches the given props.
    * Checkout Session mode when `checkoutSessionClientSecret` is set, PaymentIntent / SetupIntent mode otherwise.
@@ -686,10 +703,7 @@ export class StripePaymentElement {
       return;
     }
 
-    const hasIntentSecret = this.intentClientSecret != null && this.intentClientSecret !== '';
-    const hasCheckoutSecret = this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '';
-
-    if (hasIntentSecret && hasCheckoutSecret) {
+    if (this.bothClientSecretsSet()) {
       this.paymentElementManager.setError('Set either intent-client-secret or checkout-session-client-secret, not both.');
       return;
     }

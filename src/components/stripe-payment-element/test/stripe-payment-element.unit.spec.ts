@@ -396,6 +396,23 @@ describe('stripe-payment-element unit tests', () => {
   });
 
   describe('conflicting client secrets', () => {
+    it('sets an error when a watcher adds a second secret', async () => {
+      const element = mountPaymentElement();
+
+      Object.assign(element, {
+        publishableKey: 'pk_test_xxx',
+        intentClientSecret: 'pi_test_secret',
+      });
+      mockPaymentElementManager.setError.mockClear();
+      vi.spyOn(element, 'initStripeWithCheckoutSession');
+
+      (element as any).checkoutSessionClientSecret = 'cs_test_secret';
+      await element.updateCheckoutSessionClientSecret('cs_test_secret');
+
+      expect(mockPaymentElementManager.setError).toHaveBeenCalledWith(expect.stringMatching(/not both/i));
+      expect(element.initStripeWithCheckoutSession).not.toHaveBeenCalled();
+    });
+
     it('sets an error when both intent and checkout secrets are provided', () => {
       const element = new StripePaymentElement();
 

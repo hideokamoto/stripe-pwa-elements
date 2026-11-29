@@ -287,5 +287,21 @@ describe('stripe-link-authentication-element unit tests', () => {
 
       expect(mockLinkAuthenticationElementManager.initialize).toHaveBeenCalled();
     });
+
+    it('unsubscribes the previous email listener before reconnecting', async () => {
+      const element = mountLinkElement();
+      const unsubscribe = vi.fn();
+
+      mockLinkAuthenticationElementManager.onChange.mockReturnValue(unsubscribe);
+      element.publishableKey = 'pk_test_xxx';
+      mockStripeService.state.loadStripeStatus = 'success';
+      Object.defineProperty(element, 'el', { configurable: true, value: { querySelector: vi.fn() } });
+
+      await element.connectedCallback();
+      await element.connectedCallback();
+
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+      expect(mockLinkAuthenticationElementManager.onChange).toHaveBeenCalledTimes(2);
+    });
   });
 });

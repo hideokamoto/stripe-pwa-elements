@@ -111,17 +111,16 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    const initOptions: { stripeAccount?: string; applicationName: string; clientSecret?: string } = {
+      stripeAccount: options?.stripeAccount,
+      applicationName: this.applicationName,
+    };
+
     if (this.clientSecret != null && this.clientSecret !== '') {
-      await this.stripeService.initializeWithCheckoutSession(publishableKey, this.clientSecret, {
-        stripeAccount: options?.stripeAccount,
-        applicationName: this.applicationName,
-      });
-    } else {
-      await this.stripeService.initialize(publishableKey, {
-        stripeAccount: options?.stripeAccount,
-        applicationName: this.applicationName,
-      });
+      initOptions.clientSecret = this.clientSecret;
     }
+
+    await this.stripeService.initialize(publishableKey, initOptions);
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();

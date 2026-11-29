@@ -2,6 +2,7 @@
 
 <!-- Auto Generated Below -->
 
+
 ## Overview
 
 Stripe Currency Selector Element
@@ -9,14 +10,16 @@ Allows customers to select their preferred currency for Adaptive Pricing
 
 ## Properties
 
-| Property               | Attribute          | Description                                                                         | Type                                                    | Default                 |
-| ---------------------- | ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------- |
-| `applicationName`      | `application-name` | Overwrite the application name that registered For wrapper library (like Capacitor) | `string`                                                | `'stripe-pwa-elements'` |
-| `clientSecret`         | `client-secret`    | The client secret from Checkout Session Required for Currency Selector Element      | `string`                                                | `undefined`             |
-| `handleCurrencyChange` | --                 | Currency change event handler                                                       | `(props: CurrencySelectorChangeEvent) => Promise<void>` | `undefined`             |
-| `publishableKey`       | `publishable-key`  | Your Stripe publishable API key.                                                    | `string`                                                | `undefined`             |
-| `stripeAccount`        | `stripe-account`   | Optional. Making API calls for connected accounts                                   | `string`                                                | `undefined`             |
-| `stripeDidLoaded`      | --                 | Stripe.js class loaded handler                                                      | `(event: StripeLoadedEvent) => Promise<void>`           | `undefined`             |
+| Property                      | Attribute                        | Description                                                                         | Type                                                    | Default                 |
+| ----------------------------- | -------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------- | ----------------------- |
+| `applicationName`             | `application-name`               | Overwrite the application name that registered For wrapper library (like Capacitor) | `string`                                                | `'stripe-pwa-elements'` |
+| `checkoutSessionClientSecret` | `checkout-session-client-secret` | Alias of `clientSecret`. The Checkout Session client secret.                        | `string`                                                | `undefined`             |
+| `clientSecret`                | `client-secret`                  | The client secret from Checkout Session Required for Currency Selector Element      | `string`                                                | `undefined`             |
+| `handleCurrencyChange`        | --                               | Currency change event handler                                                       | `(props: CurrencySelectorChangeEvent) => Promise<void>` | `undefined`             |
+| `publishableKey`              | `publishable-key`                | Your Stripe publishable API key.                                                    | `string`                                                | `undefined`             |
+| `stripeAccount`               | `stripe-account`                 | Optional. Making API calls for connected accounts                                   | `string`                                                | `undefined`             |
+| `stripeDidLoaded`             | --                               | Stripe.js class loaded handler                                                      | `(event: StripeLoadedEvent) => Promise<void>`           | `undefined`             |
+
 
 ## Events
 
@@ -24,6 +27,7 @@ Allows customers to select their preferred currency for Adaptive Pricing
 | ---------------- | -------------------------- | ------------------------------------ |
 | `currencyChange` | Currency change event      | `CustomEvent<{ currency: string; }>` |
 | `stripeLoaded`   | Stripe Client loaded event | `CustomEvent<{ stripe: Stripe; }>`   |
+
 
 ## Methods
 
@@ -52,6 +56,8 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
+
+
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -68,6 +74,7 @@ Type: `Promise<this>`
 
 Promise resolving to this instance for method chaining
 
----
 
-_Built with [StencilJS](https://stenciljs.com/)_
+----------------------------------------------
+
+*Built with [StencilJS](https://stenciljs.com/)*

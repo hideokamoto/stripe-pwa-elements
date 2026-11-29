@@ -25,6 +25,7 @@ export class StripeLinkAuthenticationElement {
   // Injected dependencies
   private stripeService!: IStripeService;
   private linkAuthenticationElementManager!: ILinkAuthenticationElementManager;
+  private emailChangeUnsubscribe?: () => void;
 
   /**
    * Your Stripe publishable API key.
@@ -307,8 +308,8 @@ export class StripeLinkAuthenticationElement {
     // Initialize link authentication element
     await this.linkAuthenticationElementManager.initialize(this.el, Object.keys(options).length ? options : undefined);
 
-    // Listen for email changes from the manager's store
-    this.linkAuthenticationElementManager.onChange('email', email => {
+    this.emailChangeUnsubscribe?.();
+    this.emailChangeUnsubscribe = this.linkAuthenticationElementManager.onChange('email', email => {
       this.linkAuthenticationChangeEventHandler(email);
     });
   }
@@ -328,6 +329,8 @@ export class StripeLinkAuthenticationElement {
   }
 
   disconnectedCallback() {
+    this.emailChangeUnsubscribe?.();
+    this.emailChangeUnsubscribe = undefined;
     this.linkAuthenticationElementManager.unmount();
   }
 

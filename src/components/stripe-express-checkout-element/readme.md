@@ -4,6 +4,7 @@
 
 <!-- Auto Generated Below -->
 
+
 ## Overview
 
 Express Checkout Element Component
@@ -18,21 +19,24 @@ Provides one-click payment methods (Apple Pay, Google Pay, Link, PayPal, etc.)
 | `buttonHeight`                  | `button-height`                     | Button height in pixels (e.g., '48px')                                                                                                                                     | `string`                                      | `undefined`             |
 | `clientSecret`                  | `client-secret`                     | The client secret from paymentIntent.create or setupIntent.create response                                                                                                 | `string`                                      | `undefined`             |
 | `currency`                      | `currency`                          | Three-letter ISO currency code (e.g., 'usd', 'eur')                                                                                                                        | `string`                                      | `undefined`             |
+| `intentClientSecret`            | `intent-client-secret`              | Alias of `clientSecret` for callers that already pass `intent-client-secret`.                                                                                              | `string`                                      | `undefined`             |
 | `intentType`                    | `intent-type`                       | Default submit handle type. If you want to use `setupIntent`, should update this attribute.                                                                                | `"payment" \| "setup"`                        | `'payment'`             |
 | `publishableKey`                | `publishable-key`                   | Your Stripe publishable API key.                                                                                                                                           | `string`                                      | `undefined`             |
 | `shouldUseDefaultConfirmAction` | `should-use-default-confirm-action` | The component will provide a function to call the confirmation API. If you want to customize the behavior, should set false. And listen the 'confirm' event on the element | `boolean`                                     | `true`                  |
 | `stripeAccount`                 | `stripe-account`                    | Optional. Making API calls for connected accounts                                                                                                                          | `string`                                      | `undefined`             |
 | `stripeDidLoaded`               | --                                  | Stripe.js class loaded handler                                                                                                                                             | `(event: StripeLoadedEvent) => Promise<void>` | `undefined`             |
 
+
 ## Events
 
-| Event                  | Description                                                                        | Type                                                                                                                                                                                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `cancel`               | Express Checkout cancel event Fired when user cancels the express checkout flow    | `CustomEvent<void>`                                                                                                                                                                                                                        |
-| `confirm`              | Express Checkout confirm event Fired when user completes the express checkout flow | `CustomEvent<StripeExpressCheckoutElementConfirmEvent>`                                                                                                                                                                                    |
-| `defaultConfirmResult` | Receive the result of default confirm action                                       | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
-| `expressCheckoutClick` | Express Checkout click event Fired when user clicks on an express checkout button  | `CustomEvent<StripeExpressCheckoutElementClickEvent>`                                                                                                                                                                                      |
-| `stripeLoaded`         | Stripe Client loaded event                                                         | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
+| Event                  | Description                                                                                                                                                                                                                               | Type                                                                                                                                                                                                                                       |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `cancel`               | Express Checkout cancel event Fired when user cancels the express checkout flow                                                                                                                                                           | `CustomEvent<void>`                                                                                                                                                                                                                        |
+| `confirm`              | Express Checkout confirm event for manual handling. Emitted only when `should-use-default-confirm-action` is false; the default confirm path does not emit this event. Listen to `defaultConfirmResult` for the built-in confirm outcome. | `CustomEvent<StripeExpressCheckoutElementConfirmEvent>`                                                                                                                                                                                    |
+| `defaultConfirmResult` | Receive the result of default confirm action                                                                                                                                                                                              | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
+| `expressCheckoutClick` | Express Checkout click event Fired when user clicks on an express checkout button                                                                                                                                                         | `CustomEvent<StripeExpressCheckoutElementClickEvent>`                                                                                                                                                                                      |
+| `stripeLoaded`         | Stripe Client loaded event                                                                                                                                                                                                                | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
+
 
 ## Methods
 
@@ -51,6 +55,8 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
+
+
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -64,6 +70,8 @@ Set error message
 #### Returns
 
 Type: `Promise<this>`
+
+
 
 ### `updateElementOptions(options: Partial<ExpressCheckoutElementOptions>) => Promise<this>`
 
@@ -79,6 +87,8 @@ Update element options dynamically
 
 Type: `Promise<this>`
 
+
+
 ### `updateProgress(progress: ProgressStatus) => Promise<this>`
 
 Update the progress status
@@ -93,6 +103,9 @@ Update the progress status
 
 Type: `Promise<this>`
 
----
 
-_Built with [StencilJS](https://stenciljs.com/)_
+
+
+----------------------------------------------
+
+*Built with [StencilJS](https://stenciljs.com/)*

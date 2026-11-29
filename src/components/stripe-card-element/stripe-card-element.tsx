@@ -461,7 +461,8 @@ export class StripeCardElement {
       };
 
       const willRunDefaultSubmit = this.handleSubmit == null && this.shouldUseDefaultFormSubmitAction === true && intentClientSecret != null && intentClientSecret !== '';
-      const willCompleteSubmit = this.handleSubmit != null || willRunDefaultSubmit;
+      const willUseFormSubmitEvent = this.handleSubmit == null && this.shouldUseDefaultFormSubmitAction === false;
+      const willCompleteSubmit = this.handleSubmit != null || willRunDefaultSubmit || willUseFormSubmitEvent;
 
       if (!willCompleteSubmit) {
         e.preventDefault();
@@ -472,12 +473,15 @@ export class StripeCardElement {
       try {
         if (this.handleSubmit != null) {
           await this.handleSubmit(e, submitEventProps);
-        } else {
+        } else if (willRunDefaultSubmit) {
           await this.defaultFormSubmitAction(e, submitEventProps);
         }
 
         await this.formSubmitEventHandler();
-        this.progress = 'success';
+
+        if (this.handleSubmit != null || willRunDefaultSubmit) {
+          this.progress = 'success';
+        }
       } catch (e) {
         this.cardElementManager.setError(e.message);
         this.progress = 'failure';

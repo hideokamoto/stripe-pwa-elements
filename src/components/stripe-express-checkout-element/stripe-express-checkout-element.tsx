@@ -285,11 +285,13 @@ export class StripeExpressCheckoutElement {
   }
 
   /**
-   * Express Checkout confirm event
-   * Fired when user completes the express checkout flow
+   * Express Checkout confirm event for manual handling.
+   * Emitted only when `should-use-default-confirm-action` is false; the default confirm path does
+   * not emit this event. Listen to `defaultConfirmResult` for the built-in confirm outcome.
    * @example
    * ```
    * const element = document.createElement('stripe-express-checkout-element');
+   * element.shouldUseDefaultConfirmAction = false;
    * customElements
    *  .whenDefined('stripe-express-checkout-element')
    *  .then(() => {

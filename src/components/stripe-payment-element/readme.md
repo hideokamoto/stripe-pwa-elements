@@ -2,6 +2,7 @@
 
 <!-- Auto Generated Below -->
 
+
 ## Properties
 
 | Property                           | Attribute                               | Description                                                                                                                                                                                                                                                                                  | Type                                                                                                                         | Default                          |
@@ -23,14 +24,17 @@
 | `stripeAccount`                    | `stripe-account`                        | Optional. Making API calls for connected accounts                                                                                                                                                                                                                                            | `string`                                                                                                                     | `undefined`                      |
 | `stripeDidLoaded`                  | --                                      | Stripe.js class loaded handler                                                                                                                                                                                                                                                               | `(event: StripeLoadedEvent) => Promise<void>`                                                                                | `undefined`                      |
 
+
 ## Events
 
-| Event                          | Description                                                                                                                                                                                                                                                                                                                                            | Type                                                                                                                                                                                                                                       |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `checkoutSessionConfirmResult` | Receive the result of checkout session confirm This event is emitted when using Checkout Session mode                                                                                                                                                                                                                                                  | `CustomEvent<Error \| { type: "error"; error: ConfirmError; } \| { type: "success"; session: StripeCheckoutSession; }>`                                                                                                                    |
-| `defaultFormSubmitResult`      | Receive the result of defaultFormSubmit event This event is emitted when using Payment Intent / Setup Intent mode                                                                                                                                                                                                                                      | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
-| `formSubmit`                   | Form submit event Note: this event fires after the submit handling completes, not when the form is submitted. With the default submit action it is emitted only after the payment succeeds; a declined payment shows an error inside the form and this event does not fire. Listen to `defaultFormSubmitResult` for the outcome of the default action. | `CustomEvent<{ stripe: Stripe; elements?: StripeElements; intentClientSecret?: string; checkout?: StripeCheckoutElementsSdk; checkoutSessionClientSecret?: string; }>`                                                                     |
-| `stripeLoaded`                 | Stripe Client loaded event                                                                                                                                                                                                                                                                                                                             | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
+| Event                          | Description                                                                                                                                                                                                                                                                                                                                             | Type                                                                                                                                                                                                                                       |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `checkoutSessionConfirmResult` | Receive the result of checkout session confirm This event is emitted when using Checkout Session mode                                                                                                                                                                                                                                                   | `CustomEvent<Error \| { type: "error"; error: ConfirmError; } \| { type: "success"; session: StripeCheckoutSession; }>`                                                                                                                    |
+| `defaultFormSubmitResult`      | Receive the result of defaultFormSubmit event This event is emitted when using Payment Intent / Setup Intent mode                                                                                                                                                                                                                                       | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
+| `formSubmit`                   | Form submit event  Note: this event fires after the submit handling completes, not when the form is submitted. With the default submit action it is emitted only after the payment succeeds; a declined payment shows an error inside the form and this event does not fire. Listen to `defaultFormSubmitResult` for the outcome of the default action. | `CustomEvent<{ stripe: Stripe; elements?: StripeElements; intentClientSecret?: string; checkout?: StripeCheckoutElementsSdk; checkoutSessionClientSecret?: string; }>`                                                                     |
+| `stripeLoaded`                 | Stripe Client loaded event                                                                                                                                                                                                                                                                                                                              | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
+| `stripeLoadFailed`             | Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).                                                                                                                                                                                                                                                                                   | `CustomEvent<void>`                                                                                                                                                                                                                        |
+
 
 ## Methods
 
@@ -49,6 +53,8 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
+
+
 ### `initStripeWithCheckoutSession(publishableKey: string, checkoutSessionClientSecret: string, options?: InitCheckoutSessionOptions) => Promise<void>`
 
 Get Stripe.js and initialize with Checkout Session mode
@@ -66,6 +72,8 @@ Use this method when you have a Checkout Session client secret instead of Paymen
 
 Type: `Promise<void>`
 
+
+
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -79,6 +87,8 @@ Set error message
 #### Returns
 
 Type: `Promise<this>`
+
+
 
 ### `updateProgress(progress: ProgressStatus) => Promise<this>`
 
@@ -94,6 +104,9 @@ Update the form submit progress
 
 Type: `Promise<this>`
 
----
 
-_Built with [StencilJS](https://stenciljs.com/)_
+
+
+----------------------------------------------
+
+*Built with [StencilJS](https://stenciljs.com/)*

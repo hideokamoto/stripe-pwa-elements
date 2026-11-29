@@ -64,18 +64,24 @@ class StripeServiceClass implements IStripeService {
   ): Promise<void> {
     const elementsOptionsKey = options?.elementsOptions != null ? JSON.stringify(options.elementsOptions) : undefined;
 
+    const clientSecretForMatch = options != null && 'clientSecret' in options ? options.clientSecret : this.intentClientSecret;
+
     // Capture the previous config before overwriting it, so we can detect real changes
     const configMatches =
       this.store.state.stripe != null &&
       !this.store.state.isCheckoutSession &&
       this.store.state.publishableKey === publishableKey &&
       this.store.state.stripeAccount === options?.stripeAccount &&
-      this.intentClientSecret === options?.clientSecret &&
+      this.intentClientSecret === clientSecretForMatch &&
       this.elementsOptionsKey === elementsOptionsKey;
 
     this.store.state.publishableKey = publishableKey;
     this.store.state.isCheckoutSession = false;
-    this.intentClientSecret = options?.clientSecret;
+
+    if (options != null && 'clientSecret' in options) {
+      this.intentClientSecret = options.clientSecret;
+    }
+
     this.elementsOptionsKey = elementsOptionsKey;
     this.assignAccountAndApplicationName(options);
 
@@ -92,8 +98,10 @@ class StripeServiceClass implements IStripeService {
     const generation = ++this.initGeneration;
 
     await this.loadAndMountStripe(publishableKey, options?.stripeAccount, generation, 'Failed to load Stripe.js:', stripe => {
-      if (options?.clientSecret != null && options.clientSecret !== '') {
-        this.store.state.elements = stripe.elements({ clientSecret: options.clientSecret });
+      const boundSecret = this.intentClientSecret;
+
+      if (boundSecret != null && boundSecret !== '') {
+        this.store.state.elements = stripe.elements({ clientSecret: boundSecret });
         this.store.state.elementsBoundToClientSecret = true;
       } else if (options?.elementsOptions != null) {
         this.store.state.elements = stripe.elements(options.elementsOptions);

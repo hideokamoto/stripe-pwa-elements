@@ -2,6 +2,7 @@
 
 <!-- Auto Generated Below -->
 
+
 ## Properties
 
 | Property          | Attribute          | Description                                                                                       | Type                                                                     | Default                 |
@@ -14,12 +15,14 @@
 | `stripeAccount`   | `stripe-account`   | Optional. Making API calls for connected accounts                                                 | `string`                                                                 | `undefined`             |
 | `stripeDidLoaded` | --                 | Stripe.js class loaded handler                                                                    | `(event: StripeLoadedEvent) => Promise<void>`                            | `undefined`             |
 
+
 ## Events
 
 | Event                      | Description                                                                   | Type                                                                                                           |
 | -------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `linkAuthenticationChange` | Link Authentication Element change event Emitted when the email value changes | `CustomEvent<{ stripe: Stripe; linkAuthenticationElement: StripeLinkAuthenticationElement; email?: string; }>` |
 | `stripeLoaded`             | Stripe Client loaded event                                                    | `CustomEvent<{ stripe: Stripe; }>`                                                                             |
+
 
 ## Methods
 
@@ -48,6 +51,8 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
+
+
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -61,6 +66,8 @@ Set error message
 #### Returns
 
 Type: `Promise<this>`
+
+
 
 ### `updateProgress(progress: ProgressStatus) => Promise<this>`
 
@@ -76,6 +83,9 @@ Update the progress status
 
 Type: `Promise<this>`
 
----
 
-_Built with [StencilJS](https://stenciljs.com/)_
+
+
+----------------------------------------------
+
+*Built with [StencilJS](https://stenciljs.com/)*

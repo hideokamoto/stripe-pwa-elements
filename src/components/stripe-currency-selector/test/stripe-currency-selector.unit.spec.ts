@@ -210,16 +210,17 @@ describe('stripe-currency-selector unit tests', () => {
       });
     });
 
-    it('uses Checkout Session initialization when clientSecret is set', async () => {
+    it('passes the Checkout Session client secret into StripeService.initialize', async () => {
       element.clientSecret = 'cs_test_secret';
 
       await element.initStripe('pk_test_xxx');
 
-      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_xxx', 'cs_test_secret', {
+      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
         stripeAccount: undefined,
         applicationName: 'stripe-pwa-elements',
+        clientSecret: 'cs_test_secret',
       });
-      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+      expect(mockStripeService.initializeWithCheckoutSession).not.toHaveBeenCalled();
     });
   });
 
@@ -355,7 +356,7 @@ describe('stripe-currency-selector unit tests', () => {
   });
 
   describe('checkout session client secret alias', () => {
-    it('stores checkoutSessionClientSecret in clientSecret and initializes Checkout', async () => {
+    it('stores checkoutSessionClientSecret in clientSecret and passes it to initialize', async () => {
       const element = new StripeCurrencySelector();
 
       element.checkoutSessionClientSecret = 'cs_alias';
@@ -365,11 +366,11 @@ describe('stripe-currency-selector unit tests', () => {
 
       await element.initStripe('pk_test_xxx');
 
-      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_xxx', 'cs_alias', {
+      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
         stripeAccount: undefined,
         applicationName: 'stripe-pwa-elements',
+        clientSecret: 'cs_alias',
       });
-      expect(mockStripeService.initialize).not.toHaveBeenCalled();
     });
   });
 });

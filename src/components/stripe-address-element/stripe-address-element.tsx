@@ -395,8 +395,6 @@ export class StripeAddressElement {
 
         if (this.handleSubmit != null) {
           this.progress = 'success';
-        } else {
-          this.progress = '';
         }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);

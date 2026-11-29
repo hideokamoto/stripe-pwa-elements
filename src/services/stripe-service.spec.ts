@@ -551,6 +551,18 @@ describe('StripeServiceClass', () => {
 
       expect(service.state.elementsBoundToClientSecret).toBe(false);
     });
+
+    it('keeps the bound client secret when a peer re-initializes without passing clientSecret', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+      const callsBefore = mockStripe.elements.mock.calls.length;
+      vi.mocked(loadStripe).mockClear();
+
+      await service.initialize('pk_test_xxx', { stripeAccount: undefined });
+
+      expect(loadStripe).not.toHaveBeenCalled();
+      expect(mockStripe.elements.mock.calls.length).toBe(callsBefore);
+      expect(service.state.elementsBoundToClientSecret).toBe(true);
+    });
   });
 
   describe('reset', () => {
