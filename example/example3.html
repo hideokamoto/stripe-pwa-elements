@@ -20,10 +20,6 @@
         <div class="demo-section">
           <h1>Example3: Payment Element Usage</h1>
           <div id="result"></div>
-          <!--
-            Modal component with Payment Element
-            Payment Element is a unified payment form that supports cards, wallets, and other payment methods
-          -->
           <stripe-modal open="true">
               <stripe-payment-element
                 id="demo-payment-element"
@@ -217,86 +213,6 @@ app.post('/create-payment-intent', async (req, res) => {
         </div>
       </div>
 
-    <script>
-        /**
-         * Wait for custom element to be defined, then set up event listener
-         *
-         * This example uses custom submit handling
-         * (`should-use-default-form-submit-action="false"`).
-         **/
-        customElements.whenDefined('stripe-payment-element')
-            .then(() => {
-                // Get all stripe-payment-element elements in the page
-                const elements = document.getElementsByTagName('stripe-payment-element')
-                if (elements.length < 1) return;
-
-                // Get the first element (only one in this example)
-                const element = elements[0]
-
-                /**
-                 * Form submit event handler
-                 *
-                 * This example uses custom handling to demonstrate the API.
-                 * In production, you might use the default submit action instead
-                 * by setting should-use-default-form-submit-action="true"
-                 **/
-                element.addEventListener('formSubmit', async props => {
-                    const {
-                        detail: { stripe, elements },
-                    } = props;
-
-                    // Confirm payment with redirect disabled for demo purposes
-                    const result = await stripe.confirmPayment({
-                      elements,
-                      confirmParams: {
-                        return_url: window.location.href,
-                      },
-                      redirect: 'if_required',
-                    });
-
-                    if (result.error) {
-                      element.setErrorMessage(result.error.message);
-                      element.updateProgress('failure');
-
-                      // Display error (using DOM manipulation to prevent XSS)
-                      const resultElement = document.getElementById('result');
-                      resultElement.innerHTML = ''; // Clear previous content
-
-                      const errorDiv = document.createElement('div');
-                      errorDiv.style.color = 'red';
-
-                      const strongTag = document.createElement('strong');
-                      strongTag.textContent = 'Error: ';
-                      errorDiv.appendChild(strongTag);
-
-                      errorDiv.appendChild(document.createTextNode(result.error.message));
-                      resultElement.appendChild(errorDiv);
-                    } else {
-                      element.updateProgress('success');
-
-                      // Display result (using DOM manipulation to prevent XSS)
-                      const resultElement = document.getElementById('result');
-                      resultElement.innerHTML = ''; // Clear previous content
-
-                      const successDiv = document.createElement('div');
-                      successDiv.style.color = 'green';
-
-                      const strongTag = document.createElement('strong');
-                      strongTag.textContent = 'Success!';
-                      successDiv.appendChild(strongTag);
-                      resultElement.appendChild(successDiv);
-
-                      const pre = document.createElement('pre');
-                      const code = document.createElement('code');
-                      code.textContent = JSON.stringify(result, null, 2);
-                      pre.appendChild(code);
-                      resultElement.appendChild(pre);
-                    }
-                });
-
-        })
-
-    </script>
     <style>
       * {
         box-sizing: border-box;

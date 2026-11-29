@@ -24,10 +24,6 @@
       <div class="container">
         <div class="demo-section">
           <h1>Example1: Launch Form as a Modal Window</h1>
-          <!-- 
-            Get Stripe credentials and Payment Intent from form.
-            In real applications, these values should be obtained from the server-side.
-          -->
           <form id="open-modal-form" name="open-modal-form">
               <div id="error-message"></div>
               <fieldset>
@@ -101,7 +97,6 @@ cardModal.setAttribute('open', 'true');</code></pre>
 
 
     <script>
-        // Get DOM element references
         const form = document.getElementById('open-modal-form')
         const resultElement = document.getElementById('result')
         const errorMessage = document.getElementById('error-message')
@@ -109,8 +104,7 @@ cardModal.setAttribute('open', 'true');</code></pre>
 
         form.addEventListener('submit', async (event) => {
             event.preventDefault()
-            
-            // Validate input values
+
             const stripePublishableAPIKey = document['open-modal-form']['stripe-publishable-api-key'].value
             if (!stripePublishableAPIKey) {
                 errorMessage.innerText = 'Stripe Publishable API Key is required'

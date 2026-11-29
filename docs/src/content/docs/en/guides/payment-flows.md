@@ -63,10 +63,9 @@ On the return page, read Stripe’s query parameters and finish the order on you
 the source of truth):
 
 ```html
-<!-- example/return.html in this repo -->
 <script>
   const params = new URLSearchParams(window.location.search);
-  const status = params.get('redirect_status'); // 'succeeded' | 'failed' | ...
+  const status = params.get('redirect_status');
   const paymentIntentId = params.get('payment_intent');
   console.log({ status, paymentIntentId });
 </script>

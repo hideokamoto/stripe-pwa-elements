@@ -61,7 +61,6 @@ el.addEventListener('defaultFormSubmitResult', ({ detail }) => {
 戻り先ページでは Stripe が付与するクエリパラメータを読み取り、サーバー側で注文処理を完了します（Webhook が正とします）。
 
 ```html
-<!-- 本リポジトリの example/return.html -->
 <script>
   const params = new URLSearchParams(window.location.search);
   const status = params.get('redirect_status');
