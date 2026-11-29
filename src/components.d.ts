@@ -111,6 +111,10 @@ export namespace Components {
          */
         "buttonLabel": string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Form submit event handler
          */
         "handleSubmit": FormSubmitHandler;
@@ -285,6 +289,10 @@ export namespace Components {
          */
         "clientSecret"?: string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Get the selected currency
           * @returns Promise resolving to the selected currency code (e.g., 'USD', 'EUR')
           * @example ``` const stripeCurrencySelector = document.querySelector('stripe-currency-selector'); const currency = await stripeCurrencySelector.getSelectedCurrency(); console.log('Selected currency:', currency); ```
@@ -357,6 +365,10 @@ export namespace Components {
           * Three-letter ISO currency code (e.g., 'usd', 'eur')
          */
         "currency"?: string;
+        /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
         /**
           * Get Stripe.js, and initialize elements
           * @param publishableKey
@@ -777,7 +789,7 @@ export interface StripePaymentSheetCustomEvent<T> extends CustomEvent<T> {
 declare global {
     interface HTMLStripeAddressElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
-        "stripeLoadFailed": void;
+        "stripeLoadFailed": unknown;
         "formSubmit": AddressSubmitEvent;
     }
     interface HTMLStripeAddressElementElement extends Components.StripeAddressElement, HTMLStencilElement {
@@ -796,7 +808,7 @@ declare global {
     };
     interface HTMLStripeCardElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
-        "stripeLoadFailed": void;
+        "stripeLoadFailed": unknown;
         "formSubmit": FormSubmitEvent;
         "defaultFormSubmitResult": DefaultFormSubmitResult;
     }
@@ -833,7 +845,7 @@ declare global {
     };
     interface HTMLStripeCurrencySelectorElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
-        "stripeLoadFailed": void;
+        "stripeLoadFailed": unknown;
         "currencyChange": CurrencySelectorChangeEvent;
     }
     /**
@@ -857,7 +869,7 @@ declare global {
     };
     interface HTMLStripeExpressCheckoutElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
-        "stripeLoadFailed": void;
+        "stripeLoadFailed": unknown;
         "confirm": StripeExpressCheckoutElementConfirmEvent;
         "expressCheckoutClick": StripeExpressCheckoutElementClickEvent;
         "cancel": void;
@@ -891,7 +903,7 @@ declare global {
     };
     interface HTMLStripeLinkAuthenticationElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
-        "stripeLoadFailed": void;
+        "stripeLoadFailed": unknown;
         "linkAuthenticationChange": LinkAuthenticationElementChangeEvent;
     }
     interface HTMLStripeLinkAuthenticationElementElement extends Components.StripeLinkAuthenticationElement, HTMLStencilElement {
@@ -927,7 +939,7 @@ declare global {
     };
     interface HTMLStripePaymentElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
-        "stripeLoadFailed": void;
+        "stripeLoadFailed": unknown;
         "formSubmit": PaymentElementSubmitEvent;
         "defaultFormSubmitResult": DefaultFormSubmitResult;
         "checkoutSessionConfirmResult": CheckoutSessionFormSubmitResult;
@@ -1050,7 +1062,7 @@ declare namespace LocalJSX {
         /**
           * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
-        "onStripeLoadFailed"?: (event: StripeAddressElementCustomEvent<void>) => void;
+        "onStripeLoadFailed"?: (event: StripeAddressElementCustomEvent<unknown>) => void;
         /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-address-element'); customElements  .whenDefined('stripe-address-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);       });   }) ```
@@ -1092,6 +1104,10 @@ declare namespace LocalJSX {
          */
         "buttonLabel"?: string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Form submit event handler
          */
         "handleSubmit"?: FormSubmitHandler;
@@ -1119,7 +1135,7 @@ declare namespace LocalJSX {
         /**
           * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
-        "onStripeLoadFailed"?: (event: StripeCardElementCustomEvent<void>) => void;
+        "onStripeLoadFailed"?: (event: StripeCardElementCustomEvent<unknown>) => void;
         /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-card-element'); customElements  .whenDefined('stripe-card-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {       stripe         .createSource({           type: 'ideal',           amount: 1099,           currency: 'eur',           owner: {             name: 'Jenny Rosen',           },           redirect: {             return_url: 'https://shop.example.com/crtA6B28E1',           },         })         .then(function(result) {           // Handle result.error or result.source         });       });   }) ```
@@ -1249,6 +1265,10 @@ declare namespace LocalJSX {
          */
         "clientSecret"?: string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Currency change event handler
          */
         "handleCurrencyChange"?: CurrencySelectorChangeHandler;
@@ -1260,7 +1280,7 @@ declare namespace LocalJSX {
         /**
           * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
-        "onStripeLoadFailed"?: (event: StripeCurrencySelectorCustomEvent<void>) => void;
+        "onStripeLoadFailed"?: (event: StripeCurrencySelectorCustomEvent<unknown>) => void;
         /**
           * Stripe Client loaded event
           * @example ``` const stripeCurrencySelector = document.createElement('stripe-currency-selector'); customElements  .whenDefined('stripe-currency-selector')  .then(() => {     stripeCurrencySelector      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);       });   }) ```
@@ -1316,6 +1336,10 @@ declare namespace LocalJSX {
          */
         "currency"?: string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Alias of `clientSecret` for callers that already pass `intent-client-secret`.
          */
         "intentClientSecret"?: string | undefined;
@@ -1346,7 +1370,7 @@ declare namespace LocalJSX {
         /**
           * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
-        "onStripeLoadFailed"?: (event: StripeExpressCheckoutElementCustomEvent<void>) => void;
+        "onStripeLoadFailed"?: (event: StripeExpressCheckoutElementCustomEvent<unknown>) => void;
         /**
           * Stripe Client loaded event
           * @example ``` const element = document.createElement('stripe-express-checkout-element'); customElements  .whenDefined('stripe-express-checkout-element')  .then(() => {     element.addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {       console.log('Stripe loaded', stripe)     });   }) ```
@@ -1397,7 +1421,7 @@ declare namespace LocalJSX {
         /**
           * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
-        "onStripeLoadFailed"?: (event: StripeLinkAuthenticationElementCustomEvent<void>) => void;
+        "onStripeLoadFailed"?: (event: StripeLinkAuthenticationElementCustomEvent<unknown>) => void;
         /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-link-authentication-element'); customElements  .whenDefined('stripe-link-authentication-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);      });   }) ```
@@ -1506,7 +1530,7 @@ declare namespace LocalJSX {
         /**
           * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
-        "onStripeLoadFailed"?: (event: StripePaymentElementCustomEvent<void>) => void;
+        "onStripeLoadFailed"?: (event: StripePaymentElementCustomEvent<unknown>) => void;
         /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-payment-element'); customElements  .whenDefined('stripe-payment-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);       });   }) ```
@@ -1675,6 +1699,7 @@ declare namespace LocalJSX {
         "publishableKey": string;
         "stripeAccount": string;
         "applicationName": string;
+        "elementsGroup": string;
         "showLabel": boolean;
         "intentClientSecret": string;
         "shouldUseDefaultFormSubmitAction": boolean;
@@ -1697,6 +1722,7 @@ declare namespace LocalJSX {
         "publishableKey": string;
         "stripeAccount": string;
         "applicationName": string;
+        "elementsGroup": string;
         "clientSecret": string;
         "checkoutSessionClientSecret": string | undefined;
     }
@@ -1705,6 +1731,7 @@ declare namespace LocalJSX {
         "publishableKey": string;
         "stripeAccount": string;
         "applicationName": string;
+        "elementsGroup": string;
         "clientSecret": string;
         "intentClientSecret": string | undefined;
         "amount": number;
