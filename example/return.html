@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0" />
+    <title>Payment return URL — Stripe PWA Elements</title>
+  </head>
+  <body>
+    <h1>Payment return page</h1>
+    <p>
+      Stripe redirects here after a redirect-based PaymentIntent confirmation. Read the query parameters and finish your
+      order flow on the server (webhooks are the source of truth).
+    </p>
+    <pre id="return-params"></pre>
+    <p><a href="/example3.html">Back to Payment Element example</a></p>
+    <script>
+      const params = new URLSearchParams(window.location.search);
+      const payload = {
+        redirect_status: params.get('redirect_status'),
+        payment_intent: params.get('payment_intent'),
+        payment_intent_client_secret: params.get('payment_intent_client_secret'),
+      };
+      document.getElementById('return-params').textContent = JSON.stringify(payload, null, 2);
+    </script>
+  </body>
+</html>

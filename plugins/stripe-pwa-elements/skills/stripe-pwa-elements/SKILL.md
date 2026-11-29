@@ -154,21 +154,20 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
 - `updateProgress('' | 'loading' | 'success' | 'failure')` — drive the button state.
 - `setErrorMessage(message)` — show an inline error.
 - `stripeLoaded` event — fires with `{ stripe }` once Stripe.js is ready.
-- `stripeLoadFailed` event — fires on `<stripe-payment-element>` and `<stripe-card-element>` when Stripe.js fails to load.
+- `stripeLoadFailed` event — fires when Stripe.js fails to load (all Stripe-backed elements except
+  `<stripe-payment-sheet>`, which uses `paymentSheetFailedToLoad`).
 
 `applicationName` and `stripe-account` (Connect) props are available on every
 Stripe-backed component. i18n (English, Japanese, Portuguese, Brazilian Portuguese) is auto-detected from
-the browser.
+the browser (`pt` falls back to `pt-BR`, then English).
 
 When multiple Stripe-backed components on one page must share a single Stripe.js
 Elements group (for example address plus payment), set the same `elements-group` on
 `<stripe-payment-element>`, `<stripe-address-element>`, and
 `<stripe-link-authentication-element>`. On `<stripe-payment-element>`, optional
 `return-url` overrides the return URL used by default PaymentIntent / SetupIntent
-confirm (otherwise the current page URL is used).
-
-Stripe-backed elements emit `stripeLoadFailed` when `initStripe` cannot load Stripe.js
-(`payment-sheet` uses `paymentSheetFailedToLoad` instead).
+confirm (otherwise the current page URL is used). Pair it with a return page that reads
+`redirect_status` and `payment_intent` query params (see repo `example/return.html`).
 
 ## Exact props, events and methods
 
@@ -203,7 +202,6 @@ Simplest path. The component calls `stripe.confirmPayment()` and emits the resul
       } else {
         el.updateProgress('success');
         console.log('Payment succeeded', detail);
-        // redirect to your success page, close modal, etc.
       }
     });
   });
@@ -261,7 +259,7 @@ el.addEventListener('checkoutSessionConfirmResult', ({ detail }) => {
     el.setErrorMessage(detail.error.message);
     el.updateProgress('failure');
   } else {
-    el.updateProgress('success'); // detail.session has the result
+    el.updateProgress('success');
   }
 });
 ```
@@ -284,7 +282,7 @@ Related attributes (Checkout Session mode only):
 const el = document.createElement('stripe-express-checkout-element');
 el.setAttribute('publishable-key', 'pk_test_xxxxx');
 el.setAttribute('client-secret', 'pi_xxxxx_secret_xxxxx');
-el.setAttribute('amount', '1099');      // minor units
+el.setAttribute('amount', '1099');
 el.setAttribute('currency', 'usd');
 el.setAttribute('button-height', '48px');
 document.getElementById('container').appendChild(el);
@@ -324,13 +322,12 @@ handling set `should-use-default-confirm-action="false"` and handle `confirm`.
       const { stripe, cardNumberElement } = detail;
       const result = await stripe.createPaymentMethod({
         type: 'card',
-        card: cardNumberElement, // also: cardExpiryElement, cardCVCElement
+        card: cardNumberElement,
       });
       if (result.error) {
         el.setErrorMessage(result.error.message);
         el.updateProgress('failure');
       } else {
-        // Send result.paymentMethod.id to your server to confirm the PaymentIntent.
         el.updateProgress('success');
       }
     });
@@ -341,13 +338,12 @@ handling set `should-use-default-confirm-action="false"` and handle `confirm`.
 ### 6. Address Element
 
 ```js
-const el = document.querySelector('stripe-address-element'); // mode="shipping" / "billing"
+const el = document.querySelector('stripe-address-element');
 await customElements.whenDefined('stripe-address-element');
 el.addEventListener('formSubmit', ({ detail: { address } }) => {
   console.log(address.value, address.complete);
   el.updateProgress('success');
 });
-// Or read on demand:
 const { value, complete } = await el.getValue();
 ```
 
@@ -367,11 +363,22 @@ const email = await el.getEmail();
 ### Framework notes
 
 - **React**: import the component from `stripe-pwa-elements/dist/components/<tag>`
-  (the lazy `loader` fails under Vite). Attach event listeners with
-  `addEventListener` on a `ref`: React 18 ignores custom element event props, and
-  React 19 takes the text after `on` as the event name, so `onFormSubmit` waits
-  for `FormSubmit` and never fires. Set array/object props (like
-  `allowedCountries`) via the same `ref` since they aren't attributes.
+  (the lazy `loader` fails under Vite). Add JSX typings once:
+
+```ts
+import type { JSX as StripeElementsJSX } from 'stripe-pwa-elements/dist/types/components';
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements extends StripeElementsJSX.IntrinsicElements {}
+  }
+}
+```
+
+  Attach event listeners with `addEventListener` on a `ref`: React 18 ignores custom element event
+  props, and React 19 takes the text after `on` as the event name, so `onFormSubmit` waits for
+  `FormSubmit` and never fires. Set array/object props (like `allowedCountries`) via the same `ref`
+  since they aren't attributes. Docs: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides/react-typescript/
 - **Vue**: import from `dist/components/<tag>`; use `@formSubmit="handler"`; set
   `isCustomElement: (tag) => tag.startsWith('stripe-')` in the Vue compiler options.
 - **Angular**: add `CUSTOM_ELEMENTS_SCHEMA`; bind with `(formSubmit)="handler($event)"`.
@@ -382,7 +389,6 @@ const email = await el.getEmail();
 Never expose your secret key in the browser. Create the intent server-side:
 
 ```js
-// Node.js — wrap in an async function (top-level await isn't valid in CommonJS)
 const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
 
 async function createIntent() {
@@ -391,7 +397,7 @@ async function createIntent() {
     currency: 'usd',
     automatic_payment_methods: { enabled: true },
   });
-  return intent.client_secret; // send this to the browser
+  return intent.client_secret;
 }
 ```
 

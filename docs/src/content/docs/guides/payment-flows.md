@@ -45,6 +45,32 @@ el.addEventListener('defaultFormSubmitResult', ({ detail }) => {
 });
 ```
 
+### リターン URL（リダイレクト型の決済手段）
+
+一部の決済手段はフルページリダイレクトが必要です。`return-url` 属性で戻り先ページを指定します（省略時は現在のページ URL）。
+ライブラリのデフォルト送信を使う場合、`return-url` は `stripe.confirmPayment()` / `confirmSetup()` に渡されます。
+
+```html
+<stripe-payment-element
+  publishable-key="pk_test_xxxxx"
+  intent-client-secret="pi_xxxxx_secret_xxxxx"
+  return-url="https://shop.example.com/order/complete"
+></stripe-payment-element>
+```
+
+戻り先ページでは Stripe が付与するクエリパラメータを読み取り、サーバー側で注文処理を完了します（Webhook が正とします）。
+
+```html
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const status = params.get('redirect_status');
+  const paymentIntentId = params.get('payment_intent');
+  console.log({ status, paymentIntentId });
+</script>
+```
+
+`example/return.html` および `example3.html`（`return-url="/return.html"`）も参照してください。
+
 ## SetupIntent フロー
 
 将来の決済のためにカード情報を保存する場合に使用します。`intent-type="setup"` を指定します。

@@ -35,16 +35,11 @@ const read = (path: string): string => readFileSync(path, 'utf8');
 const skillMd = read(join(skillDir, 'SKILL.md'));
 const frontmatter = skillMd.split(/^---$/m)[1];
 
-/**
- * Components that exist in src/ but are deliberately left out of the skill.
- * Remove an entry once the component ships in a published release and the skill documents it.
- */
 const tagsNotInSkill: Record<string, string> = {
   'stripe-payment-sheet': 'not in a published npm release yet',
   'stripe-payment-request-button': 'deprecated; migrate to stripe-express-checkout-element',
 };
 
-/** Language names the skill uses for each i18n resource key */
 const languageNames: Record<string, string> = {
   'en': 'English',
   'ja': 'Japanese',
@@ -98,6 +93,27 @@ describe('Agent Skill stays in step with the library', () => {
 
     expect(keys).toEqual(Object.keys(languageNames).sort());
     expect(skillMd).toContain(`i18n (${keys.map(key => languageNames[key]).join(', ')})`);
+    expect(skillMd).toContain('pt` falls back to `pt-BR`');
+  });
+
+  it('documents React JSX typings', () => {
+    expect(skillMd).toContain(`declare module 'react'`);
+    expect(skillMd).toContain('stripe-pwa-elements/dist/types/components');
+  });
+
+  it('example index does not instantiate deprecated payment request button', () => {
+    const source = read(join(repoRoot, 'example', 'index.html'));
+
+    expect(source).not.toMatch(/createElement\('stripe-payment-request-button'\)/);
+  });
+
+  it('payment flows guide documents return-url', () => {
+    const en = read(join(repoRoot, 'docs', 'src', 'content', 'docs', 'en', 'guides', 'payment-flows.md'));
+    const ja = read(join(repoRoot, 'docs', 'src', 'content', 'docs', 'guides', 'payment-flows.md'));
+
+    expect(en).toContain('return-url');
+    expect(en).toContain('example/return.html');
+    expect(ja).toContain('return-url');
   });
 });
 

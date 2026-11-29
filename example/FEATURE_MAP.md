@@ -23,7 +23,8 @@ Default URL: `http://localhost:3000` (or the port shown by `serve`). Pages live 
 | Checkout modal (composite) | `stripe-payment-sheet` | *(no example yet — use component tests)* | `stripe-payment-sheet.spec.tsx` |
 | Currency selector | `stripe-currency-selector` | *(use `src/index.html` in dev)* | `stripe-currency-selector.spec.tsx` |
 | Modal wrapper | `stripe-modal` | `example3.html` | Modal open/close events |
-| Payment Request (deprecated) | `stripe-payment-request-button` | `index.html` only (legacy) | Prefer `stripe-express-checkout-element`; do not add new demos |
+| Redirect return landing | *(plain HTML)* | `return.html` | Reads `redirect_status` query params after PaymentIntent redirect |
+| Payment Request (deprecated) | `stripe-payment-request-button` | *(no example — migration doc only)* | Use `stripe-express-checkout-element` |
 
 ## Automated checks (no Stripe network)
 

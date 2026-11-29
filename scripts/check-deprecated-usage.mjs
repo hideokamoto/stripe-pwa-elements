@@ -10,9 +10,6 @@ const repoRoot = join(import.meta.dirname, '..');
 
 const DEPRECATED_TAGS = ['stripe-payment-request-button'];
 
-/** Example HTML files that may still reference deprecated tags (grandfathered). */
-const EXAMPLE_ALLOWLIST = new Set(['example/index.html']);
-
 /** Doc paths that intentionally mention deprecated tags (migration guides). */
 const DOC_ALLOWLIST_PATTERNS = [
   /migrate-payment-request-button-to-express-checkout\.md$/,
@@ -49,9 +46,6 @@ const errors = [];
 
 for (const file of walkHtmlAndMd(join(repoRoot, 'example'))) {
   const rel = relative(repoRoot, file).replaceAll('\\', '/');
-  if (EXAMPLE_ALLOWLIST.has(rel)) {
-    continue;
-  }
   const text = readFileSync(file, 'utf8');
   for (const tag of DEPRECATED_TAGS) {
     if (isDeprecatedReference(text, tag)) {

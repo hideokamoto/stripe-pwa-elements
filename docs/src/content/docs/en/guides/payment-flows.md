@@ -45,6 +45,34 @@ el.addEventListener('defaultFormSubmitResult', ({ detail }) => {
 });
 ```
 
+### Return URL (redirect-based payment methods)
+
+Some payment methods require a full-page redirect. Pass a dedicated return page with the `return-url`
+attribute (or let the library default to the current page URL). When the library confirms for you,
+`return-url` is passed to `stripe.confirmPayment()` / `confirmSetup()`.
+
+```html
+<stripe-payment-element
+  publishable-key="pk_test_xxxxx"
+  intent-client-secret="pi_xxxxx_secret_xxxxx"
+  return-url="https://shop.example.com/order/complete"
+></stripe-payment-element>
+```
+
+On the return page, read Stripe’s query parameters and finish the order on your server (webhooks remain
+the source of truth):
+
+```html
+<script>
+  const params = new URLSearchParams(window.location.search);
+  const status = params.get('redirect_status');
+  const paymentIntentId = params.get('payment_intent');
+  console.log({ status, paymentIntentId });
+</script>
+```
+
+See also `example/return.html` and `example3.html` (`return-url="/return.html"`).
+
 ## SetupIntent Flow
 
 Use this to save card details for future payments. Set `intent-type="setup"`.
