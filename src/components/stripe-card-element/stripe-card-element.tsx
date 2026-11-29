@@ -6,7 +6,6 @@ import {
   FormSubmitEvent,
   FormSubmitHandler,
   ProgressStatus,
-  PaymentRequestButtonOption,
   IntentType,
   DefaultFormSubmitResult,
   InitStripeOptions,
@@ -16,7 +15,7 @@ import { serviceFactory } from '../../services/factory';
 import type { IStripeService, ICardElementManager } from '../../services/interfaces';
 import { StripeAPIError } from '../../utils/error';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
-import { buildInitStripeOptionsFromAccount, confirmCardIntent, attachPaymentRequestHandlers } from './stripe-card-element.helpers';
+import { buildInitStripeOptionsFromAccount, confirmCardIntent } from './stripe-card-element.helpers';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 @Component({
@@ -30,9 +29,6 @@ export class StripeCardElement {
   // Injected dependencies
   private stripeService: IStripeService;
   private cardElementManager: ICardElementManager;
-
-  // Track if payment request button has been created to prevent duplicates
-  private paymentRequestButtonCreated = false;
 
   /**
    * Default submit handle type.
@@ -85,6 +81,10 @@ export class StripeCardElement {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
     });
+
+    if (this.stripeService.state.loadStripeStatus === 'failure') {
+      this.stripeLoadFailed?.emit();
+    }
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -242,24 +242,6 @@ export class StripeCardElement {
   @Prop() shouldUseDefaultFormSubmitAction = true;
 
   /**
-   * If show PaymentRequest Button, should put true
-   */
-  @Prop()
-  showPaymentRequestButton: boolean;
-
-  @State() paymentRequestOption?: PaymentRequestButtonOption;
-  /**
-   * @param option
-   * @private
-   */
-  @Method()
-  public async setPaymentRequestOption(option: PaymentRequestButtonOption) {
-    this.paymentRequestOption = option;
-    this.createPaymentRequestButton();
-    return this;
-  }
-
-  /**
    * Form submit event handler
    */
   @Prop({
@@ -305,6 +287,11 @@ export class StripeCardElement {
    * ```
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
+
+  /**
+   * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
+   */
+  @Event() stripeLoadFailed: EventEmitter<void>;
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
       stripe: this.stripeService.getStripe(),
@@ -501,63 +488,8 @@ export class StripeCardElement {
     this.el.classList.add(checkPlatform());
   }
 
-  componentDidRender() {
-    // Safely create payment request button after DOM is ready
-    // Only runs if conditions are met and button hasn't been created yet
-    if (this.showPaymentRequestButton && this.paymentRequestOption && !this.paymentRequestButtonCreated) {
-      this.createPaymentRequestButton();
-    }
-  }
-
   disconnectedCallback() {
     this.cardElementManager.unmount();
-  }
-
-  /**
-   * Create payment request button
-   * It's just proxy of stripe-payment-request-button
-   */
-  private createPaymentRequestButton() {
-    const { showPaymentRequestButton, paymentRequestOption } = this;
-
-    // Guard: prevent duplicate creation
-    if (this.paymentRequestButtonCreated) {
-      return null;
-    }
-
-    if (!showPaymentRequestButton || paymentRequestOption == null) {
-      return null;
-    }
-
-    if (document == null) {
-      return null;
-    }
-
-    const targetElement = this.el.querySelector('#stripe-payment-request-button');
-
-    if (targetElement == null) {
-      console.error('Target element #stripe-payment-request-button not found');
-      return null;
-    }
-
-    // Check if button already exists in DOM to prevent duplicates
-    if (targetElement.querySelector('stripe-payment-request-button') != null) {
-      this.paymentRequestButtonCreated = true;
-      return null;
-    }
-
-    const stripePaymentRequestElement = document.createElement('stripe-payment-request-button');
-
-    targetElement.appendChild(stripePaymentRequestElement);
-
-    customElements.whenDefined('stripe-payment-request-button').then(() => {
-      attachPaymentRequestHandlers(stripePaymentRequestElement, paymentRequestOption);
-
-      return stripePaymentRequestElement.initStripe(this.publishableKey);
-    });
-
-    // Mark as created
-    this.paymentRequestButtonCreated = true;
   }
 
   render() {
@@ -575,7 +507,6 @@ export class StripeCardElement {
       <div class={LEGACY_PAYMENT_SHEET_WRAP_CLASS}>
         <form id="stripe-card-element">
           <div class="stripe-heading">{i18n.t(this.sheetTitle)}</div>
-          <div id="stripe-payment-request-button" />
           <div>
             <div class="stripe-section-title">{i18n.t('Card information')}</div>
           </div>

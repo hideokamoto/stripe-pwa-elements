@@ -447,7 +447,7 @@ export class StripeAddressElement {
     return (
       <div class={LEGACY_PAYMENT_SHEET_WRAP_CLASS}>
         <form id="stripe-address-element-form">
-          <div class="stripe-heading">{i18n.t(this.sheetTitle)}</div>
+          <div class="stripe-heading">{i18n.t(this.mode === 'shipping' && this.sheetTitle === 'Billing address' ? 'Shipping address' : this.sheetTitle)}</div>
           <div class="payment-info address visible">
             <div id="address-element" />
           </div>

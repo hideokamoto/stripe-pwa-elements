@@ -398,4 +398,34 @@ describe('StripeExpressCheckoutElement', () => {
       expect(paymentFailed).not.toHaveBeenCalled();
     });
   });
+
+  describe('client secret alias', () => {
+    it('stores intentClientSecret in clientSecret and sends it to Stripe.js', async () => {
+      const element = new StripeExpressCheckoutElement();
+
+      element.intentClientSecret = 'pi_alias';
+      mockStripeService.state.loadStripeStatus = 'success';
+
+      expect(element.clientSecret).toBe('pi_alias');
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(mockStripeService.initialize).toHaveBeenCalledWith(
+        'pk_test_xxx',
+        expect.objectContaining({
+          clientSecret: 'pi_alias',
+        }),
+      );
+    });
+
+    it('reinitializes when the client secret changes and a publishable key is known', () => {
+      const element = new StripeExpressCheckoutElement();
+      const init = vi.spyOn(element, 'initStripe').mockResolvedValue(undefined);
+
+      element.publishableKey = 'pk_test_xxx';
+      element.updateClientSecret();
+
+      expect(init).toHaveBeenCalledWith('pk_test_xxx', { stripeAccount: undefined });
+    });
+  });
 });

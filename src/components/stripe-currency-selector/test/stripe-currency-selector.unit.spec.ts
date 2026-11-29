@@ -353,4 +353,23 @@ describe('stripe-currency-selector unit tests', () => {
       expect(currency).toBe('EUR');
     });
   });
+
+  describe('checkout session client secret alias', () => {
+    it('stores checkoutSessionClientSecret in clientSecret and initializes Checkout', async () => {
+      const element = new StripeCurrencySelector();
+
+      element.checkoutSessionClientSecret = 'cs_alias';
+      mockStripeService.state.loadStripeStatus = 'success';
+
+      expect(element.clientSecret).toBe('cs_alias');
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_xxx', 'cs_alias', {
+        stripeAccount: undefined,
+        applicationName: 'stripe-pwa-elements',
+      });
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+    });
+  });
 });

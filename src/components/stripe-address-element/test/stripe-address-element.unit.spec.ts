@@ -356,4 +356,28 @@ describe('stripe-address-element unit tests', () => {
       });
     });
   });
+
+  describe('elements group and remount', () => {
+    it('passes elementsGroup to createStripeService', () => {
+      const element = new StripeAddressElement();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('mounts the address fields again when reconnected after Stripe has loaded', async () => {
+      const element = mountAddressElement();
+      const form = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
+
+      element.publishableKey = 'pk_test_xxx';
+      mockStripeService.state.loadStripeStatus = 'success';
+      Object.defineProperty(element, 'el', { configurable: true, value: { querySelector: () => form } });
+
+      await element.connectedCallback();
+
+      expect(mockAddressElementManager.initialize).toHaveBeenCalled();
+    });
+  });
 });

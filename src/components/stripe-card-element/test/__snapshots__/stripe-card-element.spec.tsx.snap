@@ -7,7 +7,6 @@ exports[`stripe-card-element component tests > Rendering > api key and zip code 
       <div class="stripe-heading">
         Add your payment information
       </div>
-      <div id="stripe-payment-request-button"></div>
       <div>
         <div class="stripe-section-title">
           Card information
@@ -48,7 +47,6 @@ exports[`stripe-card-element component tests > Rendering > should load stripe af
       <div class="stripe-heading">
         Add your payment information
       </div>
-      <div id="stripe-payment-request-button"></div>
       <div>
         <div class="stripe-section-title">
           Card information
@@ -89,7 +87,6 @@ exports[`stripe-card-element component tests > Rendering > with the api key 1`] 
       <div class="stripe-heading">
         Add your payment information
       </div>
-      <div id="stripe-payment-request-button"></div>
       <div>
         <div class="stripe-section-title">
           Card information

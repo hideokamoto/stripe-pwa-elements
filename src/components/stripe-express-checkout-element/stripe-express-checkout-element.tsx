@@ -86,7 +86,32 @@ export class StripeExpressCheckoutElement {
    *   })
    * ```
    */
-  @Prop() clientSecret?: string;
+  @Prop({ mutable: true }) clientSecret?: string;
+
+  /**
+   * Alias of `clientSecret` for callers that already pass `intent-client-secret`.
+   */
+  @Prop({ mutable: true, attribute: 'intent-client-secret' })
+  get intentClientSecret(): string | undefined {
+    return this.clientSecret;
+  }
+
+  set intentClientSecret(value: string | undefined) {
+    this.clientSecret = value;
+  }
+
+  @Watch('clientSecret')
+  updateClientSecret() {
+    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+
+    if (publishableKey == null || publishableKey === '') {
+      return;
+    }
+
+    void this.initStripe(publishableKey, {
+      stripeAccount: this.stripeAccount,
+    });
+  }
 
   /**
    * Payment amount in cents (e.g., 1099 for $10.99)

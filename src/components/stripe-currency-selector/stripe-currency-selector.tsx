@@ -65,7 +65,19 @@ export class StripeCurrencySelector {
    * Required for Currency Selector Element
    * @info https://docs.stripe.com/elements/currency-selector-element
    */
-  @Prop() clientSecret?: string;
+  @Prop({ mutable: true }) clientSecret?: string;
+
+  /**
+   * Alias of `clientSecret`. The Checkout Session client secret.
+   */
+  @Prop({ mutable: true, attribute: 'checkout-session-client-secret' })
+  get checkoutSessionClientSecret(): string | undefined {
+    return this.clientSecret;
+  }
+
+  set checkoutSessionClientSecret(value: string | undefined) {
+    this.clientSecret = value;
+  }
 
   /**
    * Currency change event handler

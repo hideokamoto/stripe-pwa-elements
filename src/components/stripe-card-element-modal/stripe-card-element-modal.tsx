@@ -1,5 +1,5 @@
 import { Component, Prop, h, Method, Element, Event, EventEmitter } from '@stencil/core';
-import { StripeDidLoadedHandler, FormSubmitHandler, ProgressStatus, PaymentRequestButtonOption, IntentType } from '../../interfaces';
+import { StripeDidLoadedHandler, FormSubmitHandler, ProgressStatus, IntentType } from '../../interfaces';
 
 @Component({
   tag: 'stripe-card-element-modal',
@@ -179,32 +179,6 @@ export class StripeCardElementModal {
 
     cardElement.remove();
     this.el.remove();
-  }
-
-  /**
-   *
-   * Add payment request button
-   */
-  @Method()
-  public async setPaymentRequestButton(options: PaymentRequestButtonOption) {
-    const elements = this.el.getElementsByTagName('stripe-card-element');
-
-    if (elements.length < 1) {
-      return;
-    }
-
-    const cardElement = elements[0];
-
-    if (!cardElement) {
-      return;
-    }
-
-    cardElement.setAttribute('show-payment-request-button', 'true');
-    if (this.applicationName) {
-      cardElement.setAttribute('application-name', this.applicationName);
-    }
-
-    cardElement.setPaymentRequestOption(options);
   }
 
   render() {

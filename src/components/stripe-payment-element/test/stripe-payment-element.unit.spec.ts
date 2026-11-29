@@ -1,4 +1,5 @@
 import { StripePaymentElement } from '../stripe-payment-element';
+import { confirmPaymentOrSetup } from '../stripe-payment-element.helpers';
 import type { IStripeService, IPaymentElementManager } from '../../../services/interfaces';
 import * as factoryModule from '../../../services/factory';
 import type { Mocked } from 'vitest';
@@ -19,6 +20,15 @@ vi.mock('../../../utils/i18n', () => ({
     t: (key: string) => key,
   },
 }));
+
+vi.mock('../stripe-payment-element.helpers', async () => {
+  const actual = await vi.importActual<typeof import('../stripe-payment-element.helpers')>('../stripe-payment-element.helpers');
+
+  return {
+    ...actual,
+    confirmPaymentOrSetup: vi.fn().mockResolvedValue({ paymentIntent: { status: 'succeeded' } }),
+  };
+});
 
 /**
  * Unit tests for StripePaymentElement component
@@ -430,6 +440,71 @@ describe('stripe-payment-element unit tests', () => {
       expect(element.initStripe).toHaveBeenCalledWith('pk_test_xxx', {
         stripeAccount: 'acct_xxx',
       });
+    });
+  });
+
+  describe('elements group and remount', () => {
+    it('passes elementsGroup to createStripeService', () => {
+      const element = new StripePaymentElement();
+
+      (element as any).elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('mounts again when reconnected after Stripe has loaded', async () => {
+      const element = mountPaymentElement();
+
+      element.stripeLoaded = { emit: vi.fn() } as any;
+      (element as any).publishableKey = 'pk_test_xxx';
+      mockStripeService.state.loadStripeStatus = 'success';
+      vi.spyOn(element.el, 'querySelector').mockReturnValue({ addEventListener: vi.fn(), removeEventListener: vi.fn() } as any);
+
+      const pending = element.connectedCallback();
+
+      await pending;
+      await vi.waitFor(() => expect(element.stripeLoaded.emit).toHaveBeenCalled());
+      expect(mockPaymentElementManager.initialize).toHaveBeenCalled();
+    });
+
+    it('does not call initStripe when stripeAccount changes before a publishable key exists', () => {
+      const element = mountPaymentElement();
+
+      element.initStripe = vi.fn();
+      mockStripeService.state.publishableKey = undefined;
+      element.updateStripeAccountId('acct_xxx');
+
+      expect(element.initStripe).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('default confirm return URL', () => {
+    it('passes returnUrl to confirmPaymentOrSetup', async () => {
+      const element = mountPaymentElement();
+
+      (element as any).returnUrl = 'https://example.com/thanks';
+      (element as any).intentType = 'payment';
+      element.defaultFormSubmitResult = { emit: vi.fn() } as any;
+
+      await (element as any).defaultFormSubmitAction({ preventDefault: vi.fn() }, { stripe: { id: 'stripe' }, elements: { id: 'elements' } });
+
+      expect(confirmPaymentOrSetup).toHaveBeenCalledWith({ id: 'stripe' }, { id: 'elements' }, 'payment', 'https://example.com/thanks');
+    });
+  });
+
+  describe('stripeLoadFailed', () => {
+    it('emits when Stripe.js failed to load', async () => {
+      const element = mountPaymentElement();
+      const emit = vi.fn();
+
+      element.stripeLoadFailed = { emit } as any;
+      mockStripeService.state.loadStripeStatus = 'failure';
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(emit).toHaveBeenCalled();
+      expect(mockPaymentElementManager.initialize).not.toHaveBeenCalled();
     });
   });
 });

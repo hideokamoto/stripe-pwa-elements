@@ -218,8 +218,14 @@ export class StripePaymentElement {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
+    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+
+    if (publishableKey == null || publishableKey === '') {
+      return;
+    }
+
     if (this.hasCheckoutSessionClientSecret()) {
-      this.initStripeWithCheckoutSession(this.stripeService.state.publishableKey, this.checkoutSessionClientSecret, {
+      this.initStripeWithCheckoutSession(publishableKey, this.checkoutSessionClientSecret, {
         stripeAccount: stripeAccount,
         defaultValues: this.checkoutSessionDefaultValues,
       });
@@ -227,7 +233,7 @@ export class StripePaymentElement {
       return;
     }
 
-    this.initStripe(this.stripeService.state.publishableKey, {
+    this.initStripe(publishableKey, {
       stripeAccount: stripeAccount,
     });
   }
@@ -399,6 +405,11 @@ export class StripePaymentElement {
    * ```
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
+
+  /**
+   * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
+   */
+  @Event() stripeLoadFailed: EventEmitter<void>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
@@ -587,9 +598,9 @@ export class StripePaymentElement {
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
-  connectedCallback() {
+  connectedCallback(): Promise<void> | undefined {
     if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
-      void this.initElement().then(() => {
+      return this.initElement().then(() => {
         this.stripeLoadedEventHandler();
       });
     }
@@ -614,6 +625,10 @@ export class StripePaymentElement {
       return;
     }
 
+    if (this.stripeService.state.loadStripeStatus === 'failure') {
+      this.stripeLoadFailed?.emit();
+    }
+
     // If already successfully loaded, initialize elements immediately
     if (this.stripeService.state.loadStripeStatus === 'success') {
       await this.initElement();
@@ -631,6 +646,12 @@ export class StripePaymentElement {
     const unsubscribe = this.stripeService.onChange('loadStripeStatus', async newState => {
       if (generation !== this.initGeneration) {
         unsubscribe();
+
+        return;
+      }
+
+      if (newState === 'failure') {
+        this.stripeLoadFailed?.emit();
 
         return;
       }
