@@ -33,8 +33,8 @@ export class StripeExpressCheckoutElement {
   @Element() el: HTMLStripeExpressCheckoutElementElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private expressCheckoutManager: IExpressCheckoutElementManager;
+  private stripeService!: IStripeService;
+  private expressCheckoutManager!: IExpressCheckoutElementManager;
 
   /**
    * Default submit handle type.
@@ -73,6 +73,11 @@ export class StripeExpressCheckoutElement {
    * For wrapper library (like Capacitor)
    */
   @Prop() applicationName = 'stripe-pwa-elements';
+
+  /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() elementsGroup?: string;
 
   /**
    * The client secret from paymentIntent.create or setupIntent.create response
@@ -356,18 +361,17 @@ export class StripeExpressCheckoutElement {
     this.defaultConfirmResult.emit(result);
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.expressCheckoutManager = serviceFactory.createExpressCheckoutElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
   componentWillLoad() {
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.expressCheckoutManager = serviceFactory.createExpressCheckoutElementManager(this.stripeService);
+    }
+
     if (this.publishableKey != null && this.publishableKey !== '') {
       this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,

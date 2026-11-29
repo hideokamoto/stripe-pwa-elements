@@ -22,8 +22,8 @@ export class StripeCurrencySelector {
   @Element() el: HTMLStripeCurrencySelectorElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private currencySelectorElementManager: ICurrencySelectorElementManager;
+  private stripeService!: IStripeService;
+  private currencySelectorElementManager!: ICurrencySelectorElementManager;
 
   /**
    * Your Stripe publishable API key.
@@ -61,6 +61,11 @@ export class StripeCurrencySelector {
    * For wrapper library (like Capacitor)
    */
   @Prop() applicationName = 'stripe-pwa-elements';
+
+  /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() elementsGroup?: string;
 
   /**
    * The client secret from Checkout Session
@@ -243,18 +248,17 @@ export class StripeCurrencySelector {
     });
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.currencySelectorElementManager = serviceFactory.createCurrencySelectorElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
   componentWillLoad() {
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.currencySelectorElementManager = serviceFactory.createCurrencySelectorElementManager(this.stripeService);
+    }
+
     if (this.publishableKey) {
       this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,

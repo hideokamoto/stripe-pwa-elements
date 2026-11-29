@@ -20,6 +20,14 @@ vi.mock('../../../utils/i18n', () => ({
   },
 }));
 
+function mountCurrencySelector(): StripeCurrencySelector {
+  const element = new StripeCurrencySelector();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 /**
  * Unit tests for StripeCurrencySelector component
  *
@@ -79,7 +87,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -126,7 +134,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -153,7 +161,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock currency selector element with 'on' method
       const mockCurrencySelectorElement = {
@@ -228,7 +236,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -280,7 +288,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -322,7 +330,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -357,7 +365,7 @@ describe('stripe-currency-selector unit tests', () => {
 
   describe('stripeLoadFailed', () => {
     it('emits when Stripe.js failed to load', async () => {
-      const element = new StripeCurrencySelector();
+      const element = mountCurrencySelector();
       const emit = vi.fn();
 
       element.stripeLoadFailed = { emit } as any;
@@ -372,7 +380,7 @@ describe('stripe-currency-selector unit tests', () => {
 
   describe('checkout session client secret alias', () => {
     it('stores checkoutSessionClientSecret in clientSecret and passes it to initialize', async () => {
-      const element = new StripeCurrencySelector();
+      const element = mountCurrencySelector();
 
       element.checkoutSessionClientSecret = 'cs_alias';
       mockStripeService.state.loadStripeStatus = 'success';

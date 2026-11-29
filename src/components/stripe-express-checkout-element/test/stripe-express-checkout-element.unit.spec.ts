@@ -21,6 +21,14 @@ vi.mock('../../../utils/i18n', () => ({
   i18n: { t: (key: string) => key },
 }));
 
+function mountExpressCheckoutElement(): StripeExpressCheckoutElement {
+  const element = new StripeExpressCheckoutElement();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 describe('StripeExpressCheckoutElement', () => {
   let mockStripeService: Mocked<IStripeService>;
   let mockExpressCheckoutManager: Mocked<IExpressCheckoutElementManager>;
@@ -66,24 +74,24 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('default property values', () => {
     it('intentType defaults to payment', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       expect(element.intentType).toBe('payment');
     });
 
     it('shouldUseDefaultConfirmAction defaults to true', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       expect(element.shouldUseDefaultConfirmAction).toBe(true);
     });
 
     it('applicationName defaults to stripe-pwa-elements', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       expect(element.applicationName).toBe('stripe-pwa-elements');
     });
   });
 
   describe('componentWillUpdate', () => {
     it('does not call initStripe when publishableKey is undefined', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = undefined;
 
@@ -93,7 +101,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('does not call initStripe when status is success', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxx';
       mockStripeService.state.loadStripeStatus = 'success';
@@ -104,7 +112,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('does not call initStripe when status is loading', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxx';
       mockStripeService.state.loadStripeStatus = 'loading';
@@ -115,7 +123,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('calls initStripe when status is empty', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxx';
       mockStripeService.state.loadStripeStatus = '';
@@ -126,7 +134,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('calls initStripe when status is failure', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxx';
       mockStripeService.state.loadStripeStatus = 'failure';
@@ -139,7 +147,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('setErrorMessage', () => {
     it('delegates to manager.setError', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       await element.setErrorMessage('Test error');
 
@@ -147,7 +155,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('returns the element for chaining', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       const result = await element.setErrorMessage('error');
 
@@ -157,7 +165,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('updateProgress', () => {
     it('sets progress to loading', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       await element.updateProgress('loading');
 
@@ -165,7 +173,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('sets progress to success', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       await element.updateProgress('success');
 
@@ -173,7 +181,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('sets progress to failure', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       await element.updateProgress('failure');
 
@@ -181,7 +189,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('returns the element for chaining', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       const result = await element.updateProgress('loading');
 
@@ -191,7 +199,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('initStripe', () => {
     it('calls stripeService.initialize with key', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       await element.initStripe('pk_test_xxx');
 
@@ -202,7 +210,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('passes clientSecret to initialize so Elements is created with it', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       (element as any).clientSecret = 'pi_xxx_secret_xxx';
       await element.initStripe('pk_test_xxx');
@@ -211,7 +219,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('passes mode, amount and currency to initialize as elementsOptions', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       (element as any).amount = 1099;
       (element as any).currency = 'usd';
@@ -221,7 +229,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('uses setup mode in elementsOptions when intentType is setup', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       (element as any).intentType = 'setup';
       (element as any).currency = 'usd';
@@ -231,7 +239,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('omits elementsOptions when currency is missing', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       (element as any).amount = 1099;
       await element.initStripe('pk_test_xxx');
@@ -242,7 +250,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('passes stripeAccount to initialize', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       await element.initStripe('pk_test_xxx', { stripeAccount: 'acct_xxx' });
 
@@ -253,7 +261,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('mounts the button when Stripe.js is already loaded', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       mockStripeService.state.loadStripeStatus = 'success';
       const loaded = vi.fn();
       element.stripeDidLoaded = loaded;
@@ -268,7 +276,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('updateElementOptions', () => {
     it('delegates to manager.update', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       await element.updateElementOptions({ amount: 2000 });
 
@@ -276,7 +284,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('returns the element for chaining', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       const result = await element.updateElementOptions({ amount: 2000 });
 
@@ -286,7 +294,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('updatePublishableKey', () => {
     it('calls initStripe with new key', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
 
       await element.updatePublishableKey('pk_test_new');
@@ -295,7 +303,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('preserves existing stripeAccount', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.stripeAccount = 'acct_existing';
 
@@ -307,7 +315,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('updateStripeAccountId', () => {
     it('calls initStripe with new account', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxx';
 
@@ -319,7 +327,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('disconnectedCallback', () => {
     it('calls manager.unmount', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       element.disconnectedCallback();
 
@@ -329,7 +337,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('onConfirm handler', () => {
     it('does not emit confirm when the default confirm action runs', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       const emitSpy = vi.spyOn(element.confirm, 'emit');
 
       mockStripeService.state.loadStripeStatus = 'success';
@@ -360,7 +368,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('defaultConfirmAction', () => {
     it('calls paymentFailed when confirmation throws', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       const paymentFailed = vi.fn();
       const event = {
         paymentFailed,
@@ -378,7 +386,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('leaves paymentFailed unused when confirm succeeds', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       const paymentFailed = vi.fn();
       const event = {
         paymentFailed,
@@ -401,7 +409,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('stripeLoadFailed', () => {
     it('emits when Stripe.js failed to load', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       const emit = vi.fn();
 
       element.stripeLoadFailed = { emit } as any;
@@ -416,7 +424,7 @@ describe('StripeExpressCheckoutElement', () => {
 
   describe('client secret alias', () => {
     it('stores intentClientSecret in clientSecret and sends it to Stripe.js', async () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
 
       element.intentClientSecret = 'pi_alias';
       mockStripeService.state.loadStripeStatus = 'success';
@@ -434,7 +442,7 @@ describe('StripeExpressCheckoutElement', () => {
     });
 
     it('reinitializes when the client secret changes and a publishable key is known', () => {
-      const element = new StripeExpressCheckoutElement();
+      const element = mountExpressCheckoutElement();
       const init = vi.spyOn(element, 'initStripe').mockResolvedValue(undefined);
 
       element.publishableKey = 'pk_test_xxx';

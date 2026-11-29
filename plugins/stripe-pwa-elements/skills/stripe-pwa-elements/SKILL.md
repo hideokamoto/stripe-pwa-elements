@@ -164,8 +164,9 @@ the browser (`pt` falls back to `pt-BR`, then English).
 
 When multiple Stripe-backed components on one page must share a single Stripe.js
 Elements group (for example address plus payment), set the same `elements-group` on
-`<stripe-payment-element>`, `<stripe-address-element>`, and
-`<stripe-link-authentication-element>`. On `<stripe-payment-element>`, optional
+`<stripe-payment-element>`, `<stripe-address-element>`,
+`<stripe-link-authentication-element>`, `<stripe-card-element>`,
+`<stripe-express-checkout-element>`, and `<stripe-currency-selector>`. On `<stripe-payment-element>`, optional
 `return-url` overrides the return URL used by default PaymentIntent / SetupIntent
 confirm (otherwise the current page URL is used). Pair it with a return page that reads
 `redirect_status` and `payment_intent` query params (see repo `example/return.html`).

@@ -1,4 +1,7 @@
 import { StripePaymentElement } from '../stripe-payment-element';
+import { StripeCardElement } from '../../stripe-card-element/stripe-card-element';
+import { StripeCurrencySelector } from '../../stripe-currency-selector/stripe-currency-selector';
+import { StripeExpressCheckoutElement } from '../../stripe-express-checkout-element/stripe-express-checkout-element';
 import { confirmPaymentOrSetup } from '../stripe-payment-element.helpers';
 import type { IStripeService, IPaymentElementManager } from '../../../services/interfaces';
 import * as factoryModule from '../../../services/factory';
@@ -486,6 +489,33 @@ describe('stripe-payment-element unit tests', () => {
       const element = new StripePaymentElement();
 
       (element as any).elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('passes elementsGroup from stripe-card-element to createStripeService', () => {
+      const element = new StripeCardElement();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('passes elementsGroup from stripe-express-checkout-element to createStripeService', () => {
+      const element = new StripeExpressCheckoutElement();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('passes elementsGroup from stripe-currency-selector to createStripeService', () => {
+      const element = new StripeCurrencySelector();
+
+      element.elementsGroup = 'checkout-block';
       element.componentWillLoad();
 
       expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
