@@ -296,6 +296,4 @@ describe('stripe-card-element-modal', () => {
       expect(eventEmitted).toBe(true);
     });
   });
-
 });
-

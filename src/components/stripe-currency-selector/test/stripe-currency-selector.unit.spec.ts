@@ -46,6 +46,7 @@ describe('stripe-currency-selector unit tests', () => {
         elements: undefined,
       },
       initialize: vi.fn().mockResolvedValue(undefined),
+      initializeWithCheckoutSession: vi.fn().mockResolvedValue(undefined),
       onChange: vi.fn().mockReturnValue(vi.fn()),
       getStripe: vi.fn().mockReturnValue(undefined),
       getElements: vi.fn().mockReturnValue(undefined),
@@ -207,6 +208,18 @@ describe('stripe-currency-selector unit tests', () => {
         stripeAccount: 'acct_xxx',
         applicationName: 'stripe-pwa-elements',
       });
+    });
+
+    it('uses Checkout Session initialization when clientSecret is set', async () => {
+      element.clientSecret = 'cs_test_secret';
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_xxx', 'cs_test_secret', {
+        stripeAccount: undefined,
+        applicationName: 'stripe-pwa-elements',
+      });
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
     });
   });
 

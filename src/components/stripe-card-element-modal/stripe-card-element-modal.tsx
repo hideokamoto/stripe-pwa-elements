@@ -213,6 +213,7 @@ export class StripeCardElementModal {
         <stripe-card-element
           showLabel={this.showLabel}
           publishableKey={this.publishableKey}
+          stripeAccount={this.stripeAccount}
           intentClientSecret={this.intentClientSecret}
           shouldUseDefaultFormSubmitAction={this.shouldUseDefaultFormSubmitAction}
           handleSubmit={this.handleSubmit}

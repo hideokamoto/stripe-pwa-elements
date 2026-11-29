@@ -193,6 +193,21 @@ describe('StripeServiceClass', () => {
       consoleSpy.mockRestore();
     });
 
+    it('retries loadStripe after a failed attempt with the same publishable key', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      vi.mocked(loadStripe).mockRejectedValueOnce(new Error('Network error'));
+      await service.initialize('pk_test_xxx');
+      expect(service.state.loadStripeStatus).toBe('failure');
+
+      vi.mocked(loadStripe).mockResolvedValue(mockStripe);
+      await service.initialize('pk_test_xxx');
+
+      expect(loadStripe).toHaveBeenCalledTimes(2);
+      expect(service.state.loadStripeStatus).toBe('success');
+      consoleSpy.mockRestore();
+    });
+
     it('creates elements without options when clientSecret is not given', async () => {
       await service.initialize('pk_test_xxx');
 

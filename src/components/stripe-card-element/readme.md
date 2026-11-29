@@ -4,7 +4,6 @@
 
 <!-- Auto Generated Below -->
 
-
 ## Properties
 
 | Property                           | Attribute                               | Description                                                                                                                                                                                                                                                            | Type                                                      | Default                          |
@@ -23,15 +22,13 @@
 | `stripeDidLoaded`                  | --                                      | Stripe.js class loaded handler                                                                                                                                                                                                                                         | `(event: StripeLoadedEvent) => Promise<void>`             | `undefined`                      |
 | `zip`                              | `zip`                                   | If true, show zip code field                                                                                                                                                                                                                                           | `boolean`                                                 | `true`                           |
 
-
 ## Events
 
-| Event                     | Description                                                                                                                                                                                                                                                                                                                                             | Type                                                                                                                                                                                                                                       |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `defaultFormSubmitResult` | Recieve the result of defaultFormSubmit event                                                                                                                                                                                                                                                                                                           | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
-| `formSubmit`              | Form submit event  Note: this event fires after the submit handling completes, not when the form is submitted. With the default submit action it is emitted only after the payment succeeds; a declined payment shows an error inside the form and this event does not fire. Listen to `defaultFormSubmitResult` for the outcome of the default action. | `CustomEvent<{ stripe: Stripe; cardNumberElement: StripeCardNumberElement; cardExpiryElement: StripeCardExpiryElement; cardCVCElement: StripeCardCvcElement; intentClientSecret?: string; zipCode?: string; }>`                            |
-| `stripeLoaded`            | Stripe Client loaded event                                                                                                                                                                                                                                                                                                                              | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
-
+| Event                     | Description                                                                                                                                                                                                                                                                                                                                            | Type                                                                                                                                                                                                                                       |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defaultFormSubmitResult` | Recieve the result of defaultFormSubmit event                                                                                                                                                                                                                                                                                                          | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
+| `formSubmit`              | Form submit event Note: this event fires after the submit handling completes, not when the form is submitted. With the default submit action it is emitted only after the payment succeeds; a declined payment shows an error inside the form and this event does not fire. Listen to `defaultFormSubmitResult` for the outcome of the default action. | `CustomEvent<{ stripe: Stripe; cardNumberElement: StripeCardNumberElement; cardExpiryElement: StripeCardExpiryElement; cardCVCElement: StripeCardCvcElement; intentClientSecret?: string; zipCode?: string; }>`                            |
+| `stripeLoaded`            | Stripe Client loaded event                                                                                                                                                                                                                                                                                                                             | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
 
 ## Methods
 
@@ -50,8 +47,6 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
-
-
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -66,11 +61,7 @@ Set error message
 
 Type: `Promise<this>`
 
-
-
 ### `setPaymentRequestOption(option: PaymentRequestButtonOption) => Promise<this>`
-
-
 
 #### Parameters
 
@@ -81,8 +72,6 @@ Type: `Promise<this>`
 #### Returns
 
 Type: `Promise<this>`
-
-
 
 ### `updateProgress(progress: ProgressStatus) => Promise<this>`
 
@@ -98,20 +87,18 @@ Update the form submit progress
 
 Type: `Promise<this>`
 
-
-
-
 ## Dependencies
 
 ### Used by
 
- - [stripe-card-element-modal](../stripe-card-element-modal)
+- [stripe-card-element-modal](../stripe-card-element-modal)
 
 ### Depends on
 
 - [stripe-payment-request-button](../stripe-payment-request-button)
 
 ### Graph
+
 ```mermaid
 graph TD;
   stripe-card-element --> stripe-payment-request-button
@@ -119,6 +106,6 @@ graph TD;
   style stripe-card-element fill:#f9f,stroke:#333,stroke-width:4px
 ```
 
-----------------------------------------------
+---
 
-*Built with [StencilJS](https://stenciljs.com/)*
+_Built with [StencilJS](https://stenciljs.com/)_

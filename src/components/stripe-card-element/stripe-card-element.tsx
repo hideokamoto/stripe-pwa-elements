@@ -473,20 +473,24 @@ export class StripeCardElement {
         zipCode: this.zipCode,
       };
 
+      const willRunDefaultSubmit = this.handleSubmit == null && this.shouldUseDefaultFormSubmitAction === true && intentClientSecret != null && intentClientSecret !== '';
+      const willCompleteSubmit = this.handleSubmit != null || willRunDefaultSubmit;
+
+      if (!willCompleteSubmit) {
+        e.preventDefault();
+        return;
+      }
+
       this.progress = 'loading';
       try {
         if (this.handleSubmit != null) {
           await this.handleSubmit(e, submitEventProps);
-        } else if (this.shouldUseDefaultFormSubmitAction === true && intentClientSecret != null && intentClientSecret !== '') {
-          await this.defaultFormSubmitAction(e, submitEventProps);
         } else {
-          e.preventDefault();
+          await this.defaultFormSubmitAction(e, submitEventProps);
         }
 
         await this.formSubmitEventHandler();
-        if (this.handleSubmit != null || this.shouldUseDefaultFormSubmitAction === true) {
-          this.progress = 'success';
-        }
+        this.progress = 'success';
       } catch (e) {
         this.cardElementManager.setError(e.message);
         this.progress = 'failure';

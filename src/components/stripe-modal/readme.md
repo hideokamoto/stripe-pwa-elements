@@ -20,7 +20,6 @@ Note: key presses inside cross-origin iframes (for example Stripe Elements field
 
 <!-- Auto Generated Below -->
 
-
 ## Properties
 
 | Property          | Attribute           | Description                               | Type      | Default |
@@ -28,13 +27,11 @@ Note: key presses inside cross-origin iframes (for example Stripe Elements field
 | `open`            | `open`              | Modal state. If true, the modal will open | `boolean` | `false` |
 | `showCloseButton` | `show-close-button` | If true, the modal display close button   | `boolean` | `true`  |
 
-
 ## Events
 
 | Event   | Description | Type               |
 | ------- | ----------- | ------------------ |
 | `close` |             | `CustomEvent<any>` |
-
 
 ## Methods
 
@@ -46,8 +43,6 @@ Close the modal
 
 Type: `Promise<void>`
 
-
-
 ### `openModal() => Promise<void>`
 
 Open the modal
@@ -55,8 +50,6 @@ Open the modal
 #### Returns
 
 Type: `Promise<void>`
-
-
 
 ### `toggleModal() => Promise<void>`
 
@@ -66,21 +59,19 @@ Toggle modal state
 
 Type: `Promise<void>`
 
-
-
-
 ## Dependencies
 
 ### Used by
 
- - [stripe-card-element-modal](../stripe-card-element-modal)
- - [stripe-payment-sheet](../stripe-payment-sheet)
+- [stripe-card-element-modal](../stripe-card-element-modal)
+- [stripe-payment-sheet](../stripe-payment-sheet)
 
 ### Depends on
 
 - ion-icon
 
 ### Graph
+
 ```mermaid
 graph TD;
   stripe-modal --> ion-icon
@@ -89,6 +80,6 @@ graph TD;
   style stripe-modal fill:#f9f,stroke:#333,stroke-width:4px
 ```
 
-----------------------------------------------
+---
 
-*Built with [StencilJS](https://stenciljs.com/)*
+_Built with [StencilJS](https://stenciljs.com/)_

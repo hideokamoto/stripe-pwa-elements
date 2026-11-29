@@ -52,6 +52,10 @@ export type StripeServiceState = {
    * Whether the service is initialized with Checkout Session
    */
   isCheckoutSession?: boolean;
+  /**
+   * True when the current Elements instance was created with a PaymentIntent / SetupIntent client secret
+   */
+  elementsBoundToClientSecret?: boolean;
 };
 
 /**
@@ -123,7 +127,7 @@ export interface IStripeService {
   initializeWithCheckoutSession(
     publishableKey: string,
     checkoutSessionClientSecret: string,
-    options?: { stripeAccount?: string; applicationName?: string } & CheckoutSessionOptions
+    options?: { stripeAccount?: string; applicationName?: string } & CheckoutSessionOptions,
   ): Promise<void>;
 
   /**

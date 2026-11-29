@@ -41,11 +41,7 @@ export class CurrencySelectorElementManager implements ICurrencySelectorElementM
    * @param onCurrencyChange - Optional callback when the shopper picks a currency
    * @returns Promise resolving to currency selector element instance
    */
-  async initialize(
-    containerElement: HTMLElement,
-    options?: CurrencySelectorInitOptions,
-    onCurrencyChange?: (currency: string) => void,
-  ): Promise<StripeCurrencySelectorElement> {
+  async initialize(containerElement: HTMLElement, options?: CurrencySelectorInitOptions, onCurrencyChange?: (currency: string) => void): Promise<StripeCurrencySelectorElement> {
     const elements = requireStripeElements(this.stripeService);
 
     if (this.currencySelectorElement != null) {

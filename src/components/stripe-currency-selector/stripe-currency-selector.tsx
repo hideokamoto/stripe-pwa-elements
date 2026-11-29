@@ -99,10 +99,17 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
-    await this.stripeService.initialize(publishableKey, {
-      stripeAccount: options?.stripeAccount,
-      applicationName: this.applicationName,
-    });
+    if (this.clientSecret != null && this.clientSecret !== '') {
+      await this.stripeService.initializeWithCheckoutSession(publishableKey, this.clientSecret, {
+        stripeAccount: options?.stripeAccount,
+        applicationName: this.applicationName,
+      });
+    } else {
+      await this.stripeService.initialize(publishableKey, {
+        stripeAccount: options?.stripeAccount,
+        applicationName: this.applicationName,
+      });
+    }
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -241,9 +248,7 @@ export class StripeCurrencySelector {
    * Initialize Component using Stripe Currency Selector Element
    */
   private async initElement() {
-    const options = this.clientSecret ? { clientSecret: this.clientSecret } : undefined;
-
-    await this.currencySelectorElementManager.initialize(this.el, options, currency => this.currencyChangeEventHandler(currency));
+    await this.currencySelectorElementManager.initialize(this.el, undefined, currency => this.currencyChangeEventHandler(currency));
   }
 
   componentDidLoad() {

@@ -159,6 +159,13 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
 Stripe-backed component. i18n (English, Japanese, Portuguese) is auto-detected from
 the browser.
 
+When multiple Stripe-backed components on one page must share a single Stripe.js
+Elements group (for example address plus payment), set the same `elements-group` on
+`<stripe-payment-element>`, `<stripe-address-element>`, and
+`<stripe-link-authentication-element>`. On `<stripe-payment-element>`, optional
+`return-url` overrides the return URL used by default PaymentIntent / SetupIntent
+confirm (otherwise the current page URL is used).
+
 ## Exact props, events and methods
 
 Do not guess attribute or event names. Look them up in the generated API, which always

@@ -1,9 +1,6 @@
 # stripe-currency-selector
 
-
-
 <!-- Auto Generated Below -->
-
 
 ## Overview
 
@@ -21,14 +18,12 @@ Allows customers to select their preferred currency for Adaptive Pricing
 | `stripeAccount`        | `stripe-account`   | Optional. Making API calls for connected accounts                                   | `string`                                                | `undefined`             |
 | `stripeDidLoaded`      | --                 | Stripe.js class loaded handler                                                      | `(event: StripeLoadedEvent) => Promise<void>`           | `undefined`             |
 
-
 ## Events
 
 | Event            | Description                | Type                                 |
 | ---------------- | -------------------------- | ------------------------------------ |
 | `currencyChange` | Currency change event      | `CustomEvent<{ currency: string; }>` |
 | `stripeLoaded`   | Stripe Client loaded event | `CustomEvent<{ stripe: Stripe; }>`   |
-
 
 ## Methods
 
@@ -57,8 +52,6 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
-
-
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -75,7 +68,6 @@ Type: `Promise<this>`
 
 Promise resolving to this instance for method chaining
 
+---
 
-----------------------------------------------
-
-*Built with [StencilJS](https://stenciljs.com/)*
+_Built with [StencilJS](https://stenciljs.com/)_

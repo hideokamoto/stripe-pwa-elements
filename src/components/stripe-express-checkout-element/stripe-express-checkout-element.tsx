@@ -446,11 +446,12 @@ export class StripeExpressCheckoutElement {
     // Initialize express checkout element with event handlers
     await this.expressCheckoutManager.initialize(this.el, elementOptions, {
       onConfirm: async event => {
-        this.confirm.emit(event);
-
         if (this.shouldUseDefaultConfirmAction && this.clientSecret != null && this.clientSecret !== '') {
           await this.defaultConfirmAction(event);
+          return;
         }
+
+        this.confirm.emit(event);
       },
       onClick: event => {
         this.expressCheckoutClick.emit(event);

@@ -1,9 +1,4 @@
-import type {
-  StripeElementsUpdateOptions,
-  StripeExpressCheckoutElement,
-  StripeExpressCheckoutElementOptions,
-  StripeExpressCheckoutElementUpdateOptions,
-} from '@stripe/stripe-js';
+import type { StripeElementsUpdateOptions, StripeExpressCheckoutElement, StripeExpressCheckoutElementOptions, StripeExpressCheckoutElementUpdateOptions } from '@stripe/stripe-js';
 import type { IExpressCheckoutElementManager, IStripeService, ExpressCheckoutElementOptions, ExpressCheckoutElementState, ExpressCheckoutElementEventHandlers } from './interfaces';
 import { createStore } from '@stencil/store';
 import { findElement } from '../utils/element-finder';
@@ -158,7 +153,7 @@ export class ExpressCheckoutElementManager implements IExpressCheckoutElementMan
       groupOptions.currency = currency;
     }
 
-    if (Object.keys(groupOptions).length > 0) {
+    if (Object.keys(groupOptions).length > 0 && this.stripeService.state.elementsBoundToClientSecret !== true) {
       this.stripeService.getElements()?.update(groupOptions);
     }
 

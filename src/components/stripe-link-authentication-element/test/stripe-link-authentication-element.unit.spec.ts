@@ -28,6 +28,14 @@ vi.mock('../../../utils/i18n', () => ({
  * - No DOM rendering, no Stencil page context
  * - Fast, isolated, deterministic
  */
+function mountLinkElement(): StripeLinkAuthenticationElement {
+  const element = new StripeLinkAuthenticationElement();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 describe('stripe-link-authentication-element unit tests', () => {
   // Mock service implementations
   let mockStripeService: Mocked<IStripeService>;
@@ -79,7 +87,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
       element.initStripe = vi.fn();
     });
 
@@ -113,7 +121,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
     });
 
     it('should set the certain error message', async () => {
@@ -128,7 +136,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
     });
 
     it('should return the current email value', async () => {
@@ -156,7 +164,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
 
       // Mock successful initialization
       mockStripeService.state.loadStripeStatus = 'success';
@@ -196,7 +204,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxxx';
     });
@@ -235,7 +243,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
       element.initStripe = vi.fn();
     });
 

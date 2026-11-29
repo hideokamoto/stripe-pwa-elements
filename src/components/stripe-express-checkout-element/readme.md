@@ -4,7 +4,6 @@
 
 <!-- Auto Generated Below -->
 
-
 ## Overview
 
 Express Checkout Element Component
@@ -25,7 +24,6 @@ Provides one-click payment methods (Apple Pay, Google Pay, Link, PayPal, etc.)
 | `stripeAccount`                 | `stripe-account`                    | Optional. Making API calls for connected accounts                                                                                                                          | `string`                                      | `undefined`             |
 | `stripeDidLoaded`               | --                                  | Stripe.js class loaded handler                                                                                                                                             | `(event: StripeLoadedEvent) => Promise<void>` | `undefined`             |
 
-
 ## Events
 
 | Event                  | Description                                                                        | Type                                                                                                                                                                                                                                       |
@@ -35,7 +33,6 @@ Provides one-click payment methods (Apple Pay, Google Pay, Link, PayPal, etc.)
 | `defaultConfirmResult` | Receive the result of default confirm action                                       | `CustomEvent<Error \| { paymentIntent: PaymentIntent; error?: undefined; } \| { paymentIntent?: undefined; error: StripeError; } \| { setupIntent: SetupIntent; error?: undefined; } \| { setupIntent?: undefined; error: StripeError; }>` |
 | `expressCheckoutClick` | Express Checkout click event Fired when user clicks on an express checkout button  | `CustomEvent<StripeExpressCheckoutElementClickEvent>`                                                                                                                                                                                      |
 | `stripeLoaded`         | Stripe Client loaded event                                                         | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                         |
-
 
 ## Methods
 
@@ -54,8 +51,6 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
-
-
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -69,8 +64,6 @@ Set error message
 #### Returns
 
 Type: `Promise<this>`
-
-
 
 ### `updateElementOptions(options: Partial<ExpressCheckoutElementOptions>) => Promise<this>`
 
@@ -86,8 +79,6 @@ Update element options dynamically
 
 Type: `Promise<this>`
 
-
-
 ### `updateProgress(progress: ProgressStatus) => Promise<this>`
 
 Update the progress status
@@ -102,9 +93,6 @@ Update the progress status
 
 Type: `Promise<this>`
 
+---
 
-
-
-----------------------------------------------
-
-*Built with [StencilJS](https://stenciljs.com/)*
+_Built with [StencilJS](https://stenciljs.com/)_

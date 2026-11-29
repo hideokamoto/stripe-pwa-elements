@@ -55,7 +55,7 @@ export class PaymentElementManager implements IPaymentElementManager {
       const elements = requireStripeElements(this.stripeService);
 
       // Create payment element with options
-      const elementOptions: StripePaymentElementOptions = options as StripePaymentElementOptions || {};
+      const elementOptions: StripePaymentElementOptions = (options as StripePaymentElementOptions) || {};
 
       // Create the payment element
       this.paymentElement = elements.create('payment', elementOptions);

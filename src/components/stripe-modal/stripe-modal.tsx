@@ -1,4 +1,5 @@
 import { Component, Host, h, Prop, Method, Element, Event, EventEmitter, State, Watch } from '@stencil/core';
+import 'ionicons';
 import { checkPlatform } from '../../utils/utils';
 import { getDeepActiveElement, getTabbableElements } from '../../utils/focus';
 import { i18n } from '../../utils/i18n';

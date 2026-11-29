@@ -17,7 +17,6 @@ The message is logged by an iframe that Stripe.js adds when an Address Element i
 
 <!-- Auto Generated Below -->
 
-
 ## Properties
 
 | Property           | Attribute          | Description                                                                                                                                                                                       | Type                                                         | Default                 |
@@ -26,6 +25,7 @@ The message is logged by an iframe that Stripe.js adds when an Address Element i
 | `applicationName`  | `application-name` | Overwrite the application name that registered For wrapper library (like Capacitor)                                                                                                               | `string`                                                     | `'stripe-pwa-elements'` |
 | `buttonLabel`      | `button-label`     | Submit button label By default we recommended to use these string - 'Save' or 'Continue' These strings will translated automatically by this library.                                             | `string`                                                     | `'Save'`                |
 | `defaultCountry`   | `default-country`  | Default country code (e.g., 'US', 'JP', 'GB')                                                                                                                                                     | `string`                                                     | `undefined`             |
+| `elementsGroup`    | `elements-group`   | Optional id shared with other Stripe-backed components on the page so they use one Elements group                                                                                                 | `string`                                                     | `undefined`             |
 | `handleSubmit`     | --                 | Form submit event handler                                                                                                                                                                         | `(event: Event, props: AddressSubmitEvent) => Promise<void>` | `undefined`             |
 | `mode`             | `mode`             | Address mode: 'shipping' or 'billing'                                                                                                                                                             | `"billing" \| "shipping"`                                    | `'billing'`             |
 | `publishableKey`   | `publishable-key`  | Your Stripe publishable API key.                                                                                                                                                                  | `string`                                                     | `undefined`             |
@@ -34,14 +34,12 @@ The message is logged by an iframe that Stripe.js adds when an Address Element i
 | `stripeAccount`    | `stripe-account`   | Optional. Making API calls for connected accounts                                                                                                                                                 | `string`                                                     | `undefined`             |
 | `stripeDidLoaded`  | --                 | Stripe.js class loaded handler                                                                                                                                                                    | `(event: StripeLoadedEvent) => Promise<void>`                | `undefined`             |
 
-
 ## Events
 
 | Event          | Description                | Type                                                                                                                                                                                                                                                |
 | -------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `formSubmit`   | Form submit event          | `CustomEvent<{ address: { value: { name: string; firstName?: string; lastName?: string; address: { line1: string; line2: string; city: string; state: string; postal_code: string; country: string; }; phone?: string; }; complete: boolean; }; }>` |
 | `stripeLoaded` | Stripe Client loaded event | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                                  |
-
 
 ## Methods
 
@@ -70,8 +68,6 @@ Get Stripe.js, and initialize elements
 
 Type: `Promise<void>`
 
-
-
 ### `setErrorMessage(errorMessage: string) => Promise<this>`
 
 Set error message
@@ -85,8 +81,6 @@ Set error message
 #### Returns
 
 Type: `Promise<this>`
-
-
 
 ### `updateProgress(progress: ProgressStatus) => Promise<this>`
 
@@ -102,9 +96,6 @@ Update the form submit progress
 
 Type: `Promise<this>`
 
+---
 
-
-
-----------------------------------------------
-
-*Built with [StencilJS](https://stenciljs.com/)*
+_Built with [StencilJS](https://stenciljs.com/)_

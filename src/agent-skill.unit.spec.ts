@@ -99,7 +99,7 @@ describe('architecture guards for agent-friendly patterns', () => {
       const path = join(componentsDir, tag, `${tag}.tsx`);
       const source = read(path);
 
-      expect(source).toMatch(/serviceFactory\.createStripeService\(\)/);
+      expect(source).toMatch(/serviceFactory\.createStripeService\(/);
       expect(source).not.toMatch(/new StripeServiceClass\(/);
     });
   });

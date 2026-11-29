@@ -1,13 +1,6 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
-import {
-  StripeDidLoadedHandler,
-  StripeLoadedEvent,
-  ProgressStatus,
-  IntentType,
-  DefaultFormSubmitResult,
-  InitStripeOptions,
-} from '../../interfaces';
+import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions } from '../../interfaces';
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
@@ -52,8 +45,8 @@ export class StripePaymentElement {
   @Element() el: HTMLStripePaymentElementElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private paymentElementManager: IPaymentElementManager;
+  private stripeService!: IStripeService;
+  private paymentElementManager!: IPaymentElementManager;
 
   // Form submit handler (bound to this instance)
   private _submitHandler: (e: Event) => Promise<void>;
@@ -246,6 +239,11 @@ export class StripePaymentElement {
   @Prop() readonly applicationName: string = 'stripe-pwa-elements';
 
   /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() readonly elementsGroup?: string;
+
+  /**
    * The client secret from paymentIntent.create or setupIntent.create response
    * Use this for Payment Intent / Setup Intent mode
    *
@@ -338,6 +336,11 @@ export class StripePaymentElement {
    * ```
    */
   @Prop() readonly checkoutSessionReturnUrl?: string;
+
+  /**
+   * Return URL for PaymentIntent / SetupIntent default confirm when Stripe redirects the buyer
+   */
+  @Prop() readonly returnUrl?: string;
 
   /**
    * Customer email passed to `confirm()` (Checkout Session mode only).
@@ -547,7 +550,7 @@ export class StripePaymentElement {
     event.preventDefault();
     try {
       // Get current page URL for return_url
-      const returnUrl = window.location.href;
+      const returnUrl = this.returnUrl ?? window.location.href;
       const result = await confirmPaymentOrSetup(stripe, elements, this.intentType, returnUrl);
 
       this.defaultFormSubmitResultHandler(result);
@@ -579,18 +582,25 @@ export class StripePaymentElement {
     }
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.paymentElementManager = serviceFactory.createPaymentElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
+  connectedCallback() {
+    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
+      void this.initElement().then(() => {
+        this.stripeLoadedEventHandler();
+      });
+    }
+  }
+
   componentWillLoad() {
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.paymentElementManager = serviceFactory.createPaymentElementManager(this.stripeService);
+    }
+
     this.startStripe();
   }
 
@@ -652,6 +662,14 @@ export class StripePaymentElement {
    */
   private startStripe() {
     if (this.publishableKey == null || this.publishableKey === '') {
+      return;
+    }
+
+    const hasIntentSecret = this.intentClientSecret != null && this.intentClientSecret !== '';
+    const hasCheckoutSecret = this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '';
+
+    if (hasIntentSecret && hasCheckoutSecret) {
+      this.paymentElementManager.setError('Set either intent-client-secret or checkout-session-client-secret, not both.');
       return;
     }
 

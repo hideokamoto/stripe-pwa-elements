@@ -327,6 +327,37 @@ describe('StripeExpressCheckoutElement', () => {
     });
   });
 
+  describe('onConfirm handler', () => {
+    it('does not emit confirm when the default confirm action runs', async () => {
+      const element = new StripeExpressCheckoutElement();
+      const emitSpy = vi.spyOn(element.confirm, 'emit');
+
+      mockStripeService.state.loadStripeStatus = 'success';
+      (element as any).clientSecret = 'pi_test_secret';
+
+      await element.initStripe('pk_test_xxx');
+
+      const handlers = mockExpressCheckoutManager.initialize.mock.calls[0]?.[2];
+
+      expect(handlers).toBeDefined();
+
+      const paymentFailed = vi.fn();
+      const confirmEvent = {
+        paymentFailed,
+        expressPaymentType: 'google_pay',
+      } as import('@stripe/stripe-js').StripeExpressCheckoutElementConfirmEvent;
+
+      mockStripeService.getStripe.mockReturnValue({
+        confirmPayment: vi.fn().mockResolvedValue({ paymentIntent: { id: 'pi_test' } }),
+      } as unknown as import('@stripe/stripe-js').Stripe);
+      mockStripeService.getElements.mockReturnValue({} as import('@stripe/stripe-js').StripeElements);
+
+      await handlers!.onConfirm(confirmEvent);
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('defaultConfirmAction', () => {
     it('calls paymentFailed when confirmation throws', async () => {
       const element = new StripeExpressCheckoutElement();

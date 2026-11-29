@@ -31,8 +31,8 @@ export class StripeAddressElement {
   @Element() el: HTMLStripeAddressElementElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private addressElementManager: IAddressElementManager;
+  private stripeService!: IStripeService;
+  private addressElementManager!: IAddressElementManager;
 
   // Form submit listener reference for cleanup
   private formSubmitListener?: (event: Event) => void;
@@ -212,6 +212,11 @@ export class StripeAddressElement {
   @Prop() applicationName = 'stripe-pwa-elements';
 
   /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() elementsGroup?: string;
+
+  /**
    * Show the form label
    */
   @Prop() showLabel = false;
@@ -311,18 +316,17 @@ export class StripeAddressElement {
     });
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.addressElementManager = serviceFactory.createAddressElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
   componentWillLoad() {
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.addressElementManager = serviceFactory.createAddressElementManager(this.stripeService);
+    }
+
     if (this.publishableKey != null && this.publishableKey !== '') {
       this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,
@@ -391,6 +395,8 @@ export class StripeAddressElement {
 
         if (this.handleSubmit != null) {
           this.progress = 'success';
+        } else {
+          this.progress = '';
         }
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : String(error);
@@ -405,6 +411,12 @@ export class StripeAddressElement {
 
   componentDidLoad() {
     this.el.classList.add(checkPlatform());
+  }
+
+  connectedCallback() {
+    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
+      void this.initElement();
+    }
   }
 
   disconnectedCallback() {

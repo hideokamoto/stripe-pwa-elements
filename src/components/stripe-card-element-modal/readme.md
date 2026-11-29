@@ -2,7 +2,6 @@
 
 <!-- Auto Generated Below -->
 
-
 ## Properties
 
 | Property                           | Attribute                               | Description                                                                                                                                                                                                                                                            | Type                                                      | Default     |
@@ -22,13 +21,11 @@
 | `stripeDidLoaded`                  | --                                      | Stripe.js class loaded handler                                                                                                                                                                                                                                         | `(event: StripeLoadedEvent) => Promise<void>`             | `undefined` |
 | `zip`                              | `zip`                                   | If true, show zip code field                                                                                                                                                                                                                                           | `boolean`                                                 | `true`      |
 
-
 ## Events
 
 | Event    | Description | Type               |
 | -------- | ----------- | ------------------ |
 | `closed` |             | `CustomEvent<any>` |
-
 
 ## Methods
 
@@ -40,8 +37,6 @@ Remove the modal
 
 Type: `Promise<void>`
 
-
-
 ### `getStripeCardElementElement() => Promise<HTMLStripeCardElementElement>`
 
 Get the inner component
@@ -49,8 +44,6 @@ Get the inner component
 #### Returns
 
 Type: `Promise<HTMLStripeCardElementElement>`
-
-
 
 ### `present() => Promise<unknown>`
 
@@ -60,10 +53,7 @@ open modal
 
 Type: `Promise<unknown>`
 
-
-
 ### `setPaymentRequestButton(options: PaymentRequestButtonOption) => Promise<void>`
-
 
 Add payment request button
 
@@ -76,8 +66,6 @@ Add payment request button
 #### Returns
 
 Type: `Promise<void>`
-
-
 
 ### `updateProgress(progress: ProgressStatus) => Promise<HTMLStripeCardElementElement>`
 
@@ -93,9 +81,6 @@ Update Stripe client loading process
 
 Type: `Promise<HTMLStripeCardElementElement>`
 
-
-
-
 ## Dependencies
 
 ### Depends on
@@ -104,6 +89,7 @@ Type: `Promise<HTMLStripeCardElementElement>`
 - [stripe-card-element](../stripe-card-element)
 
 ### Graph
+
 ```mermaid
 graph TD;
   stripe-card-element-modal --> stripe-modal
@@ -113,6 +99,6 @@ graph TD;
   style stripe-card-element-modal fill:#f9f,stroke:#333,stroke-width:4px
 ```
 
-----------------------------------------------
+---
 
-*Built with [StencilJS](https://stenciljs.com/)*
+_Built with [StencilJS](https://stenciljs.com/)_

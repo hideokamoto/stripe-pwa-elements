@@ -1,12 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StripeCheckoutElementsSdk, StripeElements } from '@stripe/stripe-js';
 import type { IStripeService } from './interfaces';
-import {
-  STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE,
-  STRIPE_ELEMENTS_NOT_INITIALIZED_MESSAGE,
-  requireStripeCheckout,
-  requireStripeElements,
-} from './stripe-init-guards';
+import { STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE, STRIPE_ELEMENTS_NOT_INITIALIZED_MESSAGE, requireStripeCheckout, requireStripeElements } from './stripe-init-guards';
 
 const stubStripeService = (overrides: Partial<IStripeService>): IStripeService =>
   ({
