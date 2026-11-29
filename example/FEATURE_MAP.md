@@ -21,7 +21,7 @@ Default URL: `http://localhost:3000` (or the port shown by `serve`). Pages live 
 | Address form | `stripe-address-element` | `address-example.html` | Address Element mounts |
 | Link email field | `stripe-link-authentication-element` | `example4.html` | Link Authentication mounts |
 | Checkout modal (composite) | `stripe-payment-sheet` | `payment-sheet-example.html` | `present()` opens sheet; `paymentSheetCompleted` or `paymentSheetFailedToLoad` with test keys |
-| Currency selector | `stripe-currency-selector` | *(use `src/index.html` in dev)* | `stripe-currency-selector.spec.tsx` |
+| Currency selector | `stripe-currency-selector` | `currency-example.html` | Currency selector mounts after a Checkout Session client secret |
 | Modal wrapper | `stripe-modal` | `example3.html` | Modal open/close events |
 | Redirect return landing | *(plain HTML)* | `return.html` | Reads `redirect_status` query params after PaymentIntent redirect |
 | Payment Request (deprecated) | `stripe-payment-request-button` | *(no example — migration doc only)* | Use `stripe-express-checkout-element` |
