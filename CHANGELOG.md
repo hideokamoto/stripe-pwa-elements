@@ -1,5 +1,13 @@
 # stripe-pwa-elements
 
+## 5.1.0
+
+### Minor Changes
+
+- a962540: Document `stripe-payment-sheet` in the agent skill, verification map, and `example/payment-sheet-example.html`.
+
+  Extend `hono-stripe-elements` with `StripePaymentSheet` and props aligned with current web components (`returnUrl`, `elementsGroup`, load-failure events, and secret prop aliases).
+
 ## 5.0.0
 
 ### Major Changes
