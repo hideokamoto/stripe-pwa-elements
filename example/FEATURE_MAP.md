@@ -20,7 +20,7 @@ Default URL: `http://localhost:3000` (or the port shown by `serve`). Pages live 
 | Card + modal shell | `stripe-card-element-modal` | `index.html` | Modal opens; card fields inside |
 | Address form | `stripe-address-element` | `address-example.html` | Address Element mounts |
 | Link email field | `stripe-link-authentication-element` | `example4.html` | Link Authentication mounts |
-| Checkout modal (composite) | `stripe-payment-sheet` | *(no example yet — use component tests)* | `stripe-payment-sheet.spec.tsx` |
+| Checkout modal (composite) | `stripe-payment-sheet` | `payment-sheet-example.html` | `present()` opens sheet; `paymentSheetCompleted` or `paymentSheetFailedToLoad` with test keys |
 | Currency selector | `stripe-currency-selector` | *(use `src/index.html` in dev)* | `stripe-currency-selector.spec.tsx` |
 | Modal wrapper | `stripe-modal` | `example3.html` | Modal open/close events |
 | Redirect return landing | *(plain HTML)* | `return.html` | Reads `redirect_status` query params after PaymentIntent redirect |

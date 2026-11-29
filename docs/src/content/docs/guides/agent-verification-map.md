@@ -17,7 +17,7 @@ pnpm run verify:agent
 | 住所入力 | [`examples/codesandbox/address.html`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/examples/codesandbox) | address の component/unit tests | CodeSandbox |
 | Express Checkout（ウォレット） | [`examples/codesandbox/express-checkout.html`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/examples/codesandbox) | express-checkout unit tests | Playwright（下記） |
 | Payment Element（統合フォーム） | `example/example3.html`（ビルドコピー） | payment-element tests | デモ未整備 — 優先して codesandbox に追加予定 |
-| Payment Sheet（未公開 npm） | Stencil `www/` / component tests | `pnpm run test:unit`（payment-sheet）、CI `model-check` | [`spec/payment-sheet/`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/spec/payment-sheet)（Quint） |
+| Payment Sheet | `example/payment-sheet-example.html` / component tests | `pnpm run test:component`（`stripe-payment-sheet.spec.tsx`）、CI `model-check` | [`spec/payment-sheet/`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/spec/payment-sheet)（Quint） |
 | Agent Skill とコードの同期 | — | `pnpm run test:unit`（`agent-skill.unit.spec.ts`） | `uvx --from skills-ref agentskills validate plugins/stripe-pwa-elements/skills/stripe-pwa-elements` |
 
 ### Playwright（Stripe 実ネットワーク）

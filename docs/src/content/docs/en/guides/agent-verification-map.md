@@ -17,7 +17,7 @@ pnpm run verify:agent
 | Address collection | [`examples/codesandbox/address.html`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/examples/codesandbox) | address component/unit tests | CodeSandbox devbox |
 | Express Checkout (wallets) | [`examples/codesandbox/express-checkout.html`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/examples/codesandbox) | express-checkout unit tests | Playwright (below) |
 | Payment Element | `example/example3.html` (build copy) | payment-element tests | Payment Element codesandbox demo still TBD |
-| Payment Sheet (not on npm yet) | component tests / `www/` dev | payment-sheet unit + component tests, CI `model-check` | [`spec/payment-sheet/`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/spec/payment-sheet) Quint models |
+| Payment Sheet | `example/payment-sheet-example.html`, component tests | `pnpm run test:component` (`stripe-payment-sheet.spec.tsx`), CI `model-check` | [`spec/payment-sheet/`](https://github.com/hideokamoto/stripe-pwa-elements/tree/main/spec/payment-sheet) Quint models |
 | Agent Skill drift | — | `agent-skill.unit.spec.ts` via `pnpm run test:unit` | skills-ref validate on `SKILL.md` |
 
 ### Playwright (real Stripe.js)

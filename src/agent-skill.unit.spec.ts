@@ -36,7 +36,6 @@ const skillMd = read(join(skillDir, 'SKILL.md'));
 const frontmatter = skillMd.split(/^---$/m)[1];
 
 const tagsNotInSkill: Record<string, string> = {
-  'stripe-payment-sheet': 'not in a published npm release yet',
   'stripe-payment-request-button': 'deprecated; migrate to stripe-express-checkout-element',
 };
 
@@ -105,6 +104,12 @@ describe('Agent Skill stays in step with the library', () => {
     const source = read(join(repoRoot, 'example', 'index.html'));
 
     expect(source).not.toMatch(/createElement\('stripe-payment-request-button'\)/);
+  });
+
+  it('documents payment sheet in the component table and recipes', () => {
+    expect(skillMd).toContain('<stripe-payment-sheet>');
+    expect(skillMd).toContain('paymentSheetCompleted');
+    expect(skillMd).toContain('await sheet.present()');
   });
 
   it('payment flows guide documents return-url', () => {

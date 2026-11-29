@@ -6,7 +6,7 @@ description: >-
   or uses its custom element tags (<stripe-card-element>, <stripe-payment-element>,
   <stripe-express-checkout-element>, <stripe-address-element>,
   <stripe-link-authentication-element>, <stripe-currency-selector>, <stripe-modal>,
-  <stripe-card-element-modal>). Covers install,
+  <stripe-card-element-modal>, <stripe-payment-sheet>). Covers install,
   choosing the right component, wiring the publishable key + intent/checkout client
   secret, lazy-load timing, and the submit/confirm flow. Works for plain HTML/JS,
   React, Vue, Angular, and Svelte.
@@ -96,6 +96,7 @@ Or load directly from a CDN (no build step):
 | Collect a billing/shipping address                                  | `<stripe-address-element>`            |
 | Collect email + offer Stripe Link                                   | `<stripe-link-authentication-element>`|
 | Let the buyer choose a currency (Adaptive Pricing)                  | `<stripe-currency-selector>`          |
+| Payment Element in a modal (Capacitor PaymentSheet–style)             | `<stripe-payment-sheet>`              |
 | A reusable modal wrapper around any of the above                    | `<stripe-modal>`                      |
 
 When unsure, prefer `<stripe-payment-element>` — it adapts to the buyer's location
@@ -347,7 +348,29 @@ el.addEventListener('formSubmit', ({ detail: { address } }) => {
 const { value, complete } = await el.getValue();
 ```
 
-### 7. Link Authentication Element
+### 7. Payment Sheet (modal Payment Element)
+
+```js
+const sheet = document.createElement('stripe-payment-sheet');
+sheet.publishableKey = 'pk_test_xxxxx';
+sheet.intentClientSecret = 'pi_xxxxx_secret_xxxxx';
+document.body.appendChild(sheet);
+
+await customElements.whenDefined('stripe-payment-sheet');
+
+sheet.addEventListener('paymentSheetCompleted', ({ detail }) => {
+  console.log('completed', detail);
+});
+
+const { paymentResult } = await sheet.present();
+console.log(paymentResult);
+```
+
+Use `checkoutSessionClientSecret` instead of `intentClientSecret` for Checkout Session mode.
+Listen for `paymentSheetFailedToLoad`, `paymentSheetFailed`, or `paymentSheetCanceled` when debugging.
+Pass `options` (JavaScript property) for billing/shipping collection and `returnURL` inside options when redirects apply.
+
+### 8. Link Authentication Element
 
 ```js
 const el = document.querySelector('stripe-link-authentication-element');

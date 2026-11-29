@@ -1,7 +1,7 @@
 # hono-stripe-elements
 
 [hono/jsx](https://hono.dev/docs/guides/jsx) components that wrap the [`stripe-pwa-elements`](https://github.com/hideokamoto/stripe-pwa-elements) Web Components.
-Use Stripe Card, Payment, Express Checkout, Address, Link Authentication and Currency Selector elements from Hono, HonoX islands and any other hono/jsx app.
+Use Stripe Card, Payment, Express Checkout, Address, Link Authentication, Currency Selector and Payment Sheet elements from Hono, HonoX islands and any other hono/jsx app.
 
 ## Installation
 
@@ -40,6 +40,7 @@ export default function Checkout({ clientSecret }: { clientSecret: string }) {
 | `StripeAddressElement`            | `<stripe-address-element>`             |
 | `StripeLinkAuthenticationElement` | `<stripe-link-authentication-element>` |
 | `StripeCurrencySelector`          | `<stripe-currency-selector>`           |
+| `StripePaymentSheet`              | `<stripe-payment-sheet>`               |
 
 Each component accepts the props of the underlying Web Component. See the [stripe-pwa-elements documentation](https://github.com/hideokamoto/stripe-pwa-elements#readme) for the full list.
 
