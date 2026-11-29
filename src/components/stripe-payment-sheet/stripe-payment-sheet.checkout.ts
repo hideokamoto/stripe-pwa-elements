@@ -1,13 +1,10 @@
 import type {
   StripeCheckoutAddress,
-  StripeCheckoutConfirmResult,
   StripeCheckoutContact,
   StripeCheckoutElementsOptions,
-  StripeCheckoutElementsSdk,
   StripeCheckoutElementsSdkOptions,
   StripeCheckoutPaymentElementOptions,
 } from '@stripe/stripe-js';
-import { confirmCheckoutActions } from '../../utils/checkout-confirm';
 import { toAppearance, toPaymentElementOptions } from './stripe-payment-sheet.helpers';
 import type { PaymentSheetOptions } from './stripe-payment-sheet.helpers';
 
@@ -117,22 +114,3 @@ export const toCheckoutElementsOptions = (options: PaymentSheetOptions | undefin
 
   return appearance == null ? undefined : { appearance };
 };
-
-/**
- * Confirm a Checkout Session from the payment sheet.
- *
- * The shared implementation (see `confirmCheckoutActions`) retries without `returnUrl` when the session was
- * created with `return_url`, and passes `redirect: 'if_required'` so that payment methods without a redirect
- * finish in the page and can be reported as `paymentSheetCompleted`.
- *
- * Errors are thrown as `StripeAPIError` with a `type` that `isRecoverableConfirmError` understands:
- * an expired or complete session is an `invalid_request_error` (unrecoverable), a decline is a `card_error`,
- * and any other failure is an `api_error` (both recoverable).
- * @param checkout - The Checkout instance from `initCheckoutElementsSdk`
- * @param returnUrl - Where Stripe redirects after a redirect-based payment method, when the session has no `return_url`
- * @param email - Customer email; needed when the session was created without `customer_email` or `customer`
- * @returns The confirmation result
- * @throws StripeAPIError when the actions cannot be loaded, the session can no longer be paid, or the confirmation fails
- */
-export const confirmCheckoutSessionSheet = async (checkout: StripeCheckoutElementsSdk, returnUrl: string, email?: string): Promise<StripeCheckoutConfirmResult> =>
-  confirmCheckoutActions(checkout, returnUrl, email);

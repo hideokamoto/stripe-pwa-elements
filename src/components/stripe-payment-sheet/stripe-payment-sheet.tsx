@@ -9,6 +9,7 @@ import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, IAddressElementManager, ILinkAuthenticationElementManager } from '../../services/interfaces';
 import type { StripeLoadedEvent } from '../../interfaces';
 import { confirmPaymentOrSetup } from '../stripe-payment-element/stripe-payment-element.helpers';
+import { confirmCheckoutActions } from '../../utils/checkout-confirm';
 import { initialSheetState, transition } from './payment-sheet-state';
 import type { IntentKind, PaymentSheetEventName, SecretSource, SheetEffect, SheetEvent, SheetState } from './payment-sheet-state';
 import {
@@ -21,13 +22,7 @@ import {
   unsupportedOptionKeys,
 } from './stripe-payment-sheet.helpers';
 import type { BillingDetailsCollectionPlan, PaymentSheetOptions, PaymentSheetPresentResult } from './stripe-payment-sheet.helpers';
-import {
-  checkoutIgnoredOptionKeys,
-  confirmCheckoutSessionSheet,
-  toCheckoutDefaultValues,
-  toCheckoutElementsOptions,
-  toCheckoutPaymentElementOptions,
-} from './stripe-payment-sheet.checkout';
+import { checkoutIgnoredOptionKeys, toCheckoutDefaultValues, toCheckoutElementsOptions, toCheckoutPaymentElementOptions } from './stripe-payment-sheet.checkout';
 
 const nonEmpty = (value: string | undefined): string | undefined => (value == null || value === '' ? undefined : value);
 
@@ -505,7 +500,7 @@ export class StripePaymentSheet {
   }
 
   private confirmCheckoutSession(generation: number) {
-    // returnUrl defaults to the current page; confirmCheckoutSessionSheet retries without it when the
+    // returnUrl defaults to the current page; confirmCheckoutActions retries without it when the
     // session was created with `return_url` (which rejects the argument before processing)
     const returnUrl = this.options?.returnURL ?? window.location.href;
 
@@ -516,7 +511,7 @@ export class StripePaymentSheet {
         throw new Error('Checkout Session is not initialized');
       }
 
-      return confirmCheckoutSessionSheet(checkout, returnUrl, this.options?.defaultBillingDetails?.email);
+      return confirmCheckoutActions(checkout, returnUrl, this.options?.defaultBillingDetails?.email);
     });
   }
 
