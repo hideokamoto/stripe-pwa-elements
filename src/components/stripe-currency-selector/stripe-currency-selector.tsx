@@ -4,6 +4,7 @@ import { StripeDidLoadedHandler, StripeLoadedEvent, InitStripeOptions, CurrencyS
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, ICurrencySelectorElementManager } from '../../services/interfaces';
+import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 /**
@@ -122,6 +123,8 @@ export class StripeCurrencySelector {
 
     await this.stripeService.initialize(publishableKey, initOptions);
 
+    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
       this.stripeLoadedEventHandler();
@@ -179,6 +182,9 @@ export class StripeCurrencySelector {
    * ```
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
+
+  /** Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). */
+  @Event() stripeLoadFailed: EventEmitter<void>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {

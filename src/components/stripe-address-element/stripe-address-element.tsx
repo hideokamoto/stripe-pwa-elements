@@ -5,6 +5,7 @@ import { i18n } from '../../utils/i18n';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IAddressElementManager } from '../../services/interfaces';
+import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 /**
@@ -80,6 +81,8 @@ export class StripeAddressElement {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
     });
+
+    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -263,6 +266,9 @@ export class StripeAddressElement {
    * ```
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
+
+  /** Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). */
+  @Event() stripeLoadFailed: EventEmitter<void>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {

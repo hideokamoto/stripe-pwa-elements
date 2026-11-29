@@ -1,9 +1,18 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
-import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions } from '../../interfaces';
+import {
+  StripeDidLoadedHandler,
+  StripeLoadedEvent,
+  ProgressStatus,
+  IntentType,
+  DefaultFormSubmitResult,
+  InitStripeOptions,
+  type Appearance,
+} from '../../interfaces';
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
+import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { confirmCheckoutSession, confirmPaymentOrSetup, isSubmitButtonDisabled, buildSubmitEventProps } from './stripe-payment-element.helpers';
 
@@ -103,6 +112,8 @@ export class StripePaymentElement {
       applicationName: this.applicationName,
       // Payment Element needs the client secret when the Elements group is created
       clientSecret: this.intentClientSecret,
+      appearance: options?.appearance ?? this.appearance,
+      customerSessionClientSecret: options?.customerSessionClientSecret ?? this.customerSessionClientSecret,
     });
 
     await this.mountWhenLoaded(generation);
@@ -248,6 +259,12 @@ export class StripePaymentElement {
    * Optional id shared with other Stripe-backed components on the page so they use one Elements group
    */
   @Prop() readonly elementsGroup?: string;
+
+  /** Passed to `stripe.elements({ clientSecret })` as `appearance`. */
+  @Prop() readonly appearance?: Appearance;
+
+  /** Passed to `stripe.elements({ clientSecret })` as `customerSessionClientSecret`. */
+  @Prop() readonly customerSessionClientSecret?: string;
 
   /**
    * The client secret from paymentIntent.create or setupIntent.create response
@@ -635,9 +652,7 @@ export class StripePaymentElement {
       return;
     }
 
-    if (this.stripeService.state.loadStripeStatus === 'failure') {
-      this.stripeLoadFailed?.emit();
-    }
+    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
 
     // If already successfully loaded, initialize elements immediately
     if (this.stripeService.state.loadStripeStatus === 'success') {
@@ -661,7 +676,7 @@ export class StripePaymentElement {
       }
 
       if (newState === 'failure') {
-        this.stripeLoadFailed?.emit();
+        emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
 
         return;
       }

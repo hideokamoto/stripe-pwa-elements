@@ -16,6 +16,7 @@ import type { IStripeService, ICardElementManager } from '../../services/interfa
 import { StripeAPIError } from '../../utils/error';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { buildInitStripeOptionsFromAccount, confirmCardIntent } from './stripe-card-element.helpers';
+import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 @Component({
@@ -82,9 +83,7 @@ export class StripeCardElement {
       applicationName: this.applicationName,
     });
 
-    if (this.stripeService.state.loadStripeStatus === 'failure') {
-      this.stripeLoadFailed?.emit();
-    }
+    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();

@@ -5,6 +5,7 @@ import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IExpressCheckoutElementManager, ExpressCheckoutElementOptions } from '../../services/interfaces';
 import { StripeAPIError } from '../../utils/error';
+import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import type { StripeExpressCheckoutElementConfirmEvent, StripeExpressCheckoutElementClickEvent, PaymentIntentResult, SetupIntentResult } from '../../interfaces';
 import { StripeElementsOptionsMode } from '@stripe/stripe-js';
@@ -203,6 +204,8 @@ export class StripeExpressCheckoutElement {
       elementsOptions: this.buildElementsOptions(),
     });
 
+    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
       this.stripeLoadedEventHandler();
@@ -272,6 +275,10 @@ export class StripeExpressCheckoutElement {
    * ```
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
+
+  /** Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). */
+  @Event() stripeLoadFailed: EventEmitter<void>;
+
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
       stripe: this.stripeService.getStripe(),

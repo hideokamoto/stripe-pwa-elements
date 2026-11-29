@@ -115,7 +115,14 @@ export interface IStripeService {
    */
   initialize(
     publishableKey: string,
-    options?: { stripeAccount?: string; applicationName?: string; clientSecret?: string; elementsOptions?: StripeElementsOptionsMode },
+    options?: {
+      stripeAccount?: string;
+      applicationName?: string;
+      clientSecret?: string;
+      elementsOptions?: StripeElementsOptionsMode;
+      appearance?: import('@stripe/stripe-js').Appearance;
+      customerSessionClientSecret?: string;
+    },
   ): Promise<void>;
 
   /**

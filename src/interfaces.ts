@@ -1,3 +1,4 @@
+import type { Appearance as StripeAppearance } from '@stripe/stripe-js';
 import {
   Stripe,
   StripeCardCvcElement,
@@ -20,6 +21,7 @@ import {
  * (Are the Types Wrong?) then report them as missing named exports.
  */
 export type {
+  Appearance,
   PaymentIntentResult,
   PaymentRequestOptions,
   PaymentRequestWallet,
@@ -94,6 +96,8 @@ export type DefaultFormSubmitResult = Error | PaymentIntentResult | SetupIntentR
  */
 export type InitStripeOptions = {
   stripeAccount?: string;
+  appearance?: StripeAppearance;
+  customerSessionClientSecret?: string;
 };
 
 /**

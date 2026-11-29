@@ -266,6 +266,21 @@ describe('stripe-link-authentication-element unit tests', () => {
     });
   });
 
+  describe('stripeLoadFailed', () => {
+    it('emits when Stripe.js failed to load', async () => {
+      const element = mountLinkElement();
+      const emit = vi.fn();
+
+      element.stripeLoadFailed = { emit } as any;
+      mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.initialize.mockImplementation(async () => undefined);
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(emit).toHaveBeenCalled();
+    });
+  });
+
   describe('elements group and remount', () => {
     it('passes elementsGroup to createStripeService', () => {
       const element = new StripeLinkAuthenticationElement();

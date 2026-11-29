@@ -1,4 +1,4 @@
-import { loadStripe, Stripe, StripeElements, StripeElementsOptionsMode, StripeCheckoutElementsSdk } from '@stripe/stripe-js';
+import { loadStripe, Stripe, StripeElements, StripeElementsOptionsClientSecret, StripeElementsOptionsMode, StripeCheckoutElementsSdk, type Appearance } from '@stripe/stripe-js';
 import { createStore } from '@stencil/store';
 import type { IStripeService, StripeServiceState, CheckoutSessionOptions } from './interfaces';
 
@@ -16,8 +16,15 @@ class StripeServiceClass implements IStripeService {
 
   private intentClientSecret?: string;
 
+  private elementsAppearance?: Appearance;
+
+  private customerSessionClientSecret?: string;
+
   /** Serialized `elementsOptions` of the last init, used to detect real changes */
   private elementsOptionsKey?: string;
+
+  /** Serialized appearance / customer session passed with a client-secret-bound Elements group */
+  private boundElementsOptionsKey?: string;
 
   /** Incremented on every init so that a slower, older call cannot overwrite newer state */
   private initGeneration = 0;
@@ -60,11 +67,34 @@ class StripeServiceClass implements IStripeService {
    */
   async initialize(
     publishableKey: string,
-    options?: { stripeAccount?: string; applicationName?: string; clientSecret?: string; elementsOptions?: StripeElementsOptionsMode },
+    options?: {
+      stripeAccount?: string;
+      applicationName?: string;
+      clientSecret?: string;
+      elementsOptions?: StripeElementsOptionsMode;
+      appearance?: Appearance;
+      customerSessionClientSecret?: string;
+    },
   ): Promise<void> {
     const elementsOptionsKey = options?.elementsOptions != null ? JSON.stringify(options.elementsOptions) : undefined;
 
     const clientSecretForMatch = options != null && 'clientSecret' in options ? options.clientSecret : this.intentClientSecret;
+
+    if (options != null && 'appearance' in options) {
+      this.elementsAppearance = options.appearance;
+    }
+
+    if (options != null && 'customerSessionClientSecret' in options) {
+      this.customerSessionClientSecret = options.customerSessionClientSecret;
+    }
+
+    const boundElementsOptionsKey =
+      clientSecretForMatch != null && clientSecretForMatch !== ''
+        ? JSON.stringify({
+            appearance: this.elementsAppearance,
+            customerSessionClientSecret: this.customerSessionClientSecret,
+          })
+        : undefined;
 
     // Capture the previous config before overwriting it, so we can detect real changes
     const configMatches =
@@ -73,7 +103,8 @@ class StripeServiceClass implements IStripeService {
       this.store.state.publishableKey === publishableKey &&
       this.store.state.stripeAccount === options?.stripeAccount &&
       this.intentClientSecret === clientSecretForMatch &&
-      this.elementsOptionsKey === elementsOptionsKey;
+      this.elementsOptionsKey === elementsOptionsKey &&
+      this.boundElementsOptionsKey === boundElementsOptionsKey;
 
     this.store.state.publishableKey = publishableKey;
     this.store.state.isCheckoutSession = false;
@@ -83,6 +114,7 @@ class StripeServiceClass implements IStripeService {
     }
 
     this.elementsOptionsKey = elementsOptionsKey;
+    this.boundElementsOptionsKey = boundElementsOptionsKey;
     this.assignAccountAndApplicationName(options);
 
     if (configMatches && this.store.state.loadStripeStatus === 'loading') {
@@ -101,7 +133,7 @@ class StripeServiceClass implements IStripeService {
       const boundSecret = this.intentClientSecret;
 
       if (boundSecret != null && boundSecret !== '') {
-        this.store.state.elements = stripe.elements({ clientSecret: boundSecret });
+        this.store.state.elements = stripe.elements(this.clientSecretElementsOptions(boundSecret));
         this.store.state.elementsBoundToClientSecret = true;
       } else if (options?.elementsOptions != null) {
         this.store.state.elements = stripe.elements(options.elementsOptions);
@@ -141,6 +173,20 @@ class StripeServiceClass implements IStripeService {
       this.store.state.elements = undefined;
       this.store.state.elementsBoundToClientSecret = false;
     });
+  }
+
+  private clientSecretElementsOptions(clientSecret: string): StripeElementsOptionsClientSecret {
+    const clientOptions: StripeElementsOptionsClientSecret = { clientSecret };
+
+    if (this.elementsAppearance != null) {
+      clientOptions.appearance = this.elementsAppearance;
+    }
+
+    if (this.customerSessionClientSecret != null && this.customerSessionClientSecret !== '') {
+      clientOptions.customerSessionClientSecret = this.customerSessionClientSecret;
+    }
+
+    return clientOptions;
   }
 
   private assignAccountAndApplicationName(options?: { stripeAccount?: string; applicationName?: string }): void {
@@ -214,7 +260,10 @@ class StripeServiceClass implements IStripeService {
   reset(): void {
     this.store.reset();
     this.intentClientSecret = undefined;
+    this.elementsAppearance = undefined;
+    this.customerSessionClientSecret = undefined;
     this.elementsOptionsKey = undefined;
+    this.boundElementsOptionsKey = undefined;
     this.initGeneration = 0;
   }
 

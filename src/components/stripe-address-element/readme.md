@@ -38,10 +38,11 @@ The message is logged by an iframe that Stripe.js adds when an Address Element i
 
 ## Events
 
-| Event          | Description                | Type                                                                                                                                                                                                                                                |
-| -------------- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `formSubmit`   | Form submit event          | `CustomEvent<{ address: { value: { name: string; firstName?: string; lastName?: string; address: { line1: string; line2: string; city: string; state: string; postal_code: string; country: string; }; phone?: string; }; complete: boolean; }; }>` |
-| `stripeLoaded` | Stripe Client loaded event | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                                  |
+| Event              | Description                                                           | Type                                                                                                                                                                                                                                                |
+| ------------------ | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `formSubmit`       | Form submit event                                                     | `CustomEvent<{ address: { value: { name: string; firstName?: string; lastName?: string; address: { line1: string; line2: string; city: string; state: string; postal_code: string; country: string; }; phone?: string; }; complete: boolean; }; }>` |
+| `stripeLoaded`     | Stripe Client loaded event                                            | `CustomEvent<{ stripe: Stripe; }>`                                                                                                                                                                                                                  |
+| `stripeLoadFailed` | Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). | `CustomEvent<void>`                                                                                                                                                                                                                                 |
 
 
 ## Methods
@@ -62,10 +63,10 @@ Get Stripe.js, and initialize elements
 
 #### Parameters
 
-| Name             | Type                          | Description |
-| ---------------- | ----------------------------- | ----------- |
-| `publishableKey` | `string`                      |             |
-| `options`        | `{ stripeAccount?: string; }` |             |
+| Name             | Type                                                                                         | Description |
+| ---------------- | -------------------------------------------------------------------------------------------- | ----------- |
+| `publishableKey` | `string`                                                                                     |             |
+| `options`        | `{ stripeAccount?: string; appearance?: Appearance; customerSessionClientSecret?: string; }` |             |
 
 #### Returns
 

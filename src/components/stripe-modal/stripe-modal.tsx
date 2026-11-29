@@ -2,6 +2,7 @@ import { Component, Host, h, Prop, Method, Element, Event, EventEmitter, State, 
 import 'ionicons';
 import { checkPlatform } from '../../utils/utils';
 import { getDeepActiveElement, getTabbableElements } from '../../utils/focus';
+import { setModalBackgroundInert } from '../../utils/modal-background-inert';
 import { i18n } from '../../utils/i18n';
 
 @Component({
@@ -55,9 +56,9 @@ export class StripeModal {
   @Watch('open')
   onOpenChange(open: boolean) {
     if (open) {
-      this.rememberFocus();
-      this.openModalAnimation();
+      this.beginOpen();
     } else {
+      setModalBackgroundInert(this.el, false);
       this.renderedOpen = false;
       this.shouldFocusOnRender = false;
       this.lastFocusedInside = null;
@@ -119,9 +120,20 @@ export class StripeModal {
     }
 
     if (this.open) {
-      this.rememberFocus();
-      this.openModalAnimation();
+      this.beginOpen();
     }
+  }
+
+  disconnectedCallback() {
+    if (this.open) {
+      setModalBackgroundInert(this.el, false);
+    }
+  }
+
+  private beginOpen() {
+    setModalBackgroundInert(this.el, true);
+    this.rememberFocus();
+    this.openModalAnimation();
   }
 
   componentDidRender() {

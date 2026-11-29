@@ -11,6 +11,7 @@ import {
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, ILinkAuthenticationElementManager } from '../../services/interfaces';
+import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import type { StripeLinkAuthenticationElementOptions } from '@stripe/stripe-js';
 
@@ -120,6 +121,8 @@ export class StripeLinkAuthenticationElement {
       applicationName: this.applicationName,
     });
 
+    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
       this.stripeLoadedEventHandler();
@@ -201,6 +204,9 @@ export class StripeLinkAuthenticationElement {
    * ```
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
+
+  /** Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). */
+  @Event() stripeLoadFailed: EventEmitter<void>;
 
   private stripeLoadedEventHandler() {
     const stripe = this.stripeService.getStripe();
