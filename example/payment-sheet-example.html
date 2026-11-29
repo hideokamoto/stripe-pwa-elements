@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0" />
+    <title>Payment Sheet Example - Stripe PWA Elements</title>
+    <script type="module" src="/stripe-elements/stripe-elements.esm.js"></script>
+    <script nomodule src="/stripe-elements/stripe-elements.js"></script>
+  </head>
+  <body>
+    <h1>Payment Sheet</h1>
+    <p>
+      Modal Payment Element with the same events as Capacitor Community Stripe PaymentSheet. Set your test
+      <code>publishable-key</code> and <code>intent-client-secret</code> on the element, then call
+      <code>present()</code>.
+    </p>
+    <form id="setup-form">
+      <label>
+        Publishable key
+        <input name="publishable-key" type="text" placeholder="pk_test_..." />
+      </label>
+      <label>
+        Client secret
+        <input name="client-secret" type="text" placeholder="pi_..._secret_..." />
+      </label>
+      <button type="submit">Open payment sheet</button>
+    </form>
+    <pre id="result"></pre>
+    <script>
+      const form = document.getElementById('setup-form');
+      const resultEl = document.getElementById('result');
+
+      form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const publishableKey = form['publishable-key'].value;
+        const clientSecret = form['client-secret'].value;
+        if (!publishableKey || !clientSecret) {
+          resultEl.textContent = 'Enter publishable key and client secret';
+          return;
+        }
+
+        await customElements.whenDefined('stripe-payment-sheet');
+
+        const existing = document.querySelector('stripe-payment-sheet');
+        if (existing) existing.remove();
+
+        const sheet = document.createElement('stripe-payment-sheet');
+        sheet.setAttribute('publishable-key', publishableKey);
+        sheet.setAttribute('intent-client-secret', clientSecret);
+        document.body.appendChild(sheet);
+
+        const { paymentResult } = await sheet.present();
+        resultEl.textContent = JSON.stringify({ paymentResult }, null, 2);
+      });
+    </script>
+  </body>
+</html>

@@ -43,11 +43,9 @@ Full tables: [docs guide (EN)](https://stripe-pwa-elements-docs.wp-kyoto.workers
 
 If the same mistake is corrected twice in review, add an ESLint rule or a regression test instead of a comment or a new markdown rule. See CONTRIBUTING.
 
-## Payment sheet release checklist (when shipping on npm)
+## Payment sheet
 
-1. Update `SKILL.md` and remove `stripe-payment-sheet` from `tagsNotInSkill` in `src/agent-skill.unit.spec.ts`.
-2. Extend the verification map and examples as needed.
-3. Keep Quint model `sheet_v3.qnt` and CI `model-check` green.
+Documented in `SKILL.md` and `example/payment-sheet-example.html`. Quint model `sheet_v3.qnt` and CI `model-check` must stay green when changing sheet behavior.
 
 ## Stripe E2E in CI (optional, not enabled)
 

@@ -36,7 +36,6 @@ const skillMd = read(join(skillDir, 'SKILL.md'));
 const frontmatter = skillMd.split(/^---$/m)[1];
 
 const tagsNotInSkill: Record<string, string> = {
-  'stripe-payment-sheet': 'not in a published npm release yet',
   'stripe-payment-request-button': 'deprecated; migrate to stripe-express-checkout-element',
 };
 
@@ -75,6 +74,7 @@ describe('Agent Skill stays in step with the library', () => {
 
     expect(tagsIn(frontmatter)).toEqual(expected);
     expect(tagsIn(skillMd.split(/^## Choose the right component$/m)[1].split(/^## /m)[0])).toEqual(expected);
+    expect(skillMd).toMatch(/await sheet\.present\(\)/);
   });
 
   it('is a single SKILL.md, so every way of fetching it gets the whole skill', () => {

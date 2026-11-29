@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'hono/jsx';
 import { jsx } from 'hono/jsx/jsx-runtime';
+import type { PaymentSheetOptions, PaymentSheetPresentResult } from 'stripe-pwa-elements';
 import type {
+  Appearance,
   PaymentIntentResult,
   SetupIntentResult,
   Stripe,
@@ -46,6 +48,8 @@ export type PaymentElementSubmitEvent = {
 };
 
 export type CheckoutSessionFormSubmitResult = StripeCheckoutConfirmResult | Error;
+
+export type { PaymentSheetOptions, PaymentSheetPresentResult };
 
 export type AddressSubmitEvent = {
   address: {
@@ -166,8 +170,13 @@ type StripeCommonProps = {
   stripeAccount?: string;
 };
 
+type StripeLoadFailedProps = {
+  onStripeLoadFailed?: (event: CustomEvent<unknown>) => void;
+};
+
 export type StripeCardElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     intentClientSecret?: string;
     intentType?: IntentType;
     buttonLabel?: string;
@@ -175,7 +184,6 @@ export type StripeCardElementProps = StripeElementBaseProps &
     zip?: boolean;
     showLabel?: boolean;
     applicationName?: string;
-    showPaymentRequestButton?: boolean;
     shouldUseDefaultFormSubmitAction?: boolean;
     handleSubmit?: (event: Event, props: FormSubmitEvent) => Promise<void>;
     stripeDidLoaded?: (event: StripeLoadedEvent) => Promise<void>;
@@ -185,9 +193,16 @@ export type StripeCardElementProps = StripeElementBaseProps &
   };
 
 export type StripePaymentElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     intentClientSecret?: string;
     checkoutSessionClientSecret?: string;
+    checkoutSessionReturnUrl?: string;
+    checkoutSessionEmail?: string;
+    returnUrl?: string;
+    elementsGroup?: string;
+    appearance?: Appearance;
+    customerSessionClientSecret?: string;
     intentType?: IntentType;
     buttonLabel?: string;
     sheetTitle?: string;
@@ -202,8 +217,10 @@ export type StripePaymentElementProps = StripeElementBaseProps &
   };
 
 export type StripeExpressCheckoutElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     clientSecret?: string;
+    intentClientSecret?: string;
     intentType?: IntentType;
     amount?: number;
     currency?: string;
@@ -216,7 +233,8 @@ export type StripeExpressCheckoutElementProps = StripeElementBaseProps &
   };
 
 export type StripeAddressElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     mode?: 'shipping' | 'billing';
     defaultCountry?: string;
     allowedCountries?: string[];
@@ -231,7 +249,8 @@ export type StripeAddressElementProps = StripeElementBaseProps &
   };
 
 export type StripeLinkAuthenticationElementProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     defaultEmail?: string;
     showLabel?: boolean;
     applicationName?: string;
@@ -242,14 +261,32 @@ export type StripeLinkAuthenticationElementProps = StripeElementBaseProps &
   };
 
 export type StripeCurrencySelectorProps = StripeElementBaseProps &
-  StripeCommonProps & {
+  StripeCommonProps &
+  StripeLoadFailedProps & {
     clientSecret?: string;
+    checkoutSessionClientSecret?: string;
     showLabel?: boolean;
     applicationName?: string;
     currencyChangeHandler?: (props: CurrencySelectorChangeEvent) => Promise<void>;
     stripeDidLoaded?: (event: StripeLoadedEvent) => Promise<void>;
     onStripeLoaded?: (event: CustomEvent<StripeLoadedEvent>) => void;
     onCurrencyChange?: (event: CustomEvent<CurrencySelectorChangeEvent>) => void;
+  };
+
+export type StripePaymentSheetProps = StripeElementBaseProps &
+  StripeCommonProps & {
+    intentClientSecret?: string;
+    checkoutSessionClientSecret?: string;
+    open?: boolean;
+    sheetTitle?: string;
+    buttonLabel?: string;
+    applicationName?: string;
+    options?: PaymentSheetOptions;
+    onPaymentSheetLoaded?: (event: CustomEvent<StripeLoadedEvent>) => void;
+    onPaymentSheetFailedToLoad?: (event: CustomEvent<unknown>) => void;
+    onPaymentSheetCompleted?: (event: CustomEvent<unknown>) => void;
+    onPaymentSheetCanceled?: (event: CustomEvent<void>) => void;
+    onPaymentSheetFailed?: (event: CustomEvent<unknown>) => void;
   };
 
 export const StripeCardElement = createStripeElementComponent<StripeCardElementProps>(
@@ -275,4 +312,8 @@ export const StripeLinkAuthenticationElement = createStripeElementComponent<Stri
 export const StripeCurrencySelector = createStripeElementComponent<StripeCurrencySelectorProps>(
   'stripe-currency-selector',
   () => import('stripe-pwa-elements/dist/components/stripe-currency-selector'),
+);
+export const StripePaymentSheet = createStripeElementComponent<StripePaymentSheetProps>(
+  'stripe-payment-sheet',
+  () => import('stripe-pwa-elements/dist/components/stripe-payment-sheet'),
 );
