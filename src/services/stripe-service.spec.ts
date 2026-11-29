@@ -324,6 +324,27 @@ describe('StripeServiceClass', () => {
       expect(service.state.loadStripeStatus).toBe('success');
     });
 
+    it('ignores a stale initialize that fails after a newer one succeeds', async () => {
+      const freshElements = { fresh: true };
+      const freshStripe = { registerAppInfo: vi.fn(), elements: vi.fn(() => freshElements) };
+      const loadError = new Error('stale network');
+      let rejectStale: (error: unknown) => void = () => undefined;
+
+      vi.mocked(loadStripe)
+        .mockReturnValueOnce(new Promise((_resolve, reject) => (rejectStale = reject)))
+        .mockResolvedValueOnce(freshStripe as any);
+
+      const stale = service.initialize('pk_test_xxx', { clientSecret: 'pi_1_secret_1' });
+
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_2_secret_2' });
+      rejectStale(loadError);
+      await stale;
+
+      expect(service.state.loadStripeStatus).toBe('success');
+      expect(service.state.loadError).toBeUndefined();
+      expect(service.getElements()).toBe(freshElements);
+    });
+
     it('does not drop an in-flight initialize when it is called again with the same new config', async () => {
       await service.initialize('pk_test_xxx', { elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
       mockStoreState.stripe = mockStripe;

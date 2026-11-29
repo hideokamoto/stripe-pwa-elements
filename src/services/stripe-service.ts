@@ -226,9 +226,12 @@ class StripeServiceClass implements IStripeService {
 
       this.store.state.stripe = stripe;
       useStripe(stripe);
-      this.store.state.loadError = undefined;
       this.store.state.loadStripeStatus = 'success';
     } catch (e) {
+      if (generation !== this.initGeneration) {
+        return;
+      }
+
       console.error(failureMessage, e);
       this.store.state.loadError = e;
       this.store.state.loadStripeStatus = 'failure';
