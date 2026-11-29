@@ -26,9 +26,10 @@
           -->
           <stripe-modal open="true">
               <stripe-payment-element
+                id="demo-payment-element"
                 publishable-key="pk_test_xxxxx"
                 intent-client-secret="pi_xxxxx_secret_xxxxx"
-                should-use-default-form-submit-action="false"
+                return-url="/return.html"
               ></stripe-payment-element>
           </stripe-modal>
         </div>
@@ -121,6 +122,7 @@
             <li><code>intent-client-secret</code>: PaymentIntent or SetupIntent client secret (created on server-side)</li>
             <li><code>should-use-default-form-submit-action</code>: Whether to use default submit handling (true by default)</li>
             <li><code>intent-type</code>: "payment" (default) or "setup" for saving payment methods</li>
+            <li><code>return-url</code>: where Stripe sends the buyer after redirect-based payment methods (see <code>example/return.html</code>)</li>
           </ul>
           <p>
             <small>Note: This example uses hardcoded values. In real applications, you should dynamically set values from the server-side.</small>
@@ -384,5 +386,20 @@ app.post('/create-payment-intent', async (req, res) => {
         }
       }
     </style>
+    <script>
+      customElements.whenDefined('stripe-payment-element').then(() => {
+        const element = document.getElementById('demo-payment-element');
+        element.addEventListener('defaultFormSubmitResult', ({ detail }) => {
+          const result = document.getElementById('result');
+          if (detail instanceof Error || detail?.error) {
+            result.innerHTML = `<pre><code>${detail.message ?? detail.error?.message ?? String(detail)}</code></pre>`;
+            element.updateProgress('failure');
+            return;
+          }
+          result.innerHTML = `<pre><code>${JSON.stringify(detail, null, 2)}</code></pre>`;
+          element.updateProgress('success');
+        });
+      });
+    </script>
   </body>
 </html>

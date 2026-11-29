@@ -154,21 +154,20 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
 - `updateProgress('' | 'loading' | 'success' | 'failure')` — drive the button state.
 - `setErrorMessage(message)` — show an inline error.
 - `stripeLoaded` event — fires with `{ stripe }` once Stripe.js is ready.
-- `stripeLoadFailed` event — fires on `<stripe-payment-element>` and `<stripe-card-element>` when Stripe.js fails to load.
+- `stripeLoadFailed` event — fires when Stripe.js fails to load (all Stripe-backed elements except
+  `<stripe-payment-sheet>`, which uses `paymentSheetFailedToLoad`).
 
 `applicationName` and `stripe-account` (Connect) props are available on every
 Stripe-backed component. i18n (English, Japanese, Portuguese, Brazilian Portuguese) is auto-detected from
-the browser.
+the browser (`pt` falls back to `pt-BR`, then English).
 
 When multiple Stripe-backed components on one page must share a single Stripe.js
 Elements group (for example address plus payment), set the same `elements-group` on
 `<stripe-payment-element>`, `<stripe-address-element>`, and
 `<stripe-link-authentication-element>`. On `<stripe-payment-element>`, optional
 `return-url` overrides the return URL used by default PaymentIntent / SetupIntent
-confirm (otherwise the current page URL is used).
-
-Stripe-backed elements emit `stripeLoadFailed` when `initStripe` cannot load Stripe.js
-(`payment-sheet` uses `paymentSheetFailedToLoad` instead).
+confirm (otherwise the current page URL is used). Pair it with a return page that reads
+`redirect_status` and `payment_intent` query params (see repo `example/return.html`).
 
 ## Exact props, events and methods
 
@@ -367,11 +366,22 @@ const email = await el.getEmail();
 ### Framework notes
 
 - **React**: import the component from `stripe-pwa-elements/dist/components/<tag>`
-  (the lazy `loader` fails under Vite). Attach event listeners with
-  `addEventListener` on a `ref`: React 18 ignores custom element event props, and
-  React 19 takes the text after `on` as the event name, so `onFormSubmit` waits
-  for `FormSubmit` and never fires. Set array/object props (like
-  `allowedCountries`) via the same `ref` since they aren't attributes.
+  (the lazy `loader` fails under Vite). Add JSX typings once:
+
+```ts
+import type { JSX as StripeElementsJSX } from 'stripe-pwa-elements/dist/types/components';
+
+declare module 'react' {
+  namespace JSX {
+    interface IntrinsicElements extends StripeElementsJSX.IntrinsicElements {}
+  }
+}
+```
+
+  Attach event listeners with `addEventListener` on a `ref`: React 18 ignores custom element event
+  props, and React 19 takes the text after `on` as the event name, so `onFormSubmit` waits for
+  `FormSubmit` and never fires. Set array/object props (like `allowedCountries`) via the same `ref`
+  since they aren't attributes. Docs: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides/react-typescript/
 - **Vue**: import from `dist/components/<tag>`; use `@formSubmit="handler"`; set
   `isCustomElement: (tag) => tag.startsWith('stripe-')` in the Vue compiler options.
 - **Angular**: add `CUSTOM_ELEMENTS_SCHEMA`; bind with `(formSubmit)="handler($event)"`.

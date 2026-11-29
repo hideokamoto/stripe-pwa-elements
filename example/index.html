@@ -8,10 +8,10 @@
     <script nomodule src="/stripe-elements/stripe-elements.js"></script>
   </head>
   <body>
-      <!-- Legacy static demo: maintained demos live in examples/codesandbox. payment-request-button here is DEPRECATED; use express-checkout-element for new work. -->
       <p style="background:#fff3cd;padding:0.75rem;margin:0;">
-        Legacy demo page — prefer <a href="https://github.com/hideokamoto/stripe-pwa-elements/tree/main/examples/codesandbox">examples/codesandbox</a>.
-        <code>stripe-payment-request-button</code> is deprecated; migrate to <code>stripe-express-checkout-element</code>.
+        Legacy demo page — prefer
+        <a href="https://github.com/hideokamoto/stripe-pwa-elements/tree/main/examples/codesandbox">examples/codesandbox</a>
+        for maintained Quick Start samples. Wallets: use <code>example-express-checkout.html</code>.
       </p>
       <nav>
         <ul>
@@ -63,7 +63,7 @@
             <li>Dynamically create and control components using JavaScript</li>
             <li>Accept user input (Stripe API Key, Payment Intent Client Secret)</li>
             <li>Display card input form inside a modal window</li>
-            <li>Can also use Payment Request Button (Apple Pay, Google Pay, etc.) simultaneously</li>
+            <li>Uses <code>stripe-card-element-modal</code> (modal + card fields in one tag)</li>
             <li>A more flexible implementation pattern closer to real-world applications</li>
           </ul>
           <p>
@@ -74,36 +74,28 @@
           <p>
             <strong>Implementation Pattern:</strong>
           </p>
-          <pre><code>// 1. Create modal and card element components dynamically
-const modalElement = document.createElement('stripe-modal');
-const stripeElement = document.createElement('stripe-card-element-modal');
-const stripePaymentRequestElement = document.createElement('stripe-payment-request-button');
+          <pre><code>// 1. Create card modal and mount it
+const cardModal = document.createElement('stripe-card-element-modal');
+targetElement.appendChild(cardModal);
 
-// 2. Append components to modal (order matters: Payment Request Button first)
-modalElement.appendChild(stripePaymentRequestElement);
-modalElement.appendChild(stripeElement);
-
-// 3. Wait for custom elements to be defined
-await customElements.whenDefined('stripe-modal');
+// 2. Wait for the custom element, then configure
 await customElements.whenDefined('stripe-card-element-modal');
+cardModal.setAttribute('publishable-key', publishableKey);
+cardModal.setAttribute('intent-client-secret', clientSecret);
+cardModal.setAttribute('should-use-default-form-submit-action', 'false');
 
-// 4. Initialize Stripe and configure components
-await stripePaymentRequestElement.initStripe(publishableKey);
-stripeElement.setAttribute('publishable-key', publishableKey);
-stripeElement.setAttribute('intent-client-secret', clientSecret);
+const cardElement = await cardModal.getStripeCardElementElement();
+await customElements.whenDefined('stripe-card-element');
 
-// 5. Set up custom form submit handler
-stripeElement.addEventListener('formSubmit', async (props) => {
-  const { detail: { stripe, cardNumberElement } } = props;
-  const result = await stripe.createPaymentMethod({
-    type: 'card',
-    card: cardNumberElement,
-  });
-  // Handle result...
+// 3. Custom submit (or omit step 3 and listen for defaultFormSubmitResult)
+cardElement.addEventListener('formSubmit', async ({ detail: { stripe, cardNumberElement } }) => {
+  const result = await stripe.createPaymentMethod({ type: 'card', card: cardNumberElement });
+  console.log(result);
+  cardModal.updateProgress('success');
 });
 
-// 6. Open modal
-modalElement.setAttribute('open', true);</code></pre>
+// 4. Open modal
+cardModal.setAttribute('open', 'true');</code></pre>
         </div>
       </div>
 
@@ -114,23 +106,7 @@ modalElement.setAttribute('open', true);</code></pre>
         const resultElement = document.getElementById('result')
         const errorMessage = document.getElementById('error-message')
         const targetElement = document.getElementById('stripe');
-        
-        // Create modal component dynamically
-        // This approach allows creating multiple modal instances as needed
-        const modalElement = document.createElement('stripe-modal');
 
-        /**
-         * Remove mounted Stripe Elements when modal is closed
-         * This ensures a clean state when opening the modal next time
-         **/
-        customElements.whenDefined('stripe-modal')
-            .then(() => {
-                modalElement.addEventListener('close', () => {
-                    modalElement.innerHTML = ''
-                })
-            })
-
-        // Handle form submission
         form.addEventListener('submit', async (event) => {
             event.preventDefault()
             
@@ -146,140 +122,36 @@ modalElement.setAttribute('open', true);</code></pre>
                 return
             }
 
-            /**
-             * Dynamically create Web Components
-             * 
-             * stripe-card-element-modal: Card input component for use inside modal
-             * stripe-payment-request-button: Payment Request API button (Apple Pay, Google Pay, etc.)
-             * 
-             * Note: These components must be placed inside the modal
-             **/
-            const stripeElement = document.createElement('stripe-card-element-modal');
-            const stripePaymentRequestElement = document.createElement('stripe-payment-request-button');
-            
-            // Append components to modal (order matters: Payment Request Button first)
-            modalElement.appendChild(stripePaymentRequestElement);
-            modalElement.appendChild(stripeElement);
-            
-            // Append modal to DOM
-            targetElement.appendChild(modalElement);
+            targetElement.innerHTML = '';
 
-            /**
-             * Wait for custom elements to be defined
-             * Web Components load asynchronously, so they must be defined before use
-             **/
-            await customElements.whenDefined('stripe-modal')
-            await customElements.whenDefined('stripe-payment-request-button')
-            await customElements.whenDefined('stripe-card-element-modal')
-            
-            /**
-             * Configure Payment Request Button
-             * 
-             * Settings for displaying native payment buttons (Apple Pay, Google Pay, etc.)
-             * Only displayed when browser and device support it.
-             * 
-             * Parameter explanation:
-             * - country: Country code (e.g., 'JP')
-             * - currency: Currency code (e.g., 'jpy')
-             * - total: Payment total amount and label
-             * - requestShipping: Whether to request shipping information
-             * - requestPayerEmail: Whether to request email address
-             **/
-            await stripePaymentRequestElement.setPaymentRequestOption({
-                country: 'JP',
-                currency: 'jpy',
-                total: {
-                    label: 'Total',
-                    amount: 100,
-                },
-                requestShipping: false,
-                requestPayerEmail: false,
-            });
+            const cardModal = document.createElement('stripe-card-element-modal');
+            targetElement.appendChild(cardModal);
 
-            /**
-             * Initialize Stripe client
-             * 
-             * When initializing Stripe via Payment Request Button,
-             * the same instance is shared with the card input component.
-             **/
-            await stripePaymentRequestElement.initStripe(stripePublishableAPIKey)
-            
-            // Set Publishable Key to card input component
-            stripeElement.setAttribute('publishable-key', stripePublishableAPIKey);
-            
-            // Set Payment Intent Client Secret
-            // This is the identifier for the Payment Intent created on the server-side
-            stripeElement.setAttribute('intent-client-secret', paymentIntentClientSecret)
-            
-            // Enable integration with Payment Request Button
-            stripeElement.setAttribute('payment-request-button', true)
+            await customElements.whenDefined('stripe-card-element-modal');
 
-            /**
-             * Disable default form submit handling
-             * 
-             * This allows custom logic to control card information submission.
-             * In real applications, Payment Intent should be confirmed/completed on the server-side.
-             **/
-            stripeElement.setAttribute('should-use-default-form-submit-action', false);
+            cardModal.setAttribute('publishable-key', stripePublishableAPIKey);
+            cardModal.setAttribute('intent-client-secret', paymentIntentClientSecret);
+            cardModal.setAttribute('should-use-default-form-submit-action', 'false');
 
-            /**
-             * Custom form submit event handler
-             * 
-             * This example creates a Payment Method and displays the result, but
-             * in real applications you should:
-             * 1. Create Payment Method
-             * 2. Send to server to confirm Payment Intent
-             * 3. Close modal on success
-             * 
-             * Note: This example does not confirm the Payment Intent.
-             * In real implementations, Payment Intent should be confirmed on the server-side.
-             * 
-             * Example server-side confirmation (Node.js):
-             * <pre><code>// Server-side code (Node.js example)
-             * const stripe = require('stripe')(process.env.STRIPE_SECRET_KEY);
-             * 
-             * app.post('/confirm-payment', async (req, res) => {
-             *   const { paymentMethodId, paymentIntentId } = req.body;
-             *   
-             *   try {
-             *     const paymentIntent = await stripe.paymentIntents.confirm(
-             *       paymentIntentId,
-             *       { payment_method: paymentMethodId }
-             *     );
-             *     
-             *     res.json({ success: true, paymentIntent });
-             *   } catch (error) {
-             *     res.status(400).json({ error: error.message });
-             *   }
-             * });</code></pre>
-             **/
-            stripeElement.addEventListener('formSubmit', async props => {
+            const cardElement = await cardModal.getStripeCardElementElement();
+            await customElements.whenDefined('stripe-card-element');
+
+            cardElement.addEventListener('formSubmit', async props => {
               const {
-                detail: { stripe, cardNumberElement, event },
+                detail: { stripe, cardNumberElement },
               } = props;
-              
-              // Create Payment Method (pre-step before actual payment processing)
+
               const result = await stripe.createPaymentMethod({
                 type: 'card',
                 card: cardNumberElement,
               });
-              
-              // Display result
-              resultElement.innerHTML = `<pre><code>${JSON.stringify(result,null,2)}</code></pre>`
-              
-              // Update progress state to success
-              stripeElement.updateProgress('success');
-              
-              // Close modal
-              await modalElement.closeModal()
+
+              resultElement.innerHTML = `<pre><code>${JSON.stringify(result, null, 2)}</code></pre>`;
+              await cardModal.updateProgress('success');
+              cardModal.setAttribute('open', 'false');
             });
 
-            /**
-             * Open modal
-             * 
-             * Setting the 'open' attribute to true displays the modal.
-             **/
-            modalElement.setAttribute('open', true)
+            cardModal.setAttribute('open', 'true');
         })
     </script>
     <style>

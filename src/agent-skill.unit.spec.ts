@@ -98,6 +98,27 @@ describe('Agent Skill stays in step with the library', () => {
 
     expect(keys).toEqual(Object.keys(languageNames).sort());
     expect(skillMd).toContain(`i18n (${keys.map(key => languageNames[key]).join(', ')})`);
+    expect(skillMd).toContain('pt` falls back to `pt-BR`');
+  });
+
+  it('documents React JSX typings', () => {
+    expect(skillMd).toContain(`declare module 'react'`);
+    expect(skillMd).toContain('stripe-pwa-elements/dist/types/components');
+  });
+
+  it('example index does not instantiate deprecated payment request button', () => {
+    const source = read(join(repoRoot, 'example', 'index.html'));
+
+    expect(source).not.toMatch(/createElement\('stripe-payment-request-button'\)/);
+  });
+
+  it('payment flows guide documents return-url', () => {
+    const en = read(join(repoRoot, 'docs', 'src', 'content', 'docs', 'en', 'guides', 'payment-flows.md'));
+    const ja = read(join(repoRoot, 'docs', 'src', 'content', 'docs', 'guides', 'payment-flows.md'));
+
+    expect(en).toContain('return-url');
+    expect(en).toContain('example/return.html');
+    expect(ja).toContain('return-url');
   });
 });
 
