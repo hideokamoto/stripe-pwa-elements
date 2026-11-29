@@ -24,7 +24,8 @@ const tagsNotInSkill: Record<string, string> = {
 const languageNames: Record<string, string> = {
   'en': 'English',
   'ja': 'Japanese',
-  'pt-BR': 'Portuguese',
+  'pt': 'Portuguese',
+  'pt-BR': 'Brazilian Portuguese',
 };
 
 const componentTags = (): string[] =>
