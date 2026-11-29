@@ -276,9 +276,7 @@ export class StripeExpressCheckoutElement {
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
 
-  /**
-   * Emitted when Stripe.js failed to load during `initStripe`.
-   */
+  /** Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). */
   @Event() stripeLoadFailed: EventEmitter<void>;
 
   private stripeLoadedEventHandler() {

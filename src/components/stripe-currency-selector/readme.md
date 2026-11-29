@@ -23,11 +23,11 @@ Allows customers to select their preferred currency for Adaptive Pricing
 
 ## Events
 
-| Event              | Description                                                | Type                                 |
-| ------------------ | ---------------------------------------------------------- | ------------------------------------ |
-| `currencyChange`   | Currency change event                                      | `CustomEvent<{ currency: string; }>` |
-| `stripeLoaded`     | Stripe Client loaded event                                 | `CustomEvent<{ stripe: Stripe; }>`   |
-| `stripeLoadFailed` | Emitted when Stripe.js failed to load during `initStripe`. | `CustomEvent<void>`                  |
+| Event              | Description                                                           | Type                                 |
+| ------------------ | --------------------------------------------------------------------- | ------------------------------------ |
+| `currencyChange`   | Currency change event                                                 | `CustomEvent<{ currency: string; }>` |
+| `stripeLoaded`     | Stripe Client loaded event                                            | `CustomEvent<{ stripe: Stripe; }>`   |
+| `stripeLoadFailed` | Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). | `CustomEvent<void>`                  |
 
 
 ## Methods

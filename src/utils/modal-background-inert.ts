@@ -1,7 +1,3 @@
-/**
- * Marks or restores {@link inert} on an open modal's in-flow siblings so focus and
- * pointer input stay on the dialog (see modal accessibility patterns).
- */
 export const setModalBackgroundInert = (modalHost: HTMLElement, inert: boolean): HTMLElement[] => {
   const parent = modalHost.parentElement;
 

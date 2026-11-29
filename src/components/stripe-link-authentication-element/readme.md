@@ -22,7 +22,7 @@
 | -------------------------- | ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `linkAuthenticationChange` | Link Authentication Element change event Emitted when the email value changes | `CustomEvent<{ stripe: Stripe; linkAuthenticationElement: StripeLinkAuthenticationElement; email?: string; }>` |
 | `stripeLoaded`             | Stripe Client loaded event                                                    | `CustomEvent<{ stripe: Stripe; }>`                                                                             |
-| `stripeLoadFailed`         | Emitted when Stripe.js failed to load during `initStripe`.                    | `CustomEvent<void>`                                                                                            |
+| `stripeLoadFailed`         | Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).         | `CustomEvent<void>`                                                                                            |
 
 
 ## Methods

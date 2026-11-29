@@ -53,18 +53,12 @@ export class StripeModal {
    */
   private lastFocusedInside: EventTarget | null = null;
 
-  /** Siblings that received `inert` while the modal is open */
-  private inertedBackground: HTMLElement[] = [];
-
   @Watch('open')
   onOpenChange(open: boolean) {
     if (open) {
-      this.inertedBackground = setModalBackgroundInert(this.el, true);
-      this.rememberFocus();
-      this.openModalAnimation();
+      this.beginOpen();
     } else {
       setModalBackgroundInert(this.el, false);
-      this.inertedBackground = [];
       this.renderedOpen = false;
       this.shouldFocusOnRender = false;
       this.lastFocusedInside = null;
@@ -126,17 +120,20 @@ export class StripeModal {
     }
 
     if (this.open) {
-      this.inertedBackground = setModalBackgroundInert(this.el, true);
-      this.rememberFocus();
-      this.openModalAnimation();
+      this.beginOpen();
     }
   }
 
   disconnectedCallback() {
-    if (this.inertedBackground.length > 0) {
+    if (this.open) {
       setModalBackgroundInert(this.el, false);
-      this.inertedBackground = [];
     }
+  }
+
+  private beginOpen() {
+    setModalBackgroundInert(this.el, true);
+    this.rememberFocus();
+    this.openModalAnimation();
   }
 
   componentDidRender() {

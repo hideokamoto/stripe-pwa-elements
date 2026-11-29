@@ -252,14 +252,10 @@ export class StripePaymentElement {
    */
   @Prop() readonly elementsGroup?: string;
 
-  /**
-   * Appearance options passed to `stripe.elements()` when using a client secret.
-   */
+  /** Passed to `stripe.elements({ clientSecret })` as `appearance`. */
   @Prop() readonly appearance?: Appearance;
 
-  /**
-   * Customer session client secret for the shared Elements group.
-   */
+  /** Passed to `stripe.elements({ clientSecret })` as `customerSessionClientSecret`. */
   @Prop() readonly customerSessionClientSecret?: string;
 
   /**
@@ -672,7 +668,7 @@ export class StripePaymentElement {
       }
 
       if (newState === 'failure') {
-        this.stripeLoadFailed?.emit();
+        emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
 
         return;
       }

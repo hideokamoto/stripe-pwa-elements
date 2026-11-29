@@ -499,7 +499,7 @@ export namespace Components {
     }
     interface StripePaymentElement {
         /**
-          * Appearance options passed to `stripe.elements()` when using a client secret.
+          * Passed to `stripe.elements({ clientSecret })` as `appearance`.
          */
         "appearance"?: Appearance;
         /**
@@ -533,7 +533,7 @@ export namespace Components {
          */
         "checkoutSessionReturnUrl"?: string;
         /**
-          * Customer session client secret for the shared Elements group.
+          * Passed to `stripe.elements({ clientSecret })` as `customerSessionClientSecret`.
          */
         "customerSessionClientSecret"?: string;
         /**
@@ -1050,7 +1050,7 @@ declare namespace LocalJSX {
          */
         "onFormSubmit"?: (event: StripeAddressElementCustomEvent<AddressSubmitEvent>) => void;
         /**
-          * Emitted when Stripe.js failed to load during `initStripe`.
+          * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
         "onStripeLoadFailed"?: (event: StripeAddressElementCustomEvent<void>) => void;
         /**
@@ -1260,7 +1260,7 @@ declare namespace LocalJSX {
          */
         "onCurrencyChange"?: (event: StripeCurrencySelectorCustomEvent<CurrencySelectorChangeEvent>) => void;
         /**
-          * Emitted when Stripe.js failed to load during `initStripe`.
+          * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
         "onStripeLoadFailed"?: (event: StripeCurrencySelectorCustomEvent<void>) => void;
         /**
@@ -1346,7 +1346,7 @@ declare namespace LocalJSX {
          */
         "onExpressCheckoutClick"?: (event: StripeExpressCheckoutElementCustomEvent<StripeExpressCheckoutElementClickEvent>) => void;
         /**
-          * Emitted when Stripe.js failed to load during `initStripe`.
+          * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
         "onStripeLoadFailed"?: (event: StripeExpressCheckoutElementCustomEvent<void>) => void;
         /**
@@ -1397,7 +1397,7 @@ declare namespace LocalJSX {
          */
         "onLinkAuthenticationChange"?: (event: StripeLinkAuthenticationElementCustomEvent<LinkAuthenticationElementChangeEvent>) => void;
         /**
-          * Emitted when Stripe.js failed to load during `initStripe`.
+          * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
          */
         "onStripeLoadFailed"?: (event: StripeLinkAuthenticationElementCustomEvent<void>) => void;
         /**
@@ -1434,7 +1434,7 @@ declare namespace LocalJSX {
     }
     interface StripePaymentElement {
         /**
-          * Appearance options passed to `stripe.elements()` when using a client secret.
+          * Passed to `stripe.elements({ clientSecret })` as `appearance`.
          */
         "appearance"?: Appearance;
         /**
@@ -1468,7 +1468,7 @@ declare namespace LocalJSX {
          */
         "checkoutSessionReturnUrl"?: string;
         /**
-          * Customer session client secret for the shared Elements group.
+          * Passed to `stripe.elements({ clientSecret })` as `customerSessionClientSecret`.
          */
         "customerSessionClientSecret"?: string;
         /**
