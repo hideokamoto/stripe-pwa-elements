@@ -65,7 +65,19 @@ export class StripeCurrencySelector {
    * Required for Currency Selector Element
    * @info https://docs.stripe.com/elements/currency-selector-element
    */
-  @Prop() clientSecret?: string;
+  @Prop({ mutable: true }) clientSecret?: string;
+
+  /**
+   * Alias of `clientSecret`. The Checkout Session client secret.
+   */
+  @Prop({ mutable: true, attribute: 'checkout-session-client-secret' })
+  get checkoutSessionClientSecret(): string | undefined {
+    return this.clientSecret;
+  }
+
+  set checkoutSessionClientSecret(value: string | undefined) {
+    this.clientSecret = value;
+  }
 
   /**
    * Currency change event handler
@@ -99,10 +111,16 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
-    await this.stripeService.initialize(publishableKey, {
+    const initOptions: { stripeAccount?: string; applicationName: string; clientSecret?: string } = {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
-    });
+    };
+
+    if (this.clientSecret != null && this.clientSecret !== '') {
+      initOptions.clientSecret = this.clientSecret;
+    }
+
+    await this.stripeService.initialize(publishableKey, initOptions);
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -241,9 +259,7 @@ export class StripeCurrencySelector {
    * Initialize Component using Stripe Currency Selector Element
    */
   private async initElement() {
-    const options = this.clientSecret ? { clientSecret: this.clientSecret } : undefined;
-
-    await this.currencySelectorElementManager.initialize(this.el, options, currency => this.currencyChangeEventHandler(currency));
+    await this.currencySelectorElementManager.initialize(this.el, undefined, currency => this.currencyChangeEventHandler(currency));
   }
 
   componentDidLoad() {

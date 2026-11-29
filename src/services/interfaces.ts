@@ -52,6 +52,10 @@ export type StripeServiceState = {
    * Whether the service is initialized with Checkout Session
    */
   isCheckoutSession?: boolean;
+  /**
+   * True when the current Elements instance was created with a PaymentIntent / SetupIntent client secret
+   */
+  elementsBoundToClientSecret?: boolean;
 };
 
 /**
@@ -123,7 +127,7 @@ export interface IStripeService {
   initializeWithCheckoutSession(
     publishableKey: string,
     checkoutSessionClientSecret: string,
-    options?: { stripeAccount?: string; applicationName?: string } & CheckoutSessionOptions
+    options?: { stripeAccount?: string; applicationName?: string } & CheckoutSessionOptions,
   ): Promise<void>;
 
   /**
@@ -183,11 +187,6 @@ export interface ICardElementManager {
   setError(message: string): void;
 
   /**
-   * Clear error message
-   */
-  clearError(): void;
-
-  /**
    * Unmount all card elements
    */
   unmount(): void;
@@ -220,11 +219,6 @@ export interface IPaymentElementManager {
   setError(message: string): void;
 
   /**
-   * Clear error message
-   */
-  clearError(): void;
-
-  /**
    * Unmount payment element
    */
   unmount(): void;
@@ -254,11 +248,6 @@ export interface IAddressElementManager {
    * Set error message
    */
   setError(message: string): void;
-
-  /**
-   * Clear error message
-   */
-  clearError(): void;
 
   /**
    * Unmount address element
@@ -297,11 +286,6 @@ export interface ILinkAuthenticationElementManager {
   setError(message: string): void;
 
   /**
-   * Clear error message
-   */
-  clearError(): void;
-
-  /**
    * Unmount link authentication element
    */
   unmount(): void;
@@ -328,11 +312,7 @@ export interface ICurrencySelectorElementManager {
   /**
    * Initialize and mount currency selector element
    */
-  initialize(
-    containerElement: HTMLElement,
-    options?: StripeCurrencySelectorElementOptions & { clientSecret?: string },
-    onCurrencyChange?: (currency: string) => void,
-  ): Promise<StripeCurrencySelectorElement>;
+  initialize(containerElement: HTMLElement, options?: StripeCurrencySelectorElementOptions, onCurrencyChange?: (currency: string) => void): Promise<StripeCurrencySelectorElement>;
 
   /**
    * Get mounted currency selector element
@@ -343,11 +323,6 @@ export interface ICurrencySelectorElementManager {
    * Set error message
    */
   setError(message: string): void;
-
-  /**
-   * Clear error message
-   */
-  clearError(): void;
 
   /**
    * Unmount currency selector element
@@ -433,11 +408,6 @@ export interface IExpressCheckoutElementManager {
    * Set error message
    */
   setError(message: string): void;
-
-  /**
-   * Clear error message
-   */
-  clearError(): void;
 
   /**
    * Unmount express checkout element

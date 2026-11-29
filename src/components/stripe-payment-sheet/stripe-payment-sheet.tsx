@@ -592,8 +592,8 @@ export class StripePaymentSheet {
               <div class="payment-info visible">
                 {/* Each extra element gets its own container because the managers look up a fixed id inside the given container */}
                 <div class="stripe-payment-sheet-email">{this.collection?.emailElement != null && <div id="link-authentication-element" />}</div>
-                <div class="stripe-payment-sheet-shipping-address">{this.collection?.shippingAddressElement != null && <div id="address-element" />}</div>
-                <div class="stripe-payment-sheet-billing-address">{this.collection?.billingAddressElement != null && <div id="address-element" />}</div>
+                <div class="stripe-payment-sheet-shipping-address">{this.collection?.shippingAddressElement != null && <div id="shipping-address-element" />}</div>
+                <div class="stripe-payment-sheet-billing-address">{this.collection?.billingAddressElement != null && <div id="billing-address-element" />}</div>
                 <div id="payment-element" />
               </div>
               <div class="stripe-element-errors" role="alert">

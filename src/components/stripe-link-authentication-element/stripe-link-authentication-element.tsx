@@ -23,8 +23,9 @@ export class StripeLinkAuthenticationElement {
   @Element() el: HTMLStripeLinkAuthenticationElementElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private linkAuthenticationElementManager: ILinkAuthenticationElementManager;
+  private stripeService!: IStripeService;
+  private linkAuthenticationElementManager!: ILinkAuthenticationElementManager;
+  private emailChangeUnsubscribe?: () => void;
 
   /**
    * Your Stripe publishable API key.
@@ -66,6 +67,11 @@ export class StripeLinkAuthenticationElement {
    * For wrapper library (like Capacitor)
    */
   @Prop() applicationName = 'stripe-pwa-elements';
+
+  /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() elementsGroup?: string;
 
   /**
    * Default email value to prefill the element
@@ -269,18 +275,17 @@ export class StripeLinkAuthenticationElement {
     });
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.linkAuthenticationElementManager = serviceFactory.createLinkAuthenticationElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
   componentWillLoad() {
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.linkAuthenticationElementManager = serviceFactory.createLinkAuthenticationElementManager(this.stripeService);
+    }
+
     if (this.publishableKey) {
       this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,
@@ -303,10 +308,16 @@ export class StripeLinkAuthenticationElement {
     // Initialize link authentication element
     await this.linkAuthenticationElementManager.initialize(this.el, Object.keys(options).length ? options : undefined);
 
-    // Listen for email changes from the manager's store
-    this.linkAuthenticationElementManager.onChange('email', email => {
+    this.emailChangeUnsubscribe?.();
+    this.emailChangeUnsubscribe = this.linkAuthenticationElementManager.onChange('email', email => {
       this.linkAuthenticationChangeEventHandler(email);
     });
+  }
+
+  connectedCallback() {
+    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
+      void this.initElement();
+    }
   }
 
   componentDidLoad() {
@@ -318,6 +329,8 @@ export class StripeLinkAuthenticationElement {
   }
 
   disconnectedCallback() {
+    this.emailChangeUnsubscribe?.();
+    this.emailChangeUnsubscribe = undefined;
     this.linkAuthenticationElementManager.unmount();
   }
 

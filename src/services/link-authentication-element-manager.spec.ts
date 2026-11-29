@@ -320,26 +320,6 @@ describe('LinkAuthenticationElementManager', () => {
     });
   });
 
-  describe('clearError', () => {
-    it('should clear error message in state', () => {
-      manager.setError('Test error message');
-      manager.clearError();
-
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
-    });
-
-    it('should be idempotent when called multiple times', () => {
-      manager.clearError();
-      manager.clearError();
-
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
-    });
-  });
-
   describe('unmount', () => {
     it('should do nothing when element not initialized', () => {
       expect(() => manager.unmount()).not.toThrow();

@@ -283,6 +283,20 @@ describe('ExpressCheckoutElementManager', () => {
       expect(mockExpressCheckoutElement.update).toHaveBeenCalledWith({ buttonHeight: 48 });
     });
 
+    it('skips the Elements group update when the group was created with a client secret', async () => {
+      const containerElement = document.createElement('div');
+
+      containerElement.innerHTML = '<div id="express-checkout-element"></div>';
+      mockStripeService.state.elementsBoundToClientSecret = true;
+
+      await manager.initialize(containerElement, { mode: 'payment', amount: 1000, currency: 'usd' });
+
+      manager.update({ amount: 2000, buttonHeight: 48 });
+
+      expect(mockElements.update).not.toHaveBeenCalled();
+      expect(mockExpressCheckoutElement.update).toHaveBeenCalledWith({ buttonHeight: 48 });
+    });
+
     it('should not call element.update when only Elements group options change', async () => {
       const containerElement = document.createElement('div');
 
@@ -348,26 +362,6 @@ describe('ExpressCheckoutElementManager', () => {
       const state = manager.getState();
 
       expect(state.errorMessage).toBe('Second error');
-    });
-  });
-
-  describe('clearError', () => {
-    it('should clear error message in state', () => {
-      manager.setError('Test error message');
-      manager.clearError();
-
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
-    });
-
-    it('should be idempotent when called multiple times', () => {
-      manager.clearError();
-      manager.clearError();
-
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
     });
   });
 

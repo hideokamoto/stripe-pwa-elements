@@ -3,8 +3,7 @@ import type { IStripeService } from './interfaces';
 
 export const STRIPE_ELEMENTS_NOT_INITIALIZED_MESSAGE = 'StripeService not initialized. Call StripeService.initialize() first.' as const;
 
-export const STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE =
-  'StripeService not initialized with Checkout Session. Call StripeService.initializeWithCheckoutSession() first.' as const;
+export const STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE = 'StripeService not initialized with Checkout Session. Call StripeService.initializeWithCheckoutSession() first.' as const;
 
 /**
  * Returns mounted Stripe Elements when the service finished Payment Intent (or Elements) initialization.

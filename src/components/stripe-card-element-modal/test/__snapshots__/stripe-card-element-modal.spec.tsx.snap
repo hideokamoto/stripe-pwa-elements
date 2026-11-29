@@ -3,7 +3,7 @@
 exports[`stripe-card-element-modal > rendering test > should render with all props 1`] = `
 <stripe-card-element-modal publishable-key="pk_test_xxx" stripe-account="acct_xxx" application-name="test-app" show-label="true" sheet-title="Test Title" button-label="Test Button" intent-client-secret="pi_xxx" should-use-default-form-submit-action="false" intent-type="setup" show-close-button="false" zip="false" open="true" class="hydrated">
   <stripe-modal open>
-    <stripe-card-element showlabel publishablekey="pk_test_xxx" intentclientsecret="pi_xxx" intenttype="setup" buttonlabel="Test Button" sheettitle="Test Title" applicationname="test-app"></stripe-card-element>
+    <stripe-card-element showlabel publishablekey="pk_test_xxx" stripeaccount="acct_xxx" intentclientsecret="pi_xxx" intenttype="setup" buttonlabel="Test Button" sheettitle="Test Title" applicationname="test-app"></stripe-card-element>
   </stripe-modal>
 </stripe-card-element-modal>
 `;

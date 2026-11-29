@@ -117,6 +117,14 @@ describe('AddressElementManager', () => {
       expect(mockAddressElement.mount).toHaveBeenCalledWith(targetElement);
     });
 
+    it('mounts a shipping address point when that id is the one in the container', async () => {
+      containerElement.innerHTML = '<div id="shipping-address-element"></div>';
+
+      await manager.initialize(containerElement, { mode: 'shipping' });
+
+      expect(mockAddressElement.mount).toHaveBeenCalledWith(containerElement.querySelector('#shipping-address-element'));
+    });
+
     it('should return address element instance', async () => {
       const result = await manager.initialize(containerElement);
 
@@ -230,26 +238,6 @@ describe('AddressElementManager', () => {
       const state = manager.getState();
 
       expect(state.errorMessage).toBe('Second error');
-    });
-  });
-
-  describe('clearError', () => {
-    it('should clear error message in state', () => {
-      manager.setError('Test error message');
-      manager.clearError();
-
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
-    });
-
-    it('should be idempotent when called multiple times', () => {
-      manager.clearError();
-      manager.clearError();
-
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
     });
   });
 

@@ -1,5 +1,5 @@
 import type { Stripe, StripeCardNumberElement, PaymentIntentResult, SetupIntentResult } from '@stripe/stripe-js';
-import { IntentType, InitStripeOptions, PaymentRequestButtonOption } from '../../interfaces';
+import { IntentType, InitStripeOptions } from '../../interfaces';
 
 /**
  * Build the `InitStripeOptions` object from an optional connected-account id.
@@ -44,30 +44,4 @@ export const confirmCardIntent = (
       card: cardNumberElement,
     },
   });
-};
-
-/**
- * Wire up the optional payment-request handlers onto a freshly created
- * `<stripe-payment-request-button>` element. Only handlers that are provided
- * on the option object are attached, preserving the original behavior.
- * @param element The payment-request-button custom element instance
- * @param option The payment request button option (handlers + config)
- * @returns void
- */
-export const attachPaymentRequestHandlers = (element: HTMLStripePaymentRequestButtonElement, option: PaymentRequestButtonOption): void => {
-  const { paymentRequestPaymentMethodHandler, paymentRequestShippingOptionChangeHandler, paymentRequestShippingAddressChangeHandler } = option;
-
-  element.setPaymentRequestOption(option);
-
-  if (paymentRequestPaymentMethodHandler != null) {
-    element.setPaymentMethodEventHandler(paymentRequestPaymentMethodHandler);
-  }
-
-  if (paymentRequestShippingOptionChangeHandler != null) {
-    element.setPaymentRequestShippingOptionEventHandler(paymentRequestShippingOptionChangeHandler);
-  }
-
-  if (paymentRequestShippingAddressChangeHandler != null) {
-    element.setPaymentRequestShippingAddressEventHandler(paymentRequestShippingAddressChangeHandler);
-  }
 };

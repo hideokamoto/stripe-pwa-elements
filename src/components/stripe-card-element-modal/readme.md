@@ -62,23 +62,6 @@ Type: `Promise<unknown>`
 
 
 
-### `setPaymentRequestButton(options: PaymentRequestButtonOption) => Promise<void>`
-
-
-Add payment request button
-
-#### Parameters
-
-| Name      | Type                                                                                                                                                                                                                                                                                      | Description |
-| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------- |
-| `options` | `PaymentRequestOptions & { paymentRequestPaymentMethodHandler?: PaymentRequestPaymentMethodEventHandler; paymentRequestShippingAddressChangeHandler?: PaymentRequestShippingAddressEventHandler; paymentRequestShippingOptionChangeHandler?: PaymentRequestShippingOptionEventHandler; }` |             |
-
-#### Returns
-
-Type: `Promise<void>`
-
-
-
 ### `updateProgress(progress: ProgressStatus) => Promise<HTMLStripeCardElementElement>`
 
 Update Stripe client loading process
@@ -109,7 +92,6 @@ graph TD;
   stripe-card-element-modal --> stripe-modal
   stripe-card-element-modal --> stripe-card-element
   stripe-modal --> ion-icon
-  stripe-card-element --> stripe-payment-request-button
   style stripe-card-element-modal fill:#f9f,stroke:#333,stroke-width:4px
 ```
 

@@ -5,7 +5,7 @@ exports[`stripe-address-element component tests > Rendering > api key and mode p
   <div class="stripe-payment-sheet-wrap">
     <form id="stripe-address-element-form">
       <div class="stripe-heading">
-        Billing address
+        Shipping address
       </div>
       <div class="payment-info address visible">
         <div id="address-element"></div>

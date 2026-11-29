@@ -89,9 +89,9 @@ describe('CurrencySelectorElementManager', () => {
         clientSecret: 'cs_test_xxx',
       };
 
-      await manager.initialize(containerElement, options);
+      await manager.initialize(containerElement, options as never);
 
-      expect(mockElements.create).toHaveBeenCalledWith('currencySelector', options);
+      expect(mockElements.create).toHaveBeenCalledWith('currencySelector', {});
     });
 
     it('should mount currency selector element to DOM', async () => {
@@ -193,17 +193,6 @@ describe('CurrencySelectorElementManager', () => {
       const state = manager.getState();
 
       expect(state.errorMessage).toBe('Test error message');
-    });
-  });
-
-  describe('clearError', () => {
-    it('should clear error message in state', () => {
-      manager.setError('Test error message');
-      manager.clearError();
-
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
     });
   });
 

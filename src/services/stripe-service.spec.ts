@@ -193,6 +193,21 @@ describe('StripeServiceClass', () => {
       consoleSpy.mockRestore();
     });
 
+    it('retries loadStripe after a failed attempt with the same publishable key', async () => {
+      const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      vi.mocked(loadStripe).mockRejectedValueOnce(new Error('Network error'));
+      await service.initialize('pk_test_xxx');
+      expect(service.state.loadStripeStatus).toBe('failure');
+
+      vi.mocked(loadStripe).mockResolvedValue(mockStripe);
+      await service.initialize('pk_test_xxx');
+
+      expect(loadStripe).toHaveBeenCalledTimes(2);
+      expect(service.state.loadStripeStatus).toBe('success');
+      consoleSpy.mockRestore();
+    });
+
     it('creates elements without options when clientSecret is not given', async () => {
       await service.initialize('pk_test_xxx');
 
@@ -517,6 +532,39 @@ describe('StripeServiceClass', () => {
     });
   });
 
+  describe('elementsBoundToClientSecret', () => {
+    it('is true when Elements are created with a client secret', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+
+      expect(service.state.elementsBoundToClientSecret).toBe(true);
+    });
+
+    it('is false when Elements are created without a client secret', async () => {
+      await service.initialize('pk_test_xxx', { elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
+
+      expect(service.state.elementsBoundToClientSecret).toBe(false);
+    });
+
+    it('is cleared when switching to Checkout Session mode', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
+
+      expect(service.state.elementsBoundToClientSecret).toBe(false);
+    });
+
+    it('keeps the bound client secret when a peer re-initializes without passing clientSecret', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+      const callsBefore = mockStripe.elements.mock.calls.length;
+      vi.mocked(loadStripe).mockClear();
+
+      await service.initialize('pk_test_xxx', { stripeAccount: undefined });
+
+      expect(loadStripe).not.toHaveBeenCalled();
+      expect(mockStripe.elements.mock.calls.length).toBe(callsBefore);
+      expect(service.state.elementsBoundToClientSecret).toBe(true);
+    });
+  });
+
   describe('reset', () => {
     it('resets state to initial values', async () => {
       await service.initialize('pk_test_xxx');
@@ -524,6 +572,28 @@ describe('StripeServiceClass', () => {
       service.reset();
 
       expect(mockStore.reset).toHaveBeenCalled();
+    });
+
+    it('reloads Stripe.js after reset even when the store still looks successfully loaded', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret', elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
+
+      service.reset();
+      mockStoreState.stripe = mockStripe;
+      mockStoreState.loadStripeStatus = 'success';
+      mockStoreState.publishableKey = 'pk_test_xxx';
+      mockStoreState.isCheckoutSession = false;
+      vi.mocked(loadStripe).mockClear();
+
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret', elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
+
+      expect(loadStripe).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears a stored stripeAccount when a later init passes an empty account', async () => {
+      await service.initialize('pk_test_xxx', { stripeAccount: 'acct_xxx' });
+      await service.initialize('pk_test_xxx', { stripeAccount: '' });
+
+      expect(service.state.stripeAccount).toBeUndefined();
     });
   });
 

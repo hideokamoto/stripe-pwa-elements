@@ -21,6 +21,7 @@ describe('i18n (ja)', () => {
     ['Loading', '読み込み中'],
     ['Payment information', '支払情報'],
     ['Billing address', '請求先住所'],
+    ['Shipping address', '配送先住所'],
     ['Save', '保存'],
     ['Please complete your billing address.', '請求先住所を入力してください。'],
     ['Please enter your email address.', 'メールアドレスを入力してください。'],
@@ -43,11 +44,25 @@ describe('i18n (ja)', () => {
     ['CVC', 'Número de Segurança(CVC)'],
     ['Postal Code', 'Cep'],
     ['Close', 'Fechar'],
+    ['Loading', 'Carregando'],
+    ['Payment information', 'Informações de pagamento'],
+    ['Billing address', 'Endereço de cobrança'],
+    ['Shipping address', 'Endereço de entrega'],
+    ['Save', 'Salvar'],
     ['Please complete your billing address.', 'Preencha seu endereço de cobrança.'],
     ['Please enter your email address.', 'Informe seu endereço de e-mail.'],
     ['Please enter a valid email address.', 'Informe um endereço de e-mail válido.'],
   ])('translates "%s" to Brazilian Portuguese', async (key, expected) => {
     await i18n.changeLanguage('pt-BR');
+    expect(i18n.t(key)).toBe(expected);
+  });
+
+  it.each([
+    ['Pay', 'Pagar'],
+    ['Loading', 'Carregando'],
+    ['Shipping address', 'Endereço de entrega'],
+  ])('translates "%s" for the pt alias', async (key, expected) => {
+    await i18n.changeLanguage('pt');
     expect(i18n.t(key)).toBe(expected);
   });
 

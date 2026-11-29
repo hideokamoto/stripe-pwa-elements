@@ -1,4 +1,5 @@
 import { StripePaymentElement } from '../stripe-payment-element';
+import { confirmPaymentOrSetup } from '../stripe-payment-element.helpers';
 import type { IStripeService, IPaymentElementManager } from '../../../services/interfaces';
 import * as factoryModule from '../../../services/factory';
 import type { Mocked } from 'vitest';
@@ -20,6 +21,15 @@ vi.mock('../../../utils/i18n', () => ({
   },
 }));
 
+vi.mock('../stripe-payment-element.helpers', async () => {
+  const actual = await vi.importActual<typeof import('../stripe-payment-element.helpers')>('../stripe-payment-element.helpers');
+
+  return {
+    ...actual,
+    confirmPaymentOrSetup: vi.fn().mockResolvedValue({ paymentIntent: { status: 'succeeded' } }),
+  };
+});
+
 /**
  * Unit tests for StripePaymentElement component
  *
@@ -28,6 +38,14 @@ vi.mock('../../../utils/i18n', () => ({
  * - No DOM rendering, no Stencil page context
  * - Fast, isolated, deterministic
  */
+function mountPaymentElement(): StripePaymentElement {
+  const element = new StripePaymentElement();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 describe('stripe-payment-element unit tests', () => {
   // Mock service implementations
   let mockStripeService: Mocked<IStripeService>;
@@ -77,7 +95,7 @@ describe('stripe-payment-element unit tests', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
       element.initStripe = vi.fn();
     });
 
@@ -111,7 +129,7 @@ describe('stripe-payment-element unit tests', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
     });
 
     it('should set the certain error message', async () => {
@@ -126,7 +144,7 @@ describe('stripe-payment-element unit tests', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
 
       // Mock element.el.querySelector for form submission listener
       const mockFormElement = {
@@ -165,7 +183,7 @@ describe('stripe-payment-element unit tests', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
       vi.spyOn(element.el, 'querySelector').mockReturnValue({ addEventListener: vi.fn() } as any);
       mockStripeService.state.loadStripeStatus = 'success';
     });
@@ -217,7 +235,7 @@ describe('stripe-payment-element unit tests', () => {
 
   describe('#componentWillRender retry mode', () => {
     it('retries in Checkout Session mode after a failure when checkout-session-client-secret is set', () => {
-      const element = new StripePaymentElement();
+      const element = mountPaymentElement();
 
       element.initStripe = vi.fn();
       element.initStripeWithCheckoutSession = vi.fn();
@@ -235,7 +253,7 @@ describe('stripe-payment-element unit tests', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
       element.initStripe = vi.fn();
       element.initStripeWithCheckoutSession = vi.fn();
       (element as any).publishableKey = 'pk_test_xxx';
@@ -261,7 +279,7 @@ describe('stripe-payment-element unit tests', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
       element.initStripe = vi.fn();
       element.initStripeWithCheckoutSession = vi.fn();
       (element as any).checkoutSessionClientSecret = 'cs_test_secret';
@@ -296,7 +314,7 @@ describe('stripe-payment-element unit tests', () => {
 
   describe('overlapping #initStripe calls', () => {
     it('only the latest call mounts the element and emits stripeLoaded', async () => {
-      const element = new StripePaymentElement();
+      const element = mountPaymentElement();
 
       vi.spyOn(element.el, 'querySelector').mockReturnValue({ addEventListener: vi.fn() } as any);
       mockStripeService.state.loadStripeStatus = 'success';
@@ -321,7 +339,7 @@ describe('stripe-payment-element unit tests', () => {
     let releaseFirst: () => void;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
       vi.spyOn(element.el, 'querySelector').mockReturnValue({ addEventListener: vi.fn() } as any);
       mockStripeService.state.loadStripeStatus = 'success';
       (mockStripeService as any).initializeWithCheckoutSession = vi.fn().mockResolvedValue(undefined);
@@ -359,7 +377,7 @@ describe('stripe-payment-element unit tests', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxxx';
     });
@@ -377,11 +395,49 @@ describe('stripe-payment-element unit tests', () => {
     });
   });
 
+  describe('conflicting client secrets', () => {
+    it('sets an error when a watcher adds a second secret', async () => {
+      const element = mountPaymentElement();
+
+      Object.assign(element, {
+        publishableKey: 'pk_test_xxx',
+        intentClientSecret: 'pi_test_secret',
+      });
+      mockPaymentElementManager.setError.mockClear();
+      vi.spyOn(element, 'initStripeWithCheckoutSession');
+
+      (element as any).checkoutSessionClientSecret = 'cs_test_secret';
+      await element.updateCheckoutSessionClientSecret('cs_test_secret');
+
+      expect(mockPaymentElementManager.setError).toHaveBeenCalledWith(expect.stringMatching(/not both/i));
+      expect(element.initStripeWithCheckoutSession).not.toHaveBeenCalled();
+    });
+
+    it('sets an error when both intent and checkout secrets are provided', () => {
+      const element = new StripePaymentElement();
+
+      Object.assign(element, {
+        publishableKey: 'pk_test_xxx',
+        intentClientSecret: 'pi_test_secret',
+        checkoutSessionClientSecret: 'cs_test_secret',
+      });
+
+      vi.spyOn(element, 'initStripe');
+      vi.spyOn(element, 'initStripeWithCheckoutSession');
+
+      element.componentWillLoad();
+
+      expect(mockPaymentElementManager.setError).toHaveBeenCalledWith(expect.stringMatching(/not both/i));
+      expect(element.initStripe).not.toHaveBeenCalled();
+      expect(element.initStripeWithCheckoutSession).not.toHaveBeenCalled();
+    });
+  });
+
   describe('#updatePublishableKey', () => {
     let element: StripePaymentElement;
 
     beforeEach(() => {
-      element = new StripePaymentElement();
+      element = mountPaymentElement();
       element.initStripe = vi.fn();
     });
 
@@ -401,6 +457,71 @@ describe('stripe-payment-element unit tests', () => {
       expect(element.initStripe).toHaveBeenCalledWith('pk_test_xxx', {
         stripeAccount: 'acct_xxx',
       });
+    });
+  });
+
+  describe('elements group and remount', () => {
+    it('passes elementsGroup to createStripeService', () => {
+      const element = new StripePaymentElement();
+
+      (element as any).elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('mounts again when reconnected after Stripe has loaded', async () => {
+      const element = mountPaymentElement();
+
+      element.stripeLoaded = { emit: vi.fn() } as any;
+      (element as any).publishableKey = 'pk_test_xxx';
+      mockStripeService.state.loadStripeStatus = 'success';
+      vi.spyOn(element.el, 'querySelector').mockReturnValue({ addEventListener: vi.fn(), removeEventListener: vi.fn() } as any);
+
+      const pending = element.connectedCallback();
+
+      await pending;
+      await vi.waitFor(() => expect(element.stripeLoaded.emit).toHaveBeenCalled());
+      expect(mockPaymentElementManager.initialize).toHaveBeenCalled();
+    });
+
+    it('does not call initStripe when stripeAccount changes before a publishable key exists', () => {
+      const element = mountPaymentElement();
+
+      element.initStripe = vi.fn();
+      mockStripeService.state.publishableKey = undefined;
+      element.updateStripeAccountId('acct_xxx');
+
+      expect(element.initStripe).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('default confirm return URL', () => {
+    it('passes returnUrl to confirmPaymentOrSetup', async () => {
+      const element = mountPaymentElement();
+
+      (element as any).returnUrl = 'https://example.com/thanks';
+      (element as any).intentType = 'payment';
+      element.defaultFormSubmitResult = { emit: vi.fn() } as any;
+
+      await (element as any).defaultFormSubmitAction({ preventDefault: vi.fn() }, { stripe: { id: 'stripe' }, elements: { id: 'elements' } });
+
+      expect(confirmPaymentOrSetup).toHaveBeenCalledWith({ id: 'stripe' }, { id: 'elements' }, 'payment', 'https://example.com/thanks');
+    });
+  });
+
+  describe('stripeLoadFailed', () => {
+    it('emits when Stripe.js failed to load', async () => {
+      const element = mountPaymentElement();
+      const emit = vi.fn();
+
+      element.stripeLoadFailed = { emit } as any;
+      mockStripeService.state.loadStripeStatus = 'failure';
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(emit).toHaveBeenCalled();
+      expect(mockPaymentElementManager.initialize).not.toHaveBeenCalled();
     });
   });
 });

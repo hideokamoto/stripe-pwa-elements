@@ -328,4 +328,79 @@ describe('stripe-card-element unit tests', () => {
       expect((element as any).progress).toBe('failure');
     });
   });
+
+  describe('manual formSubmit flow', () => {
+    it('emits formSubmit without running default confirm when shouldUseDefaultFormSubmitAction is false', async () => {
+      const element = new StripeCardElement();
+      let submit: (event: Event) => Promise<void> = async () => undefined;
+
+      element.stripeLoaded = { emit: vi.fn() } as any;
+      element.formSubmit = { emit: vi.fn() } as any;
+      element.shouldUseDefaultFormSubmitAction = false;
+      mockStripeService.state.loadStripeStatus = 'success';
+      mockStripeService.getStripe.mockReturnValue({} as any);
+      mockCardElementManager.initialize.mockResolvedValue({ cardNumber: {}, cardExpiry: {}, cardCVC: {} } as any);
+      mockCardElementManager.getElements.mockReturnValue({ cardNumber: {}, cardExpiry: {}, cardCVC: {} } as any);
+      const defaultSubmit = vi.spyOn(element as any, 'defaultFormSubmitAction').mockResolvedValue(undefined);
+      vi.spyOn(element.el, 'querySelector').mockReturnValue({
+        addEventListener: (_type: string, handler: (event: Event) => Promise<void>) => {
+          submit = handler;
+        },
+      } as any);
+
+      await element.initStripe('pk_test_xxx');
+
+      await submit({ preventDefault: vi.fn() } as unknown as Event);
+
+      expect(defaultSubmit).not.toHaveBeenCalled();
+      expect(element.formSubmit.emit).toHaveBeenCalled();
+      expect(element.progress).toBe('loading');
+    });
+  });
+
+  describe('default submit without a client secret', () => {
+    it('does not emit formSubmit or mark success', async () => {
+      const element = new StripeCardElement();
+      let submit: (event: Event) => Promise<void> = async () => undefined;
+
+      element.stripeLoaded = { emit: vi.fn() } as any;
+      element.formSubmit = { emit: vi.fn() } as any;
+      element.shouldUseDefaultFormSubmitAction = true;
+      mockStripeService.state.loadStripeStatus = 'success';
+      mockStripeService.getStripe.mockReturnValue({} as any);
+      mockCardElementManager.initialize.mockResolvedValue({ cardNumber: {}, cardExpiry: {}, cardCVC: {} } as any);
+      mockCardElementManager.getElements.mockReturnValue({ cardNumber: {}, cardExpiry: {}, cardCVC: {} } as any);
+      vi.spyOn(element.el, 'querySelector').mockReturnValue({
+        addEventListener: (_type: string, handler: (event: Event) => Promise<void>) => {
+          submit = handler;
+        },
+      } as any);
+
+      await element.initStripe('pk_test_xxx');
+
+      const event = { preventDefault: vi.fn() } as unknown as Event;
+
+      await submit(event);
+
+      expect(event.preventDefault).toHaveBeenCalled();
+      expect(element.formSubmit.emit).not.toHaveBeenCalled();
+      expect(element.progress).toBe('');
+    });
+  });
+
+  describe('stripeLoadFailed', () => {
+    it('emits when Stripe.js failed to load', async () => {
+      const element = new StripeCardElement();
+      const emit = vi.fn();
+
+      element.stripeLoadFailed = { emit } as any;
+      mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.initialize.mockImplementation(async () => undefined);
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(emit).toHaveBeenCalled();
+      expect(mockCardElementManager.initialize).not.toHaveBeenCalled();
+    });
+  });
 });

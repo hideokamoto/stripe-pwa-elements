@@ -10,8 +10,7 @@ import { isRecoverableConfirmError } from '../stripe-payment-sheet.helpers';
 
 const RETURN_URL = 'https://example.com/return';
 
-const RETURN_URL_CONFLICT_MESSAGE =
-  'You cannot provide `returnUrl` to confirm() when `return_url` was already provided when creating the Checkout Session.';
+const RETURN_URL_CONFLICT_MESSAGE = 'You cannot provide `returnUrl` to confirm() when `return_url` was already provided when creating the Checkout Session.';
 
 const mockCheckout = (loadActionsResult: unknown) => ({ loadActions: vi.fn().mockResolvedValue(loadActionsResult) }) as unknown as StripeCheckoutElementsSdk;
 
@@ -142,7 +141,8 @@ describe('confirmCheckoutSessionSheet', () => {
   });
 
   it('retries without returnUrl when the conflict is returned as an error result', async () => {
-    const confirm = vi.fn()
+    const confirm = vi
+      .fn()
       .mockResolvedValueOnce({ type: 'error', error: { code: null, message: RETURN_URL_CONFLICT_MESSAGE } })
       .mockResolvedValueOnce({ type: 'success', session: {} });
 
@@ -160,7 +160,8 @@ describe('confirmCheckoutSessionSheet', () => {
   });
 
   it('throws a recoverable card_error when the payment failed', async () => {
-    const confirm = vi.fn()
+    const confirm = vi
+      .fn()
       .mockResolvedValue({ type: 'error', error: { code: 'paymentFailed', message: 'Your card was declined.', paymentFailed: { declineCode: 'insufficient_funds' } } });
     const error = await confirmCheckoutSessionSheet(mockCheckout({ type: 'success', actions: { confirm } }), RETURN_URL).catch(e => e);
 

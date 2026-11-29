@@ -270,7 +270,7 @@ describe('stripe-payment-sheet', () => {
 
       expect(billing).toBeDefined();
       expect(billing.initialize).toHaveBeenCalledWith(anyHostElement, { mode: 'billing', defaultValues: {} });
-      expect(billing.initialize.mock.calls[0][0].querySelector('#address-element')).not.toBeNull();
+      expect(billing.initialize.mock.calls[0][0].querySelector('#billing-address-element')).not.toBeNull();
       expect(mockPaymentElementManager.initialize).toHaveBeenCalledWith(sheet, expect.objectContaining({ fields: { billingDetails: { address: 'never' } } }));
       expect(stripe.confirmPayment).toHaveBeenCalledWith(
         expect.objectContaining({
@@ -379,7 +379,7 @@ describe('stripe-payment-sheet', () => {
       const shipping = addressManager('shipping');
 
       expect(shipping.initialize).toHaveBeenCalledWith(anyHostElement, { mode: 'shipping', defaultValues: { name: 'Jenny Rosen', address: { country: 'JP' } } });
-      expect(shipping.initialize.mock.calls[0][0].querySelector('#address-element')).not.toBeNull();
+      expect(shipping.initialize.mock.calls[0][0].querySelector('#shipping-address-element')).not.toBeNull();
       expect(shipping.initialize.mock.calls[0][0]).not.toBe(billing.initialize.mock.calls[0][0]);
     });
 

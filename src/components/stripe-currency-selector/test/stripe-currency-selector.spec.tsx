@@ -47,6 +47,7 @@ describe('stripe-currency-selector component tests', () => {
         elements: undefined,
       },
       initialize: vi.fn().mockResolvedValue(undefined),
+      initializeWithCheckoutSession: vi.fn().mockResolvedValue(undefined),
       onChange: vi.fn().mockReturnValue(vi.fn()),
       getStripe: vi.fn().mockReturnValue(undefined),
       getElements: vi.fn().mockReturnValue(undefined),

@@ -28,6 +28,14 @@ vi.mock('../../../utils/i18n', () => ({
  * - No DOM rendering, no Stencil page context
  * - Fast, isolated, deterministic
  */
+function mountAddressElement(): StripeAddressElement {
+  const element = new StripeAddressElement();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 describe('stripe-address-element unit tests', () => {
   // Mock service implementations
   let mockStripeService: Mocked<IStripeService>;
@@ -82,7 +90,7 @@ describe('stripe-address-element unit tests', () => {
 
       mockAddressElementManager.getElement.mockReturnValue({ getValue } as any);
 
-      const element = new StripeAddressElement();
+      const element = mountAddressElement();
 
       await expect(element.getValue()).resolves.toEqual(localized);
       expect(getValue).toHaveBeenCalledWith({ format: 'localized' });
@@ -93,7 +101,7 @@ describe('stripe-address-element unit tests', () => {
     let element: StripeAddressElement;
 
     beforeEach(() => {
-      element = new StripeAddressElement();
+      element = mountAddressElement();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -140,7 +148,7 @@ describe('stripe-address-element unit tests', () => {
     let element: StripeAddressElement;
 
     beforeEach(() => {
-      element = new StripeAddressElement();
+      element = mountAddressElement();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -167,7 +175,7 @@ describe('stripe-address-element unit tests', () => {
     let element: StripeAddressElement;
 
     beforeEach(() => {
-      element = new StripeAddressElement();
+      element = mountAddressElement();
 
       // Mock element.el (host element) using defineProperty
       const mockFormElement = {
@@ -222,7 +230,7 @@ describe('stripe-address-element unit tests', () => {
     let element: StripeAddressElement;
 
     beforeEach(() => {
-      element = new StripeAddressElement();
+      element = mountAddressElement();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -288,7 +296,7 @@ describe('stripe-address-element unit tests', () => {
     let element: StripeAddressElement;
 
     beforeEach(() => {
-      element = new StripeAddressElement();
+      element = mountAddressElement();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -346,6 +354,30 @@ describe('stripe-address-element unit tests', () => {
       expect(element.initStripe).toHaveBeenCalledWith('pk_test_xxx', {
         stripeAccount: 'acct_set_first',
       });
+    });
+  });
+
+  describe('elements group and remount', () => {
+    it('passes elementsGroup to createStripeService', () => {
+      const element = new StripeAddressElement();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('mounts the address fields again when reconnected after Stripe has loaded', async () => {
+      const element = mountAddressElement();
+      const form = { addEventListener: vi.fn(), removeEventListener: vi.fn() };
+
+      element.publishableKey = 'pk_test_xxx';
+      mockStripeService.state.loadStripeStatus = 'success';
+      Object.defineProperty(element, 'el', { configurable: true, value: { querySelector: () => form } });
+
+      await element.connectedCallback();
+
+      expect(mockAddressElementManager.initialize).toHaveBeenCalled();
     });
   });
 });

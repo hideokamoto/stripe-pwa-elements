@@ -46,6 +46,7 @@ describe('stripe-currency-selector unit tests', () => {
         elements: undefined,
       },
       initialize: vi.fn().mockResolvedValue(undefined),
+      initializeWithCheckoutSession: vi.fn().mockResolvedValue(undefined),
       onChange: vi.fn().mockReturnValue(vi.fn()),
       getStripe: vi.fn().mockReturnValue(undefined),
       getElements: vi.fn().mockReturnValue(undefined),
@@ -208,6 +209,19 @@ describe('stripe-currency-selector unit tests', () => {
         applicationName: 'stripe-pwa-elements',
       });
     });
+
+    it('passes the Checkout Session client secret into StripeService.initialize', async () => {
+      element.clientSecret = 'cs_test_secret';
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
+        stripeAccount: undefined,
+        applicationName: 'stripe-pwa-elements',
+        clientSecret: 'cs_test_secret',
+      });
+      expect(mockStripeService.initializeWithCheckoutSession).not.toHaveBeenCalled();
+    });
   });
 
   describe('#updateStripeAccountId', () => {
@@ -338,6 +352,25 @@ describe('stripe-currency-selector unit tests', () => {
       const currency = await element.getSelectedCurrency();
 
       expect(currency).toBe('EUR');
+    });
+  });
+
+  describe('checkout session client secret alias', () => {
+    it('stores checkoutSessionClientSecret in clientSecret and passes it to initialize', async () => {
+      const element = new StripeCurrencySelector();
+
+      element.checkoutSessionClientSecret = 'cs_alias';
+      mockStripeService.state.loadStripeStatus = 'success';
+
+      expect(element.clientSecret).toBe('cs_alias');
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
+        stripeAccount: undefined,
+        applicationName: 'stripe-pwa-elements',
+        clientSecret: 'cs_alias',
+      });
     });
   });
 });

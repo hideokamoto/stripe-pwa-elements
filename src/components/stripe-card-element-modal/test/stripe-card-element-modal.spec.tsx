@@ -200,76 +200,13 @@ describe('stripe-card-element-modal', () => {
       });
     });
 
-    describe('#setPaymentRequestButton', () => {
-      it('should set payment request button on inner element', async () => {
-        const page = await newSpecPage({
-          components: [StripeCardElementModal],
-          html: `<stripe-card-element-modal></stripe-card-element-modal>`,
-        });
-
-        const options = {
-          country: 'US',
-          currency: 'usd',
-          total: {
-            label: 'Total',
-            amount: 1000,
-          },
-        };
-
-        const innerPayment = page.root.querySelector('stripe-card-element') as any;
-        innerPayment.setPaymentRequestOption = vi.fn();
-
-        await page.rootInstance.setPaymentRequestButton(options);
-
-        expect(innerPayment.getAttribute('show-payment-request-button')).toBe('true');
-        expect(innerPayment.setPaymentRequestOption).toHaveBeenCalledWith(options);
+    it('forwards stripeAccount to the inner card element', async () => {
+      const page = await newSpecPage({
+        components: [StripeCardElementModal],
+        html: `<stripe-card-element-modal stripe-account="acct_xxx"></stripe-card-element-modal>`,
       });
 
-      it('should set application name when provided', async () => {
-        const page = await newSpecPage({
-          components: [StripeCardElementModal],
-          html: `<stripe-card-element-modal application-name="test-app"></stripe-card-element-modal>`,
-        });
-
-        const options = {
-          country: 'US',
-          currency: 'usd',
-          total: {
-            label: 'Total',
-            amount: 1000,
-          },
-        };
-
-        const innerPayment = page.root.querySelector('stripe-card-element') as any;
-        innerPayment.setPaymentRequestOption = vi.fn();
-
-        await page.rootInstance.setPaymentRequestButton(options);
-
-        expect(innerPayment.getAttribute('application-name')).toBe('test-app');
-      });
-
-      it('should handle missing stripe-card-element element gracefully', async () => {
-        const page = await newSpecPage({
-          components: [StripeCardElementModal],
-          html: `<stripe-card-element-modal></stripe-card-element-modal>`,
-        });
-
-        // Remove inner element
-        const innerPayment = page.root.querySelector('stripe-card-element');
-        innerPayment.remove();
-
-        const options = {
-          country: 'US',
-          currency: 'usd',
-          total: {
-            label: 'Total',
-            amount: 1000,
-          },
-        };
-
-        // Should not throw
-        await expect(page.rootInstance.setPaymentRequestButton(options)).resolves.toBeUndefined();
-      });
+      expect(page.root.querySelector('stripe-card-element').getAttribute('stripeaccount')).toBe('acct_xxx');
     });
   });
 
@@ -296,6 +233,4 @@ describe('stripe-card-element-modal', () => {
       expect(eventEmitted).toBe(true);
     });
   });
-
 });
-

@@ -28,6 +28,14 @@ vi.mock('../../../utils/i18n', () => ({
  * - No DOM rendering, no Stencil page context
  * - Fast, isolated, deterministic
  */
+function mountLinkElement(): StripeLinkAuthenticationElement {
+  const element = new StripeLinkAuthenticationElement();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 describe('stripe-link-authentication-element unit tests', () => {
   // Mock service implementations
   let mockStripeService: Mocked<IStripeService>;
@@ -79,7 +87,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
       element.initStripe = vi.fn();
     });
 
@@ -113,7 +121,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
     });
 
     it('should set the certain error message', async () => {
@@ -128,7 +136,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
     });
 
     it('should return the current email value', async () => {
@@ -156,7 +164,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
 
       // Mock successful initialization
       mockStripeService.state.loadStripeStatus = 'success';
@@ -196,7 +204,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxxx';
     });
@@ -235,7 +243,7 @@ describe('stripe-link-authentication-element unit tests', () => {
     let element: StripeLinkAuthenticationElement;
 
     beforeEach(() => {
-      element = new StripeLinkAuthenticationElement();
+      element = mountLinkElement();
       element.initStripe = vi.fn();
     });
 
@@ -255,6 +263,45 @@ describe('stripe-link-authentication-element unit tests', () => {
       expect(element.initStripe).toHaveBeenCalledWith('pk_test_xxx', {
         stripeAccount: 'acct_xxx',
       });
+    });
+  });
+
+  describe('elements group and remount', () => {
+    it('passes elementsGroup to createStripeService', () => {
+      const element = new StripeLinkAuthenticationElement();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('mounts the link element again when reconnected after Stripe has loaded', async () => {
+      const element = mountLinkElement();
+
+      element.publishableKey = 'pk_test_xxx';
+      mockStripeService.state.loadStripeStatus = 'success';
+      Object.defineProperty(element, 'el', { configurable: true, value: { querySelector: vi.fn() } });
+
+      await element.connectedCallback();
+
+      expect(mockLinkAuthenticationElementManager.initialize).toHaveBeenCalled();
+    });
+
+    it('unsubscribes the previous email listener before reconnecting', async () => {
+      const element = mountLinkElement();
+      const unsubscribe = vi.fn();
+
+      mockLinkAuthenticationElementManager.onChange.mockReturnValue(unsubscribe);
+      element.publishableKey = 'pk_test_xxx';
+      mockStripeService.state.loadStripeStatus = 'success';
+      Object.defineProperty(element, 'el', { configurable: true, value: { querySelector: vi.fn() } });
+
+      await element.connectedCallback();
+      await element.connectedCallback();
+
+      expect(unsubscribe).toHaveBeenCalledTimes(1);
+      expect(mockLinkAuthenticationElementManager.onChange).toHaveBeenCalledTimes(2);
     });
   });
 });

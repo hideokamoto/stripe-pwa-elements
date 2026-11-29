@@ -120,7 +120,7 @@ Used in production as the web layer of [`@capacitor-community/stripe`](https://g
 - **Framework-agnostic** — Standard Web Components that work everywhere
 - **Full Stripe Elements coverage** — Card, Payment, Express Checkout, Address, and more
 - **Multiple payment flows** — PaymentIntent, SetupIntent, and Checkout Session
-- **Apple Pay / Google Pay** — Payment Request Button and Express Checkout support
+- **Apple Pay / Google Pay** — Express Checkout Element (Payment Request Button is deprecated)
 - **Internationalization** — Built-in i18n support (English, Japanese, Portuguese)
 - **Lightweight** — Minimal dependencies, lazy-loaded Stripe.js
 
@@ -188,9 +188,9 @@ Express Checkout with Apple Pay, Google Pay, Link, and more.
 
 [Documentation](https://github.com/hideokamoto/stripe-pwa-elements/blob/main/src/components/stripe-express-checkout-element/readme.md)
 
-### `<stripe-payment-request-button>`
+### `<stripe-payment-request-button>` (deprecated)
 
-(Beta) Payment Request API button (Apple Pay / Google Pay).
+Payment Request API button (Apple Pay / Google Pay). Prefer `<stripe-express-checkout-element>` for new integrations.
 
 [Documentation](https://github.com/hideokamoto/stripe-pwa-elements/blob/main/src/components/stripe-payment-request-button/readme.md)
 
@@ -238,13 +238,13 @@ Combined Card Element with Modal wrapper.
 <script>
   customElements.whenDefined('stripe-card-element').then(() => {
     const element = document.querySelector('stripe-card-element');
-    element.addEventListener('formSubmit', async ({ detail }) => {
-      const { stripe, cardNumber } = detail;
-      const result = await stripe.createPaymentMethod({
-        type: 'card',
-        card: cardNumber,
-      });
-      console.log(result);
+    element.addEventListener('defaultFormSubmitResult', ({ detail }) => {
+      if (detail instanceof Error) {
+        console.error('Payment failed:', detail);
+        element.updateProgress('failure');
+        return;
+      }
+      console.log('Payment succeeded:', detail);
       element.updateProgress('success');
     });
   });

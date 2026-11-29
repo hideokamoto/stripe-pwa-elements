@@ -1,20 +1,19 @@
 # stripe-link-authentication-element
 
-
-
 <!-- Auto Generated Below -->
 
 
 ## Properties
 
-| Property          | Attribute          | Description                                                                         | Type                                                                     | Default                 |
-| ----------------- | ------------------ | ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------- |
-| `applicationName` | `application-name` | Overwrite the application name that registered For wrapper library (like Capacitor) | `string`                                                                 | `'stripe-pwa-elements'` |
-| `defaultEmail`    | `default-email`    | Default email value to prefill the element                                          | `string`                                                                 | `undefined`             |
-| `handleChange`    | --                 | Link Authentication Element change handler                                          | `(event: LinkAuthenticationElementChangeEvent) => void \| Promise<void>` | `undefined`             |
-| `publishableKey`  | `publishable-key`  | Your Stripe publishable API key.                                                    | `string`                                                                 | `undefined`             |
-| `stripeAccount`   | `stripe-account`   | Optional. Making API calls for connected accounts                                   | `string`                                                                 | `undefined`             |
-| `stripeDidLoaded` | --                 | Stripe.js class loaded handler                                                      | `(event: StripeLoadedEvent) => Promise<void>`                            | `undefined`             |
+| Property          | Attribute          | Description                                                                                       | Type                                                                     | Default                 |
+| ----------------- | ------------------ | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ----------------------- |
+| `applicationName` | `application-name` | Overwrite the application name that registered For wrapper library (like Capacitor)               | `string`                                                                 | `'stripe-pwa-elements'` |
+| `defaultEmail`    | `default-email`    | Default email value to prefill the element                                                        | `string`                                                                 | `undefined`             |
+| `elementsGroup`   | `elements-group`   | Optional id shared with other Stripe-backed components on the page so they use one Elements group | `string`                                                                 | `undefined`             |
+| `handleChange`    | --                 | Link Authentication Element change handler                                                        | `(event: LinkAuthenticationElementChangeEvent) => void \| Promise<void>` | `undefined`             |
+| `publishableKey`  | `publishable-key`  | Your Stripe publishable API key.                                                                  | `string`                                                                 | `undefined`             |
+| `stripeAccount`   | `stripe-account`   | Optional. Making API calls for connected accounts                                                 | `string`                                                                 | `undefined`             |
+| `stripeDidLoaded` | --                 | Stripe.js class loaded handler                                                                    | `(event: StripeLoadedEvent) => Promise<void>`                            | `undefined`             |
 
 
 ## Events

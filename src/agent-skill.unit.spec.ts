@@ -1,7 +1,31 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import ts from 'typescript';
 import { i18n } from './utils/i18n';
+
+const hasServiceFactoryCreateStripeServiceCall = (source: string): boolean => {
+  const sourceFile = ts.createSourceFile('component.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let found = false;
+
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isPropertyAccessExpression(node.expression) &&
+      node.expression.name.text === 'createStripeService' &&
+      ts.isIdentifier(node.expression.expression) &&
+      node.expression.expression.text === 'serviceFactory'
+    ) {
+      found = true;
+    }
+
+    ts.forEachChild(node, visit);
+  };
+
+  visit(sourceFile);
+
+  return found;
+};
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');
 const skillName = 'stripe-pwa-elements';
@@ -24,7 +48,8 @@ const tagsNotInSkill: Record<string, string> = {
 const languageNames: Record<string, string> = {
   'en': 'English',
   'ja': 'Japanese',
-  'pt-BR': 'Portuguese',
+  'pt': 'Portuguese',
+  'pt-BR': 'Brazilian Portuguese',
 };
 
 const componentTags = (): string[] =>
@@ -99,7 +124,7 @@ describe('architecture guards for agent-friendly patterns', () => {
       const path = join(componentsDir, tag, `${tag}.tsx`);
       const source = read(path);
 
-      expect(source).toMatch(/serviceFactory\.createStripeService\(\)/);
+      expect(hasServiceFactoryCreateStripeServiceCall(source)).toBe(true);
       expect(source).not.toMatch(/new StripeServiceClass\(/);
     });
   });

@@ -6,12 +6,12 @@
  */
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AddressSubmitEvent, AddressSubmitHandler } from "./components/stripe-address-element/stripe-address-element";
-import { CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestButtonOption, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
+import { CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
 import { CheckoutSessionOptions, ExpressCheckoutElementOptions } from "./services/interfaces";
 import { CheckoutSessionFormSubmitResult, InitCheckoutSessionOptions, PaymentElementSubmitEvent, PaymentElementSubmitHandler } from "./components/stripe-payment-element/stripe-payment-element";
 import { PaymentSheetOptions, PaymentSheetPresentResult } from "./components/stripe-payment-sheet/stripe-payment-sheet.helpers";
 export { AddressSubmitEvent, AddressSubmitHandler } from "./components/stripe-address-element/stripe-address-element";
-export { CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestButtonOption, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
+export { CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
 export { CheckoutSessionOptions, ExpressCheckoutElementOptions } from "./services/interfaces";
 export { CheckoutSessionFormSubmitResult, InitCheckoutSessionOptions, PaymentElementSubmitEvent, PaymentElementSubmitHandler } from "./components/stripe-payment-element/stripe-payment-element";
 export { PaymentSheetOptions, PaymentSheetPresentResult } from "./components/stripe-payment-sheet/stripe-payment-sheet.helpers";
@@ -35,6 +35,10 @@ export namespace Components {
           * Default country code (e.g., 'US', 'JP', 'GB')
          */
         "defaultCountry"?: string;
+        /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
         /**
           * Get the current address value
           * @returns Promise resolving to the address value
@@ -140,11 +144,6 @@ export namespace Components {
          */
         "setErrorMessage": (errorMessage: string) => Promise<this>;
         /**
-          * @param option
-          * @private
-         */
-        "setPaymentRequestOption": (option: PaymentRequestButtonOption) => Promise<this>;
-        /**
           * Payment sheet title By default we recommended to use these string - 'Add your payment information' -> PaymentSheet / PaymentFlow(Android) - 'Add a card' -> PaymentFlow(iOS) These strings will translated automatically by this library.
           * @default 'Add your payment information'
          */
@@ -159,10 +158,6 @@ export namespace Components {
           * @default false
          */
         "showLabel": boolean;
-        /**
-          * If show PaymentRequest Button, should put true
-         */
-        "showPaymentRequestButton": boolean;
         /**
           * Optional. Making API calls for connected accounts
           * @info https://stripe.com/docs/connect/authentication
@@ -232,10 +227,6 @@ export namespace Components {
          */
         "publishableKey": string;
         /**
-          * Add payment request button
-         */
-        "setPaymentRequestButton": (options: PaymentRequestButtonOption) => Promise<void>;
-        /**
           * Payment sheet title By default we recommended to use these string - 'Add your payment information' -> PaymentSheet / PaymentFlow(Android) - 'Add a card' -> PaymentFlow(iOS) These strings will translated automatically by this library.
          */
         "sheetTitle": string;
@@ -284,6 +275,10 @@ export namespace Components {
           * @default 'stripe-pwa-elements'
          */
         "applicationName": string;
+        /**
+          * Alias of `clientSecret`. The Checkout Session client secret.
+         */
+        "checkoutSessionClientSecret": string | undefined;
         /**
           * The client secret from Checkout Session Required for Currency Selector Element
           * @info https://docs.stripe.com/elements/currency-selector-element
@@ -370,6 +365,10 @@ export namespace Components {
          */
         "initStripe": (publishableKey: string, options?: InitStripeOptions) => Promise<void>;
         /**
+          * Alias of `clientSecret` for callers that already pass `intent-client-secret`.
+         */
+        "intentClientSecret": string | undefined;
+        /**
           * Default submit handle type. If you want to use `setupIntent`, should update this attribute.
           * @default 'payment'
          */
@@ -423,6 +422,10 @@ export namespace Components {
           * Default email value to prefill the element
          */
         "defaultEmail"?: string;
+        /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
         /**
           * Get the current email value from the element
           * @returns The current email value or undefined
@@ -524,6 +527,10 @@ export namespace Components {
          */
         "checkoutSessionReturnUrl"?: string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Form submit event handler
          */
         "handleSubmit": PaymentElementSubmitHandler;
@@ -557,6 +564,10 @@ export namespace Components {
           * Your Stripe publishable API key.
          */
         "publishableKey": string;
+        /**
+          * Return URL for PaymentIntent / SetupIntent default confirm when Stripe redirects the buyer
+         */
+        "returnUrl"?: string;
         /**
           * Set error message
           * @param errorMessage string
@@ -776,6 +787,7 @@ declare global {
     };
     interface HTMLStripeCardElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
+        "stripeLoadFailed": void;
         "formSubmit": FormSubmitEvent;
         "defaultFormSubmitResult": DefaultFormSubmitResult;
     }
@@ -903,6 +915,7 @@ declare global {
     };
     interface HTMLStripePaymentElementElementEventMap {
         "stripeLoaded": StripeLoadedEvent;
+        "stripeLoadFailed": void;
         "formSubmit": PaymentElementSubmitEvent;
         "defaultFormSubmitResult": DefaultFormSubmitResult;
         "checkoutSessionConfirmResult": CheckoutSessionFormSubmitResult;
@@ -1005,6 +1018,10 @@ declare namespace LocalJSX {
          */
         "defaultCountry"?: string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Form submit event handler
          */
         "handleSubmit"?: AddressSubmitHandler;
@@ -1084,6 +1101,10 @@ declare namespace LocalJSX {
          */
         "onFormSubmit"?: (event: StripeCardElementCustomEvent<FormSubmitEvent>) => void;
         /**
+          * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
+         */
+        "onStripeLoadFailed"?: (event: StripeCardElementCustomEvent<void>) => void;
+        /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-card-element'); customElements  .whenDefined('stripe-card-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {       stripe         .createSource({           type: 'ideal',           amount: 1099,           currency: 'eur',           owner: {             name: 'Jenny Rosen',           },           redirect: {             return_url: 'https://shop.example.com/crtA6B28E1',           },         })         .then(function(result) {           // Handle result.error or result.source         });       });   }) ```
          */
@@ -1107,10 +1128,6 @@ declare namespace LocalJSX {
           * @default false
          */
         "showLabel"?: boolean;
-        /**
-          * If show PaymentRequest Button, should put true
-         */
-        "showPaymentRequestButton"?: boolean;
         /**
           * Optional. Making API calls for connected accounts
           * @info https://stripe.com/docs/connect/authentication
@@ -1207,6 +1224,10 @@ declare namespace LocalJSX {
          */
         "applicationName"?: string;
         /**
+          * Alias of `clientSecret`. The Checkout Session client secret.
+         */
+        "checkoutSessionClientSecret"?: string | undefined;
+        /**
           * The client secret from Checkout Session Required for Currency Selector Element
           * @info https://docs.stripe.com/elements/currency-selector-element
          */
@@ -1275,6 +1296,10 @@ declare namespace LocalJSX {
          */
         "currency"?: string;
         /**
+          * Alias of `clientSecret` for callers that already pass `intent-client-secret`.
+         */
+        "intentClientSecret"?: string | undefined;
+        /**
           * Default submit handle type. If you want to use `setupIntent`, should update this attribute.
           * @default 'payment'
          */
@@ -1284,8 +1309,8 @@ declare namespace LocalJSX {
          */
         "onCancel"?: (event: StripeExpressCheckoutElementCustomEvent<void>) => void;
         /**
-          * Express Checkout confirm event Fired when user completes the express checkout flow
-          * @example ``` const element = document.createElement('stripe-express-checkout-element'); customElements  .whenDefined('stripe-express-checkout-element')  .then(() => {     element.addEventListener('confirm', async ({ detail }) => {       console.log('Payment confirmed', detail)     })   }) ```
+          * Express Checkout confirm event for manual handling. Emitted only when `should-use-default-confirm-action` is false; the default confirm path does not emit this event. Listen to `defaultConfirmResult` for the built-in confirm outcome.
+          * @example ``` const element = document.createElement('stripe-express-checkout-element'); element.shouldUseDefaultConfirmAction = false; customElements  .whenDefined('stripe-express-checkout-element')  .then(() => {     element.addEventListener('confirm', async ({ detail }) => {       console.log('Payment confirmed', detail)     })   }) ```
          */
         "onConfirm"?: (event: StripeExpressCheckoutElementCustomEvent<StripeExpressCheckoutElementConfirmEvent>) => void;
         /**
@@ -1332,6 +1357,10 @@ declare namespace LocalJSX {
           * Default email value to prefill the element
          */
         "defaultEmail"?: string;
+        /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
         /**
           * Link Authentication Element change handler
          */
@@ -1405,6 +1434,10 @@ declare namespace LocalJSX {
          */
         "checkoutSessionReturnUrl"?: string;
         /**
+          * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+         */
+        "elementsGroup"?: string;
+        /**
           * Form submit event handler
          */
         "handleSubmit"?: PaymentElementSubmitHandler;
@@ -1435,6 +1468,10 @@ declare namespace LocalJSX {
          */
         "onFormSubmit"?: (event: StripePaymentElementCustomEvent<PaymentElementSubmitEvent>) => void;
         /**
+          * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
+         */
+        "onStripeLoadFailed"?: (event: StripePaymentElementCustomEvent<void>) => void;
+        /**
           * Stripe Client loaded event
           * @example ``` const stripeElement = document.createElement('stripe-payment-element'); customElements  .whenDefined('stripe-payment-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {        console.log('Stripe loaded:', stripe);       });   }) ```
          */
@@ -1443,6 +1480,10 @@ declare namespace LocalJSX {
           * Your Stripe publishable API key.
          */
         "publishableKey"?: string;
+        /**
+          * Return URL for PaymentIntent / SetupIntent default confirm when Stripe redirects the buyer
+         */
+        "returnUrl"?: string;
         /**
           * Payment sheet title By default we recommended to use these string - 'Add your payment information' -> PaymentSheet / PaymentFlow(Android) - 'Add a card' -> PaymentFlow(iOS) These strings will translated automatically by this library.
           * @default 'Add your payment information'
@@ -1586,6 +1627,7 @@ declare namespace LocalJSX {
         "publishableKey": string;
         "stripeAccount": string;
         "applicationName": string;
+        "elementsGroup": string;
         "showLabel": boolean;
         "defaultCountry": string;
     }
@@ -1600,7 +1642,6 @@ declare namespace LocalJSX {
         "showLabel": boolean;
         "intentClientSecret": string;
         "shouldUseDefaultFormSubmitAction": boolean;
-        "showPaymentRequestButton": boolean;
     }
     interface StripeCardElementModalAttributes {
         "publishableKey": string;
@@ -1621,6 +1662,7 @@ declare namespace LocalJSX {
         "stripeAccount": string;
         "applicationName": string;
         "clientSecret": string;
+        "checkoutSessionClientSecret": string | undefined;
     }
     interface StripeExpressCheckoutElementAttributes {
         "intentType": IntentType;
@@ -1628,6 +1670,7 @@ declare namespace LocalJSX {
         "stripeAccount": string;
         "applicationName": string;
         "clientSecret": string;
+        "intentClientSecret": string | undefined;
         "amount": number;
         "currency": string;
         "buttonHeight": string;
@@ -1637,6 +1680,7 @@ declare namespace LocalJSX {
         "publishableKey": string;
         "stripeAccount": string;
         "applicationName": string;
+        "elementsGroup": string;
         "defaultEmail": string;
     }
     interface StripeModalAttributes {
@@ -1650,10 +1694,12 @@ declare namespace LocalJSX {
         "publishableKey": string;
         "stripeAccount": string;
         "applicationName": string;
+        "elementsGroup": string;
         "intentClientSecret": string;
         "checkoutSessionClientSecret": string;
         "shouldUseDefaultFormSubmitAction": boolean;
         "checkoutSessionReturnUrl": string;
+        "returnUrl": string;
         "checkoutSessionEmail": string;
     }
     interface StripePaymentRequestButtonAttributes {

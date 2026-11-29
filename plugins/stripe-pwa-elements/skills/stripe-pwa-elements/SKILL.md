@@ -117,8 +117,8 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
 2. **Set the publishable key plus the correct secret prop** for the component:
    - `<stripe-payment-element>`, `<stripe-card-element>`, `<stripe-card-element-modal>` → `intent-client-secret` (`pi_…_secret_…` or `seti_…_secret_…`)
    - `<stripe-payment-element>` in Checkout Session mode → `checkout-session-client-secret` (or the `initStripeWithCheckoutSession()` method)
-   - `<stripe-express-checkout-element>` → `client-secret`
-   - `<stripe-currency-selector>` → `client-secret` (Checkout Session)
+   - `<stripe-express-checkout-element>` → `client-secret` (alias: `intent-client-secret`)
+   - `<stripe-currency-selector>` → `client-secret` (alias: `checkout-session-client-secret`, Checkout Session)
    - `<stripe-address-element>` / `<stripe-link-authentication-element>` → publishable key only
 
 3. **Wait for the element before scripting it.** Components lazy-load Stripe.js, so
@@ -154,10 +154,18 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
 - `updateProgress('' | 'loading' | 'success' | 'failure')` — drive the button state.
 - `setErrorMessage(message)` — show an inline error.
 - `stripeLoaded` event — fires with `{ stripe }` once Stripe.js is ready.
+- `stripeLoadFailed` event — fires on `<stripe-payment-element>` and `<stripe-card-element>` when Stripe.js fails to load.
 
 `applicationName` and `stripe-account` (Connect) props are available on every
-Stripe-backed component. i18n (English, Japanese, Portuguese) is auto-detected from
+Stripe-backed component. i18n (English, Japanese, Portuguese, Brazilian Portuguese) is auto-detected from
 the browser.
+
+When multiple Stripe-backed components on one page must share a single Stripe.js
+Elements group (for example address plus payment), set the same `elements-group` on
+`<stripe-payment-element>`, `<stripe-address-element>`, and
+`<stripe-link-authentication-element>`. On `<stripe-payment-element>`, optional
+`return-url` overrides the return URL used by default PaymentIntent / SetupIntent
+confirm (otherwise the current page URL is used).
 
 ## Exact props, events and methods
 

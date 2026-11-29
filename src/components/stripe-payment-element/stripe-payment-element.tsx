@@ -1,13 +1,6 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
-import {
-  StripeDidLoadedHandler,
-  StripeLoadedEvent,
-  ProgressStatus,
-  IntentType,
-  DefaultFormSubmitResult,
-  InitStripeOptions,
-} from '../../interfaces';
+import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions } from '../../interfaces';
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
@@ -52,8 +45,8 @@ export class StripePaymentElement {
   @Element() el: HTMLStripePaymentElementElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private paymentElementManager: IPaymentElementManager;
+  private stripeService!: IStripeService;
+  private paymentElementManager!: IPaymentElementManager;
 
   // Form submit handler (bound to this instance)
   private _submitHandler: (e: Event) => Promise<void>;
@@ -225,8 +218,14 @@ export class StripePaymentElement {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
+    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+
+    if (publishableKey == null || publishableKey === '') {
+      return;
+    }
+
     if (this.hasCheckoutSessionClientSecret()) {
-      this.initStripeWithCheckoutSession(this.stripeService.state.publishableKey, this.checkoutSessionClientSecret, {
+      this.initStripeWithCheckoutSession(publishableKey, this.checkoutSessionClientSecret, {
         stripeAccount: stripeAccount,
         defaultValues: this.checkoutSessionDefaultValues,
       });
@@ -234,7 +233,7 @@ export class StripePaymentElement {
       return;
     }
 
-    this.initStripe(this.stripeService.state.publishableKey, {
+    this.initStripe(publishableKey, {
       stripeAccount: stripeAccount,
     });
   }
@@ -244,6 +243,11 @@ export class StripePaymentElement {
    * For wrapper library (like Capacitor)
    */
   @Prop() readonly applicationName: string = 'stripe-pwa-elements';
+
+  /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() readonly elementsGroup?: string;
 
   /**
    * The client secret from paymentIntent.create or setupIntent.create response
@@ -268,6 +272,11 @@ export class StripePaymentElement {
 
   @Watch('intentClientSecret')
   async updateIntentClientSecret() {
+    if (this.bothClientSecretsSet()) {
+      this.paymentElementManager.setError('Set either intent-client-secret or checkout-session-client-secret, not both.');
+      return;
+    }
+
     // Checkout Session mode takes precedence (same rule as startStripe); an intent secret must not switch the mode
     if (this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '') {
       return;
@@ -307,6 +316,11 @@ export class StripePaymentElement {
 
   @Watch('checkoutSessionClientSecret')
   async updateCheckoutSessionClientSecret(newValue: string) {
+    if (this.bothClientSecretsSet()) {
+      this.paymentElementManager.setError('Set either intent-client-secret or checkout-session-client-secret, not both.');
+      return;
+    }
+
     // Re-initialize with checkout session when client secret changes
     if (this.publishableKey != null && this.publishableKey !== '' && newValue != null && newValue !== '') {
       await this.initStripeWithCheckoutSession(this.publishableKey, newValue, {
@@ -338,6 +352,11 @@ export class StripePaymentElement {
    * ```
    */
   @Prop() readonly checkoutSessionReturnUrl?: string;
+
+  /**
+   * Return URL for PaymentIntent / SetupIntent default confirm when Stripe redirects the buyer
+   */
+  @Prop() readonly returnUrl?: string;
 
   /**
    * Customer email passed to `confirm()` (Checkout Session mode only).
@@ -396,6 +415,11 @@ export class StripePaymentElement {
    * ```
    */
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
+
+  /**
+   * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
+   */
+  @Event() stripeLoadFailed: EventEmitter<void>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
@@ -547,7 +571,7 @@ export class StripePaymentElement {
     event.preventDefault();
     try {
       // Get current page URL for return_url
-      const returnUrl = window.location.href;
+      const returnUrl = this.returnUrl ?? window.location.href;
       const result = await confirmPaymentOrSetup(stripe, elements, this.intentType, returnUrl);
 
       this.defaultFormSubmitResultHandler(result);
@@ -579,18 +603,25 @@ export class StripePaymentElement {
     }
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.paymentElementManager = serviceFactory.createPaymentElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
+  connectedCallback(): Promise<void> | undefined {
+    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
+      return this.initElement().then(() => {
+        this.stripeLoadedEventHandler();
+      });
+    }
+  }
+
   componentWillLoad() {
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.paymentElementManager = serviceFactory.createPaymentElementManager(this.stripeService);
+    }
+
     this.startStripe();
   }
 
@@ -602,6 +633,10 @@ export class StripePaymentElement {
     // A newer init call supersedes this one
     if (generation !== this.initGeneration) {
       return;
+    }
+
+    if (this.stripeService.state.loadStripeStatus === 'failure') {
+      this.stripeLoadFailed?.emit();
     }
 
     // If already successfully loaded, initialize elements immediately
@@ -621,6 +656,12 @@ export class StripePaymentElement {
     const unsubscribe = this.stripeService.onChange('loadStripeStatus', async newState => {
       if (generation !== this.initGeneration) {
         unsubscribe();
+
+        return;
+      }
+
+      if (newState === 'failure') {
+        this.stripeLoadFailed?.emit();
 
         return;
       }
@@ -646,12 +687,24 @@ export class StripePaymentElement {
     return this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '';
   }
 
+  private bothClientSecretsSet(): boolean {
+    const hasIntentSecret = this.intentClientSecret != null && this.intentClientSecret !== '';
+    const hasCheckoutSecret = this.checkoutSessionClientSecret != null && this.checkoutSessionClientSecret !== '';
+
+    return hasIntentSecret && hasCheckoutSecret;
+  }
+
   /**
    * Start Stripe.js in the mode that matches the given props.
    * Checkout Session mode when `checkoutSessionClientSecret` is set, PaymentIntent / SetupIntent mode otherwise.
    */
   private startStripe() {
     if (this.publishableKey == null || this.publishableKey === '') {
+      return;
+    }
+
+    if (this.bothClientSecretsSet()) {
+      this.paymentElementManager.setError('Set either intent-client-secret or checkout-session-client-secret, not both.');
       return;
     }
 

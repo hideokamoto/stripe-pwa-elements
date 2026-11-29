@@ -44,9 +44,23 @@ describe('ServiceFactory', () => {
       expect(stripeService).toBeInstanceOf(StripeServiceClass);
     });
 
-    it('should create a new instance on each call', () => {
+    it('should create a new instance on each call when no group id is given', () => {
       const service1 = factory.createStripeService();
       const service2 = factory.createStripeService();
+
+      expect(service1).not.toBe(service2);
+    });
+
+    it('should return the same instance for the same elementsGroup id', () => {
+      const service1 = factory.createStripeService('checkout-block');
+      const service2 = factory.createStripeService('checkout-block');
+
+      expect(service1).toBe(service2);
+    });
+
+    it('should return different instances for different elementsGroup ids', () => {
+      const service1 = factory.createStripeService('block-a');
+      const service2 = factory.createStripeService('block-b');
 
       expect(service1).not.toBe(service2);
     });

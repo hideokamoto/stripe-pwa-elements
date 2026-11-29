@@ -21,10 +21,27 @@ import { ExpressCheckoutElementManager } from './express-checkout-element-manage
  * Can be mocked in tests for better testability
  */
 export class ServiceFactory {
+  private readonly stripeServicesByGroup = new Map<string, IStripeService>();
+
   /**
    * Create a new StripeService instance
+   * @param elementsGroup - Optional id; components that share the same id share one Stripe.js Elements group
    */
-  createStripeService(): IStripeService {
+  createStripeService(elementsGroup?: string): IStripeService {
+    if (elementsGroup != null && elementsGroup !== '') {
+      const existing = this.stripeServicesByGroup.get(elementsGroup);
+
+      if (existing != null) {
+        return existing;
+      }
+
+      const created = new StripeServiceClass();
+
+      this.stripeServicesByGroup.set(elementsGroup, created);
+
+      return created;
+    }
+
     return new StripeServiceClass();
   }
 

@@ -1,4 +1,3 @@
- 
 export type Platforms = keyof typeof PLATFORMS_MAP;
 
 interface IsPlatformSignature {

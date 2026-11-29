@@ -46,7 +46,7 @@ export class AddressElementManager implements IAddressElementManager {
     // Create and mount address element
     this.addressElement = elements.create('address', options || { mode: 'billing' });
 
-    const addressElementContainer = await findElement(containerElement, '#address-element');
+    const addressElementContainer = await findElement(containerElement, '#shipping-address-element, #billing-address-element, #address-element');
 
     this.addressElement.mount(addressElementContainer);
 
@@ -73,13 +73,6 @@ export class AddressElementManager implements IAddressElementManager {
    */
   setError(message: string): void {
     this.store.set('errorMessage', message);
-  }
-
-  /**
-   * Clear error message (triggers reactivity)
-   */
-  clearError(): void {
-    this.store.set('errorMessage', '');
   }
 
   /**

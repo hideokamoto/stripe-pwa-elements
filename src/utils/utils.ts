@@ -1,33 +1,33 @@
-import { getPlatforms } from './platform';
+const isIosUserAgent = (): boolean => {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
 
-export const checkPlatform = () => {
-  const device = getPlatforms();
+  const ua = navigator.userAgent;
 
-  if (device.includes('ios')) {
+  if (/iPad|iPhone|iPod/.test(ua)) {
+    return true;
+  }
+
+  return navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1;
+};
+
+const isAndroidUserAgent = (): boolean => {
+  if (typeof navigator === 'undefined') {
+    return false;
+  }
+
+  return /Android/.test(navigator.userAgent);
+};
+
+export const checkPlatform = (): 'ios' | 'android' | undefined => {
+  if (isIosUserAgent()) {
     return 'ios';
   }
 
-  if (device.includes('android')) {
+  if (isAndroidUserAgent()) {
     return 'android';
   }
-};
 
-export const waitForElm = (el: HTMLStripeCardElementElement, selector: string): Promise<HTMLElement> => {
-  return new Promise(resolve => {
-    if (el.querySelector(selector) != null) {
-      return resolve(el.querySelector(selector) as HTMLElement);
-    }
-
-    const observer = new MutationObserver(() => {
-      if (el.querySelector(selector) != null) {
-        resolve(el.querySelector(selector) as HTMLElement);
-        observer.disconnect();
-      }
-    });
-
-    observer.observe(el, {
-      childList: true,
-      subtree: true,
-    });
-  });
+  return undefined;
 };

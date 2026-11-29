@@ -327,6 +327,37 @@ describe('StripeExpressCheckoutElement', () => {
     });
   });
 
+  describe('onConfirm handler', () => {
+    it('does not emit confirm when the default confirm action runs', async () => {
+      const element = new StripeExpressCheckoutElement();
+      const emitSpy = vi.spyOn(element.confirm, 'emit');
+
+      mockStripeService.state.loadStripeStatus = 'success';
+      (element as any).clientSecret = 'pi_test_secret';
+
+      await element.initStripe('pk_test_xxx');
+
+      const handlers = mockExpressCheckoutManager.initialize.mock.calls[0]?.[2];
+
+      expect(handlers).toBeDefined();
+
+      const paymentFailed = vi.fn();
+      const confirmEvent = {
+        paymentFailed,
+        expressPaymentType: 'google_pay',
+      } as import('@stripe/stripe-js').StripeExpressCheckoutElementConfirmEvent;
+
+      mockStripeService.getStripe.mockReturnValue({
+        confirmPayment: vi.fn().mockResolvedValue({ paymentIntent: { id: 'pi_test' } }),
+      } as unknown as import('@stripe/stripe-js').Stripe);
+      mockStripeService.getElements.mockReturnValue({} as import('@stripe/stripe-js').StripeElements);
+
+      await handlers!.onConfirm(confirmEvent);
+
+      expect(emitSpy).not.toHaveBeenCalled();
+    });
+  });
+
   describe('defaultConfirmAction', () => {
     it('calls paymentFailed when confirmation throws', async () => {
       const element = new StripeExpressCheckoutElement();
@@ -365,6 +396,36 @@ describe('StripeExpressCheckoutElement', () => {
       await (element as any).defaultConfirmAction(event);
 
       expect(paymentFailed).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('client secret alias', () => {
+    it('stores intentClientSecret in clientSecret and sends it to Stripe.js', async () => {
+      const element = new StripeExpressCheckoutElement();
+
+      element.intentClientSecret = 'pi_alias';
+      mockStripeService.state.loadStripeStatus = 'success';
+
+      expect(element.clientSecret).toBe('pi_alias');
+
+      await element.initStripe('pk_test_xxx');
+
+      expect(mockStripeService.initialize).toHaveBeenCalledWith(
+        'pk_test_xxx',
+        expect.objectContaining({
+          clientSecret: 'pi_alias',
+        }),
+      );
+    });
+
+    it('reinitializes when the client secret changes and a publishable key is known', () => {
+      const element = new StripeExpressCheckoutElement();
+      const init = vi.spyOn(element, 'initStripe').mockResolvedValue(undefined);
+
+      element.publishableKey = 'pk_test_xxx';
+      element.updateClientSecret();
+
+      expect(init).toHaveBeenCalledWith('pk_test_xxx', { stripeAccount: undefined });
     });
   });
 });

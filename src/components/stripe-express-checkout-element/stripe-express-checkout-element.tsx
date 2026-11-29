@@ -86,7 +86,32 @@ export class StripeExpressCheckoutElement {
    *   })
    * ```
    */
-  @Prop() clientSecret?: string;
+  @Prop({ mutable: true }) clientSecret?: string;
+
+  /**
+   * Alias of `clientSecret` for callers that already pass `intent-client-secret`.
+   */
+  @Prop({ mutable: true, attribute: 'intent-client-secret' })
+  get intentClientSecret(): string | undefined {
+    return this.clientSecret;
+  }
+
+  set intentClientSecret(value: string | undefined) {
+    this.clientSecret = value;
+  }
+
+  @Watch('clientSecret')
+  updateClientSecret() {
+    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+
+    if (publishableKey == null || publishableKey === '') {
+      return;
+    }
+
+    void this.initStripe(publishableKey, {
+      stripeAccount: this.stripeAccount,
+    });
+  }
 
   /**
    * Payment amount in cents (e.g., 1099 for $10.99)
@@ -260,11 +285,13 @@ export class StripeExpressCheckoutElement {
   }
 
   /**
-   * Express Checkout confirm event
-   * Fired when user completes the express checkout flow
+   * Express Checkout confirm event for manual handling.
+   * Emitted only when `should-use-default-confirm-action` is false; the default confirm path does
+   * not emit this event. Listen to `defaultConfirmResult` for the built-in confirm outcome.
    * @example
    * ```
    * const element = document.createElement('stripe-express-checkout-element');
+   * element.shouldUseDefaultConfirmAction = false;
    * customElements
    *  .whenDefined('stripe-express-checkout-element')
    *  .then(() => {
@@ -446,11 +473,12 @@ export class StripeExpressCheckoutElement {
     // Initialize express checkout element with event handlers
     await this.expressCheckoutManager.initialize(this.el, elementOptions, {
       onConfirm: async event => {
-        this.confirm.emit(event);
-
         if (this.shouldUseDefaultConfirmAction && this.clientSecret != null && this.clientSecret !== '') {
           await this.defaultConfirmAction(event);
+          return;
         }
+
+        this.confirm.emit(event);
       },
       onClick: event => {
         this.expressCheckoutClick.emit(event);
