@@ -131,6 +131,7 @@ class StripeServiceClass implements IStripeService {
         defaultValues: options?.defaultValues,
       });
       this.store.state.elements = undefined;
+      this.store.state.elementsBoundToClientSecret = false;
     });
   }
 

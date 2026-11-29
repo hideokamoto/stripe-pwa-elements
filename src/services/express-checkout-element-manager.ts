@@ -174,13 +174,6 @@ export class ExpressCheckoutElementManager implements IExpressCheckoutElementMan
   }
 
   /**
-   * Clear error message (triggers reactivity)
-   */
-  clearError(): void {
-    this.store.set('errorMessage', '');
-  }
-
-  /**
    * Unmount express checkout element
    */
   unmount(): void {

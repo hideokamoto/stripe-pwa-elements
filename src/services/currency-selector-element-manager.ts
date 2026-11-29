@@ -5,10 +5,6 @@ import { findElement } from '../utils/element-finder';
 import { onStripeCurrencySelectorChange } from '../utils/stripe-currency-selector-events';
 import { requireStripeElements } from './stripe-init-guards';
 
-type CurrencySelectorInitOptions = StripeCurrencySelectorElementOptions & {
-  clientSecret?: string;
-};
-
 /**
  * Currency Selector Element Manager
  * Manages Stripe Currency Selector Element
@@ -41,7 +37,11 @@ export class CurrencySelectorElementManager implements ICurrencySelectorElementM
    * @param onCurrencyChange - Optional callback when the shopper picks a currency
    * @returns Promise resolving to currency selector element instance
    */
-  async initialize(containerElement: HTMLElement, options?: CurrencySelectorInitOptions, onCurrencyChange?: (currency: string) => void): Promise<StripeCurrencySelectorElement> {
+  async initialize(
+    containerElement: HTMLElement,
+    options?: StripeCurrencySelectorElementOptions,
+    onCurrencyChange?: (currency: string) => void,
+  ): Promise<StripeCurrencySelectorElement> {
     const elements = requireStripeElements(this.stripeService);
 
     if (this.currencySelectorElement != null) {
@@ -49,8 +49,11 @@ export class CurrencySelectorElementManager implements ICurrencySelectorElementM
     }
 
     const currencySelectorElementContainer = await findElement(containerElement, '#currency-selector');
+    const elementOptions: StripeCurrencySelectorElementOptions & { clientSecret?: string } = { ...(options ?? {}) };
 
-    this.currencySelectorElement = elements.create('currencySelector', options ?? {});
+    delete elementOptions.clientSecret;
+
+    this.currencySelectorElement = elements.create('currencySelector', elementOptions);
 
     this.currencySelectorElement.mount(currencySelectorElementContainer);
 
@@ -80,13 +83,6 @@ export class CurrencySelectorElementManager implements ICurrencySelectorElementM
    */
   setError(message: string): void {
     this.store.set('errorMessage', message);
-  }
-
-  /**
-   * Clear error message (triggers reactivity)
-   */
-  clearError(): void {
-    this.store.set('errorMessage', '');
   }
 
   /**

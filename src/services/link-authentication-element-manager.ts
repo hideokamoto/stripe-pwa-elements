@@ -92,13 +92,6 @@ export class LinkAuthenticationElementManager implements ILinkAuthenticationElem
   }
 
   /**
-   * Clear error message (triggers reactivity)
-   */
-  clearError(): void {
-    this.store.set('errorMessage', '');
-  }
-
-  /**
    * Unmount link authentication element
    */
   unmount(): void {

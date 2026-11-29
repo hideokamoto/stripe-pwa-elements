@@ -112,15 +112,10 @@ describe('CardElementManager', () => {
   });
 
   describe('errors', () => {
-    it('should set and clear error messages', () => {
+    it('should set an error message', () => {
       manager.setError('Card declined');
 
       expect(manager.getState().errorMessage).toBe('Card declined');
-
-      manager.clearError();
-
-      expect(manager.getState().errorMessage).toBe('');
-      expect(manager.getState().errorSource).toBeUndefined();
     });
 
     it('should record a change error from the same card field', async () => {

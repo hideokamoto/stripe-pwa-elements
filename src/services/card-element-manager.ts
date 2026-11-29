@@ -89,14 +89,6 @@ export class CardElementManager implements ICardElementManager {
   }
 
   /**
-   * Clear error message (triggers reactivity)
-   */
-  clearError(): void {
-    this.store.set('errorMessage', '');
-    this.store.set('errorSource', undefined);
-  }
-
-  /**
    * Unmount all card elements
    */
   unmount(): void {

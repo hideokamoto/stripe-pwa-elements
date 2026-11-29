@@ -532,6 +532,27 @@ describe('StripeServiceClass', () => {
     });
   });
 
+  describe('elementsBoundToClientSecret', () => {
+    it('is true when Elements are created with a client secret', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+
+      expect(service.state.elementsBoundToClientSecret).toBe(true);
+    });
+
+    it('is false when Elements are created without a client secret', async () => {
+      await service.initialize('pk_test_xxx', { elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
+
+      expect(service.state.elementsBoundToClientSecret).toBe(false);
+    });
+
+    it('is cleared when switching to Checkout Session mode', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
+
+      expect(service.state.elementsBoundToClientSecret).toBe(false);
+    });
+  });
+
   describe('reset', () => {
     it('resets state to initial values', async () => {
       await service.initialize('pk_test_xxx');
@@ -539,6 +560,28 @@ describe('StripeServiceClass', () => {
       service.reset();
 
       expect(mockStore.reset).toHaveBeenCalled();
+    });
+
+    it('reloads Stripe.js after reset even when the store still looks successfully loaded', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret', elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
+
+      service.reset();
+      mockStoreState.stripe = mockStripe;
+      mockStoreState.loadStripeStatus = 'success';
+      mockStoreState.publishableKey = 'pk_test_xxx';
+      mockStoreState.isCheckoutSession = false;
+      vi.mocked(loadStripe).mockClear();
+
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret', elementsOptions: { mode: 'payment', amount: 1000, currency: 'usd' } });
+
+      expect(loadStripe).toHaveBeenCalledTimes(1);
+    });
+
+    it('clears a stored stripeAccount when a later init passes an empty account', async () => {
+      await service.initialize('pk_test_xxx', { stripeAccount: 'acct_xxx' });
+      await service.initialize('pk_test_xxx', { stripeAccount: '' });
+
+      expect(service.state.stripeAccount).toBeUndefined();
     });
   });
 

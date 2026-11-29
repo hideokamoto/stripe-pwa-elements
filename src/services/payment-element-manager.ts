@@ -84,13 +84,6 @@ export class PaymentElementManager implements IPaymentElementManager {
   }
 
   /**
-   * Clear error message (triggers reactivity)
-   */
-  clearError(): void {
-    this.store.set('errorMessage', '');
-  }
-
-  /**
    * Unmount payment element
    */
   unmount(): void {
