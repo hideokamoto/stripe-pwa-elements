@@ -1,6 +1,14 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
-import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions } from '../../interfaces';
+import {
+  StripeDidLoadedHandler,
+  StripeLoadedEvent,
+  ProgressStatus,
+  IntentType,
+  DefaultFormSubmitResult,
+  InitStripeOptions,
+  type Appearance,
+} from '../../interfaces';
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
@@ -8,7 +16,7 @@ import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-faile
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { confirmCheckoutSession, confirmPaymentOrSetup, isSubmitButtonDisabled, buildSubmitEventProps } from './stripe-payment-element.helpers';
 
-import type { Appearance, Stripe, StripeElements, StripeCheckoutElementsSdk } from '@stripe/stripe-js';
+import type { Stripe, StripeElements, StripeCheckoutElementsSdk } from '@stripe/stripe-js';
 import type { StripeCheckoutConfirmResult } from '../../interfaces';
 
 /**
