@@ -188,9 +188,9 @@ Express Checkout with Apple Pay, Google Pay, Link, and more.
 
 [Documentation](https://github.com/hideokamoto/stripe-pwa-elements/blob/main/src/components/stripe-express-checkout-element/readme.md)
 
-### `<stripe-payment-request-button>`
+### `<stripe-payment-request-button>` (deprecated)
 
-(Beta) Payment Request API button (Apple Pay / Google Pay).
+Payment Request API button (Apple Pay / Google Pay). Prefer `<stripe-express-checkout-element>` for new integrations.
 
 [Documentation](https://github.com/hideokamoto/stripe-pwa-elements/blob/main/src/components/stripe-payment-request-button/readme.md)
 

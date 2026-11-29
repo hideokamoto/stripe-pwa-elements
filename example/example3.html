@@ -85,13 +85,19 @@
   customElements.whenDefined('stripe-payment-element')
     .then(() => {
       const element = document.querySelector('stripe-payment-element');
-      element.addEventListener('defaultFormSubmitResult', async (props) => {
-        const { detail } = props;
-        if (detail instanceof Error) {
-          console.error('Payment failed:', detail);
+      element.addEventListener('formSubmit', async (props) => {
+        const { detail: { stripe, elements } } = props;
+        const { error } = await stripe.confirmPayment({
+          elements,
+          confirmParams: { return_url: window.location.href },
+          redirect: 'if_required',
+        });
+        if (error) {
+          console.error('Payment failed:', error);
+          element.setErrorMessage(error.message);
           element.updateProgress('failure');
         } else {
-          console.log('Payment succeeded:', detail);
+          console.log('Payment succeeded');
           element.updateProgress('success');
         }
       });
@@ -213,8 +219,8 @@ app.post('/create-payment-intent', async (req, res) => {
         /**
          * Wait for custom element to be defined, then set up event listener
          *
-         * This example demonstrates using the Payment Element with
-         * default submit handling.
+         * This example uses custom submit handling
+         * (`should-use-default-form-submit-action="false"`).
          **/
         customElements.whenDefined('stripe-payment-element')
             .then(() => {
