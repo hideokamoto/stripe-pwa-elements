@@ -624,7 +624,6 @@ export namespace Components {
     }
     /**
      * @deprecated `stripe-payment-request-button` is deprecated and will be removed in a future release.
-     * `stripe.paymentRequest()` is being removed in Stripe.js 9.x (deprecated as of 2025-09-30 / 2026-03-25).
      * Please migrate to `<stripe-express-checkout-element>` which supports Apple Pay, Google Pay, Link, PayPal,
      * and more via the modern Express Checkout Element API.
      * Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/guides/migrate-payment-request-button-to-express-checkout/
@@ -963,7 +962,6 @@ declare global {
     }
     /**
      * @deprecated `stripe-payment-request-button` is deprecated and will be removed in a future release.
-     * `stripe.paymentRequest()` is being removed in Stripe.js 9.x (deprecated as of 2025-09-30 / 2026-03-25).
      * Please migrate to `<stripe-express-checkout-element>` which supports Apple Pay, Google Pay, Link, PayPal,
      * and more via the modern Express Checkout Element API.
      * Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/guides/migrate-payment-request-button-to-express-checkout/
@@ -1566,7 +1564,6 @@ declare namespace LocalJSX {
     }
     /**
      * @deprecated `stripe-payment-request-button` is deprecated and will be removed in a future release.
-     * `stripe.paymentRequest()` is being removed in Stripe.js 9.x (deprecated as of 2025-09-30 / 2026-03-25).
      * Please migrate to `<stripe-express-checkout-element>` which supports Apple Pay, Google Pay, Link, PayPal,
      * and more via the modern Express Checkout Element API.
      * Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/guides/migrate-payment-request-button-to-express-checkout/
@@ -1826,7 +1823,6 @@ declare module "@stencil/core" {
             "stripe-payment-element": LocalJSX.IntrinsicElements["stripe-payment-element"] & JSXBase.HTMLAttributes<HTMLStripePaymentElementElement>;
             /**
              * @deprecated `stripe-payment-request-button` is deprecated and will be removed in a future release.
-             * `stripe.paymentRequest()` is being removed in Stripe.js 9.x (deprecated as of 2025-09-30 / 2026-03-25).
              * Please migrate to `<stripe-express-checkout-element>` which supports Apple Pay, Google Pay, Link, PayPal,
              * and more via the modern Express Checkout Element API.
              * Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/guides/migrate-payment-request-button-to-express-checkout/

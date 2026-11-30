@@ -131,9 +131,13 @@ Used in production as the web layer of [`@capacitor-community/stripe`](https://g
 npm install stripe-pwa-elements
 ```
 
-### Upgrading from Stripe.js 8
+### Upgrading from Stripe.js 9
 
-This package now uses Stripe.js 9 (Dahlia). Component methods and event names are unchanged, but Stripe objects exposed through events follow the [Dahlia breaking changes](https://docs.stripe.com/changelog/dahlia):
+This package loads Stripe.js 10 (Endive). Use `https://js.stripe.com/endive/stripe.js` if you load the SDK manually. The deprecated Payment Request Button now displays a localized Pay button.
+
+### Upgrading from Stripe.js 8 to 9
+
+Stripe.js 9 introduced Dahlia. Component methods and event names are unchanged, but Stripe objects exposed through events follow the [Dahlia breaking changes](https://docs.stripe.com/changelog/dahlia):
 
 - Replace direct `stripe.initCheckout()` calls and `StripeCheckout` imports with `initCheckoutElementsSdk()` and `StripeCheckoutElementsSdk`. The component's `initStripeWithCheckoutSession()` handles this internally.
 - Handle the Promise returned by `elements.update()` and replace boolean `layout.radios` options with supported string values.

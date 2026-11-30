@@ -126,15 +126,12 @@ describe('stripe-payment-request-button', () => {
         html: `<stripe-payment-request-button></stripe-payment-request-button>`,
       });
 
-      // Simulate having a mounted element
-      const mockUnmount = vi.fn();
-      (page.rootInstance as any).paymentRequestElement = { unmount: mockUnmount };
+      (page.rootInstance as any).showWallet = vi.fn();
       (page.rootInstance as any).stripe = {};
 
       page.rootInstance.disconnectedCallback();
 
-      expect(mockUnmount).toHaveBeenCalled();
-      expect((page.rootInstance as any).paymentRequestElement).toBeUndefined();
+      expect((page.rootInstance as any).showWallet).toBeUndefined();
       expect((page.rootInstance as any).stripe).toBeUndefined();
     });
 
@@ -150,6 +147,27 @@ describe('stripe-payment-request-button', () => {
   });
 
   describe('Methods', () => {
+    it.each([true, false])('presents the wallet with showButton=%s', async showButton => {
+      const page = await newSpecPage({
+        components: [StripePaymentRequestButton],
+        html: '<stripe-payment-request-button></stripe-payment-request-button>',
+      });
+      const request = { canMakePayment: vi.fn().mockResolvedValue({ applePay: true }), show: vi.fn() };
+      page.rootInstance.stripe = { paymentRequest: () => request };
+      await page.rootInstance.initElement(showButton);
+      await page.waitForChanges();
+
+      const button = page.root.querySelector('button');
+      if (showButton) {
+        expect(request.show).not.toHaveBeenCalled();
+        expect(button.type).toBe('button');
+        button.click();
+      } else {
+        expect(button).toBeNull();
+      }
+      expect(request.show).toHaveBeenCalledTimes(1);
+    });
+
     it('should set payment request option via setPaymentRequestOption', async () => {
       const page = await newSpecPage({
         components: [StripePaymentRequestButton],

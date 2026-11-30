@@ -1,3 +1,10 @@
 :host {
   display: block;
 }
+
+stripe-payment-request-button #payment-request-button > button {
+  width: 100%;
+  min-height: 44px;
+  font: inherit;
+  cursor: pointer;
+}
