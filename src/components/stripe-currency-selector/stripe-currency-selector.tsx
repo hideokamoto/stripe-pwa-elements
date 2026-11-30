@@ -48,7 +48,7 @@ export class StripeCurrencySelector {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (!publishableKey) {
       return;

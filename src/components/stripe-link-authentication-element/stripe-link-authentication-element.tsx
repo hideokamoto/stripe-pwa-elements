@@ -27,6 +27,9 @@ export class StripeLinkAuthenticationElement {
   // Injected dependencies
   private stripeService!: IStripeService;
   private linkAuthenticationElementManager!: ILinkAuthenticationElementManager;
+
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
   private emailChangeUnsubscribe?: () => void;
 
   /**
@@ -53,7 +56,7 @@ export class StripeLinkAuthenticationElement {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (!publishableKey) {
       return;
@@ -117,6 +120,11 @@ export class StripeLinkAuthenticationElement {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { publishableKey, options };
+      return;
+    }
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -293,8 +301,14 @@ export class StripeLinkAuthenticationElement {
       this.linkAuthenticationElementManager = serviceFactory.createLinkAuthenticationElementManager(this.stripeService);
     }
 
-    if (this.publishableKey) {
-      this.initStripe(this.publishableKey, {
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending != null) {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else if (this.publishableKey) {
+      void this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,
       });
     }

@@ -321,4 +321,26 @@ describe('stripe-link-authentication-element unit tests', () => {
       expect(mockLinkAuthenticationElementManager.onChange).toHaveBeenCalledTimes(2);
     });
   });
+
+  describe('initStripe before componentWillLoad', () => {
+    it('applies the key after the service is created with elementsGroup', async () => {
+      const element = new StripeLinkAuthenticationElement();
+
+      element.elementsGroup = 'checkout-block';
+
+      await element.initStripe('pk_test_early');
+
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      await vi.waitFor(() => {
+        expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_early', {
+          stripeAccount: undefined,
+          applicationName: 'stripe-pwa-elements',
+        });
+      });
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+  });
 });

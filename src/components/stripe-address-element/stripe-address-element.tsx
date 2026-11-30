@@ -36,6 +36,9 @@ export class StripeAddressElement {
   private stripeService!: IStripeService;
   private addressElementManager!: IAddressElementManager;
 
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
+
   // Form submit listener reference for cleanup
   private formSubmitListener?: (event: Event) => void;
 
@@ -78,6 +81,11 @@ export class StripeAddressElement {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { publishableKey, options };
+      return;
+    }
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -198,7 +206,7 @@ export class StripeAddressElement {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (publishableKey == null || publishableKey === '') {
       return;
@@ -334,8 +342,14 @@ export class StripeAddressElement {
       this.addressElementManager = serviceFactory.createAddressElementManager(this.stripeService);
     }
 
-    if (this.publishableKey != null && this.publishableKey !== '') {
-      this.initStripe(this.publishableKey, {
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending != null) {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else if (this.publishableKey != null && this.publishableKey !== '') {
+      void this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,
       });
     }

@@ -1,14 +1,6 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
-import {
-  StripeDidLoadedHandler,
-  StripeLoadedEvent,
-  ProgressStatus,
-  IntentType,
-  DefaultFormSubmitResult,
-  InitStripeOptions,
-  type Appearance,
-} from '../../interfaces';
+import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions, type Appearance } from '../../interfaces';
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
@@ -65,6 +57,11 @@ export class StripePaymentElement {
   // Incremented on every initStripe call so that a superseded call stops after its awaits
   private initGeneration = 0;
 
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?:
+    | { kind: 'payment'; publishableKey: string; options?: InitStripeOptions }
+    | { kind: 'checkout'; publishableKey: string; checkoutSessionClientSecret: string; options?: InitCheckoutSessionOptions };
+
   /**
    * Default submit handle type.
    * If you want to use `setupIntent`, should update this attribute.
@@ -107,6 +104,11 @@ export class StripePaymentElement {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { kind: 'payment', publishableKey, options };
+      return;
+    }
+
     const generation = ++this.initGeneration;
 
     await this.stripeService.initialize(publishableKey, {
@@ -142,6 +144,11 @@ export class StripePaymentElement {
    */
   @Method()
   public async initStripeWithCheckoutSession(publishableKey: string, checkoutSessionClientSecret: string, options?: InitCheckoutSessionOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { kind: 'checkout', publishableKey, checkoutSessionClientSecret, options };
+      return;
+    }
+
     const generation = ++this.initGeneration;
 
     await this.stripeService.initializeWithCheckoutSession(publishableKey, checkoutSessionClientSecret, {
@@ -208,7 +215,7 @@ export class StripePaymentElement {
   updatePublishableKey(publishableKey: string) {
     const options: InitStripeOptions = {};
 
-    options.stripeAccount = this.stripeService.state.stripeAccount;
+    options.stripeAccount = this.stripeService?.state.stripeAccount ?? this.stripeAccount;
     const hasOptionValue = Object.values(options).filter(value => value != null && value !== '').length > 0;
 
     if (this.hasCheckoutSessionClientSecret()) {
@@ -231,7 +238,7 @@ export class StripePaymentElement {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (publishableKey == null || publishableKey === '') {
       return;
@@ -641,7 +648,17 @@ export class StripePaymentElement {
       this.paymentElementManager = serviceFactory.createPaymentElementManager(this.stripeService);
     }
 
-    this.startStripe();
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending?.kind === 'checkout') {
+      void this.initStripeWithCheckoutSession(pending.publishableKey, pending.checkoutSessionClientSecret, pending.options);
+    } else if (pending?.kind === 'payment') {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else {
+      this.startStripe();
+    }
   }
 
   /**

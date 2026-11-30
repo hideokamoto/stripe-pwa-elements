@@ -53,7 +53,7 @@ export class StripeExpressCheckoutElement {
   updatePublishableKey(publishableKey: string) {
     const options: InitStripeOptions = {};
 
-    options.stripeAccount = this.stripeService.state.stripeAccount;
+    options.stripeAccount = this.stripeService?.state.stripeAccount ?? this.stripeAccount;
     const hasOptionValue = Object.values(options).filter(Boolean).length > 0;
 
     this.initStripe(publishableKey, hasOptionValue ? options : undefined);
@@ -66,7 +66,13 @@ export class StripeExpressCheckoutElement {
   @Prop() stripeAccount: string;
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    this.initStripe(this.stripeService.state.publishableKey, {
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
+
+    if (publishableKey == null || publishableKey === '') {
+      return;
+    }
+
+    this.initStripe(publishableKey, {
       stripeAccount: stripeAccount,
     });
   }
@@ -111,7 +117,7 @@ export class StripeExpressCheckoutElement {
 
   @Watch('clientSecret')
   updateClientSecret() {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (publishableKey == null || publishableKey === '') {
       return;
