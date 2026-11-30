@@ -20,6 +20,14 @@ vi.mock('../../../utils/i18n', () => ({
   },
 }));
 
+function mountCardElement(): StripeCardElement {
+  const element = new StripeCardElement();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 /**
  * Unit tests for StripeCardElement component
  *
@@ -82,7 +90,7 @@ describe('stripe-card-element unit tests', () => {
     let element: StripeCardElement;
 
     beforeEach(() => {
-      element = new StripeCardElement();
+      element = mountCardElement();
       element.initStripe = vi.fn();
     });
 
@@ -114,7 +122,7 @@ describe('stripe-card-element unit tests', () => {
     let element: StripeCardElement;
 
     beforeEach(() => {
-      element = new StripeCardElement();
+      element = mountCardElement();
     });
 
     it('should set the certain error message', async () => {
@@ -129,7 +137,7 @@ describe('stripe-card-element unit tests', () => {
     let element: StripeCardElement;
 
     beforeEach(() => {
-      element = new StripeCardElement();
+      element = mountCardElement();
 
       // Mock element.el.querySelector for form submission listener
       const mockFormElement = {
@@ -206,7 +214,7 @@ describe('stripe-card-element unit tests', () => {
     let element: StripeCardElement;
 
     beforeEach(() => {
-      element = new StripeCardElement();
+      element = mountCardElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxxx';
     });
@@ -259,7 +267,7 @@ describe('stripe-card-element unit tests', () => {
     let element: StripeCardElement;
 
     beforeEach(() => {
-      element = new StripeCardElement();
+      element = mountCardElement();
       element.initStripe = vi.fn();
     });
 
@@ -311,7 +319,7 @@ describe('stripe-card-element unit tests', () => {
     let element: StripeCardElement;
 
     beforeEach(() => {
-      element = new StripeCardElement();
+      element = mountCardElement();
     });
 
     it('resets a successful progress so a fresh payment can be submitted', () => {
@@ -331,7 +339,7 @@ describe('stripe-card-element unit tests', () => {
 
   describe('manual formSubmit flow', () => {
     it('emits formSubmit without running default confirm when shouldUseDefaultFormSubmitAction is false', async () => {
-      const element = new StripeCardElement();
+      const element = mountCardElement();
       let submit: (event: Event) => Promise<void> = async () => undefined;
 
       element.stripeLoaded = { emit: vi.fn() } as any;
@@ -360,7 +368,7 @@ describe('stripe-card-element unit tests', () => {
 
   describe('default submit without a client secret', () => {
     it('does not emit formSubmit or mark success', async () => {
-      const element = new StripeCardElement();
+      const element = mountCardElement();
       let submit: (event: Event) => Promise<void> = async () => undefined;
 
       element.stripeLoaded = { emit: vi.fn() } as any;
@@ -390,17 +398,53 @@ describe('stripe-card-element unit tests', () => {
 
   describe('stripeLoadFailed', () => {
     it('emits when Stripe.js failed to load', async () => {
-      const element = new StripeCardElement();
+      const element = mountCardElement();
       const emit = vi.fn();
+      const loadError = new Error('Network error');
 
       element.stripeLoadFailed = { emit } as any;
       mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.state.loadError = loadError;
       mockStripeService.initialize.mockImplementation(async () => undefined);
 
       await element.initStripe('pk_test_xxx');
 
-      expect(emit).toHaveBeenCalled();
+      expect(emit).toHaveBeenCalledWith(loadError);
       expect(mockCardElementManager.initialize).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('initStripe before componentWillLoad', () => {
+    it('applies the key after the service is created with elementsGroup', async () => {
+      const element = new StripeCardElement();
+
+      element.elementsGroup = 'checkout-block';
+
+      await element.initStripe('pk_test_early');
+
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      await vi.waitFor(() => {
+        expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_early', {
+          stripeAccount: undefined,
+          applicationName: 'stripe-pwa-elements',
+        });
+      });
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('applies setErrorMessage after the manager is created', async () => {
+      const element = new StripeCardElement();
+
+      await element.setErrorMessage('Card declined');
+
+      expect(mockCardElementManager.setError).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      expect(mockCardElementManager.setError).toHaveBeenCalledWith('Card declined');
     });
   });
 });

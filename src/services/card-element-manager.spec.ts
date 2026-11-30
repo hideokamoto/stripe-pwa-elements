@@ -70,7 +70,7 @@ describe('CardElementManager', () => {
     it('should throw when stripe service is not initialized', async () => {
       mockStripeService.getElements.mockReturnValue(undefined);
 
-      await expect(manager.initialize(containerWithMountPoints())).rejects.toThrow('StripeService not initialized. Call StripeService.initialize() first.');
+      await expect(manager.initialize(containerWithMountPoints())).rejects.toThrow('Stripe is not initialized. Call initialize() first.');
     });
 
     it('should create and mount card number, expiry and CVC elements', async () => {

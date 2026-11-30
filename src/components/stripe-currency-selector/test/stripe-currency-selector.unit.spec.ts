@@ -20,6 +20,14 @@ vi.mock('../../../utils/i18n', () => ({
   },
 }));
 
+function mountCurrencySelector(): StripeCurrencySelector {
+  const element = new StripeCurrencySelector();
+
+  element.componentWillLoad();
+
+  return element;
+}
+
 /**
  * Unit tests for StripeCurrencySelector component
  *
@@ -79,7 +87,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -126,7 +134,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -153,7 +161,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock currency selector element with 'on' method
       const mockCurrencySelectorElement = {
@@ -228,7 +236,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -280,7 +288,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -322,7 +330,7 @@ describe('stripe-currency-selector unit tests', () => {
     let element: StripeCurrencySelector;
 
     beforeEach(() => {
-      element = new StripeCurrencySelector();
+      element = mountCurrencySelector();
 
       // Mock element.el (host element) using defineProperty
       Object.defineProperty(element, 'el', {
@@ -357,22 +365,24 @@ describe('stripe-currency-selector unit tests', () => {
 
   describe('stripeLoadFailed', () => {
     it('emits when Stripe.js failed to load', async () => {
-      const element = new StripeCurrencySelector();
+      const element = mountCurrencySelector();
       const emit = vi.fn();
+      const loadError = new Error('Network error');
 
       element.stripeLoadFailed = { emit } as any;
       mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.state.loadError = loadError;
       mockStripeService.initialize.mockImplementation(async () => undefined);
 
       await element.initStripe('pk_test_xxx');
 
-      expect(emit).toHaveBeenCalled();
+      expect(emit).toHaveBeenCalledWith(loadError);
     });
   });
 
   describe('checkout session client secret alias', () => {
     it('stores checkoutSessionClientSecret in clientSecret and passes it to initialize', async () => {
-      const element = new StripeCurrencySelector();
+      const element = mountCurrencySelector();
 
       element.checkoutSessionClientSecret = 'cs_alias';
       mockStripeService.state.loadStripeStatus = 'success';
@@ -386,6 +396,40 @@ describe('stripe-currency-selector unit tests', () => {
         applicationName: 'stripe-pwa-elements',
         clientSecret: 'cs_alias',
       });
+    });
+  });
+
+  describe('initStripe before componentWillLoad', () => {
+    it('applies the key after the service is created with elementsGroup', async () => {
+      const element = new StripeCurrencySelector();
+
+      element.elementsGroup = 'checkout-block';
+
+      await element.initStripe('pk_test_early');
+
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      await vi.waitFor(() => {
+        expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_early', {
+          stripeAccount: undefined,
+          applicationName: 'stripe-pwa-elements',
+        });
+      });
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('applies setErrorMessage after the manager is created', async () => {
+      const element = new StripeCurrencySelector();
+
+      await element.setErrorMessage('Invalid currency');
+
+      expect(mockCurrencySelectorElementManager.setError).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      expect(mockCurrencySelectorElementManager.setError).toHaveBeenCalledWith('Invalid currency');
     });
   });
 });

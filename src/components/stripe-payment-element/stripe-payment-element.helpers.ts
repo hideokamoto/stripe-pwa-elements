@@ -1,6 +1,5 @@
-import type { Stripe, StripeElements, StripeCheckoutElementsSdk, StripeCheckoutConfirmResult, ConfirmPaymentData, ConfirmSetupData } from '@stripe/stripe-js';
+import type { Stripe, StripeElements, StripeCheckoutElementsSdk, ConfirmPaymentData, ConfirmSetupData } from '@stripe/stripe-js';
 import type { IntentType, ProgressStatus } from '../../interfaces';
-import { confirmCheckoutActions } from '../../utils/checkout-confirm';
 import { StripeAPIError } from '../../utils/error';
 import type { PaymentElementSubmitEvent } from './stripe-payment-element';
 
@@ -70,22 +69,6 @@ export const confirmPaymentOrSetup = async (stripe: Stripe, elements: StripeElem
 
   return result;
 };
-
-/**
- * Confirm a Checkout Session payment using the checkout actions.
- *
- * Stripe requires exactly one of `returnUrl` (confirm argument) or the session's `return_url`, and the client
- * cannot tell which one a session has (`getSession()` does not expose it). The shared implementation passes
- * `returnUrl` first and retries without it when Stripe rejects it because the session already has
- * `return_url`. See `confirmCheckoutActions` for the full behavior and error classification.
- * @param checkout the Stripe Checkout instance
- * @param returnUrl URL Stripe should redirect back to when the session has no `return_url`
- * @param email customer email, required when the session was created without `customer_email` or `customer`
- * @returns the confirmation result
- * @throws StripeAPIError when loading actions or confirming fails
- */
-export const confirmCheckoutSession = async (checkout: StripeCheckoutElementsSdk, returnUrl: string, email?: string): Promise<StripeCheckoutConfirmResult> =>
-  confirmCheckoutActions(checkout, returnUrl, email);
 
 /**
  * Resolve the mode-specific properties for a submit event.

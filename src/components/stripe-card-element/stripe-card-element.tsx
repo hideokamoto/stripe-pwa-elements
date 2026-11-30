@@ -17,6 +17,7 @@ import { StripeAPIError } from '../../utils/error';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { buildInitStripeOptionsFromAccount, confirmCardIntent } from './stripe-card-element.helpers';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 @Component({
@@ -28,8 +29,14 @@ export class StripeCardElement {
   @Element() el: HTMLStripeCardElementElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private cardElementManager: ICardElementManager;
+  private stripeService!: IStripeService;
+
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
+
+  /** setErrorMessage called before the manager exists */
+  private pendingErrorMessage?: string;
+  private cardElementManager!: ICardElementManager;
 
   /**
    * Default submit handle type.
@@ -78,12 +85,17 @@ export class StripeCardElement {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { publishableKey, options };
+      return;
+    }
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
     });
 
-    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+    emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -158,6 +170,11 @@ export class StripeCardElement {
    */
   @Method()
   public async setErrorMessage(errorMessage: string) {
+    if (this.cardElementManager == null) {
+      this.pendingErrorMessage = errorMessage;
+      return this;
+    }
+
     this.cardElementManager.setError(errorMessage);
     return this;
   }
@@ -182,7 +199,7 @@ export class StripeCardElement {
   @Prop() stripeAccount: string;
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (publishableKey == null || publishableKey === '') {
       return;
@@ -198,6 +215,11 @@ export class StripeCardElement {
    * For wrapper library (like Capacitor)
    */
   @Prop() applicationName = 'stripe-pwa-elements';
+
+  /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() elementsGroup?: string;
 
   /**
    * Show the form label
@@ -290,7 +312,7 @@ export class StripeCardElement {
   /**
    * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
    */
-  @Event() stripeLoadFailed: EventEmitter<void>;
+  @Event() stripeLoadFailed: EventEmitter<unknown>;
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
       stripe: this.stripeService.getStripe(),
@@ -378,7 +400,7 @@ export class StripeCardElement {
       return;
     }
 
-    if (['success', 'loading'].includes(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
       return;
     }
 
@@ -408,20 +430,30 @@ export class StripeCardElement {
     }
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.cardElementManager = serviceFactory.createCardElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
   componentWillLoad() {
-    if (this.publishableKey != null && this.publishableKey !== '') {
-      this.initStripe(this.publishableKey, buildInitStripeOptionsFromAccount(this.stripeAccount));
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.cardElementManager = serviceFactory.createCardElementManager(this.stripeService);
+    }
+
+    if (this.pendingErrorMessage != null) {
+      this.cardElementManager.setError(this.pendingErrorMessage);
+      this.pendingErrorMessage = undefined;
+    }
+
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending != null) {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else if (this.publishableKey != null && this.publishableKey !== '') {
+      void this.initStripe(this.publishableKey, buildInitStripeOptionsFromAccount(this.stripeAccount));
     }
   }
 

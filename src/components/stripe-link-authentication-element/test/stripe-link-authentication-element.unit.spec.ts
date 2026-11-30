@@ -270,14 +270,16 @@ describe('stripe-link-authentication-element unit tests', () => {
     it('emits when Stripe.js failed to load', async () => {
       const element = mountLinkElement();
       const emit = vi.fn();
+      const loadError = new Error('Network error');
 
       element.stripeLoadFailed = { emit } as any;
       mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.state.loadError = loadError;
       mockStripeService.initialize.mockImplementation(async () => undefined);
 
       await element.initStripe('pk_test_xxx');
 
-      expect(emit).toHaveBeenCalled();
+      expect(emit).toHaveBeenCalledWith(loadError);
     });
   });
 
@@ -317,6 +319,28 @@ describe('stripe-link-authentication-element unit tests', () => {
 
       expect(unsubscribe).toHaveBeenCalledTimes(1);
       expect(mockLinkAuthenticationElementManager.onChange).toHaveBeenCalledTimes(2);
+    });
+  });
+
+  describe('initStripe before componentWillLoad', () => {
+    it('applies the key after the service is created with elementsGroup', async () => {
+      const element = new StripeLinkAuthenticationElement();
+
+      element.elementsGroup = 'checkout-block';
+
+      await element.initStripe('pk_test_early');
+
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      await vi.waitFor(() => {
+        expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_early', {
+          stripeAccount: undefined,
+          applicationName: 'stripe-pwa-elements',
+        });
+      });
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
     });
   });
 });

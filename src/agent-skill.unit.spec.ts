@@ -107,6 +107,14 @@ describe('Agent Skill stays in step with the library', () => {
     expect(source).not.toMatch(/createElement\('stripe-payment-request-button'\)/);
   });
 
+  it('default Payment Element submit recipe does not call updateProgress', () => {
+    const recipe = skillMd.split('### 1. Payment Element — default submit')[1]?.split('### 2. Payment Element — manual submit')[0] ?? '';
+    const codeBlock = recipe.match(/```html[\s\S]*?```/)?.[0] ?? '';
+
+    expect(codeBlock).not.toContain('updateProgress');
+    expect(skillMd.split('### 2. Payment Element — manual submit')[1] ?? '').toContain('updateProgress');
+  });
+
   it('payment flows guide documents return-url', () => {
     const en = read(join(repoRoot, 'docs', 'src', 'content', 'docs', 'en', 'guides', 'payment-flows.md'));
     const ja = read(join(repoRoot, 'docs', 'src', 'content', 'docs', 'guides', 'payment-flows.md'));

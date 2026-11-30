@@ -9,6 +9,7 @@ one page per element:
 | `card.html` | `<stripe-card-element>` | Card number / expiry / CVC with a real PaymentIntent confirm flow |
 | `address.html` | `<stripe-address-element>` | Billing address form — submit to see the `formSubmit` payload |
 | `express-checkout.html` | `<stripe-express-checkout-element>` | Apple Pay / Google Pay / Link (device-dependent), PaymentIntent-backed |
+| `payment.html` | `<stripe-payment-element>` | Unified payment form with a real PaymentIntent confirm flow |
 
 ## Try it
 
@@ -32,7 +33,7 @@ https://codesandbox.io/p/devbox/github/hideokamoto/stripe-pwa-elements/tree/main
 
 ## What these demos exercise
 
-Each page's JS (`card.js`, `address.js`, `express-checkout.js`) shows the wiring a
+Each page's JS (`card.js`, `address.js`, `express-checkout.js`, `payment.js`) shows the wiring a
 production bundler integration uses (see `docs/guides/bundler-integration`):
 
 ```js
@@ -49,7 +50,7 @@ import 'stripe-pwa-elements/dist/stripe-elements/stripe-elements.esm.js';
 > (`stripe.elements()` was created without a clientSecret). This is fixed in
 > v4.0.1, so per-component imports now work; these demos still use the
 > self-registering `stripe-elements.esm.js` bundle — the same file the
-> `unpkg` field points at — and do not include a Payment Element page yet.
+> `unpkg` field points at. The Payment Element demo is `payment.html`.
 
 ## Where the keys come from
 

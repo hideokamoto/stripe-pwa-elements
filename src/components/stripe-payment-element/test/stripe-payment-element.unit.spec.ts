@@ -1,4 +1,7 @@
 import { StripePaymentElement } from '../stripe-payment-element';
+import { StripeCardElement } from '../../stripe-card-element/stripe-card-element';
+import { StripeCurrencySelector } from '../../stripe-currency-selector/stripe-currency-selector';
+import { StripeExpressCheckoutElement } from '../../stripe-express-checkout-element/stripe-express-checkout-element';
 import { confirmPaymentOrSetup } from '../stripe-payment-element.helpers';
 import type { IStripeService, IPaymentElementManager } from '../../../services/interfaces';
 import * as factoryModule from '../../../services/factory';
@@ -491,6 +494,33 @@ describe('stripe-payment-element unit tests', () => {
       expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
     });
 
+    it('passes elementsGroup from stripe-card-element to createStripeService', () => {
+      const element = new StripeCardElement();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('passes elementsGroup from stripe-express-checkout-element to createStripeService', () => {
+      const element = new StripeExpressCheckoutElement();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('passes elementsGroup from stripe-currency-selector to createStripeService', () => {
+      const element = new StripeCurrencySelector();
+
+      element.elementsGroup = 'checkout-block';
+      element.componentWillLoad();
+
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
     it('mounts again when reconnected after Stripe has loaded', async () => {
       const element = mountPaymentElement();
 
@@ -535,14 +565,62 @@ describe('stripe-payment-element unit tests', () => {
     it('emits when Stripe.js failed to load', async () => {
       const element = mountPaymentElement();
       const emit = vi.fn();
+      const loadError = new Error('Network error');
 
       element.stripeLoadFailed = { emit } as any;
       mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.state.loadError = loadError;
 
       await element.initStripe('pk_test_xxx');
 
-      expect(emit).toHaveBeenCalled();
+      expect(emit).toHaveBeenCalledWith(loadError);
       expect(mockPaymentElementManager.initialize).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('initStripe before componentWillLoad', () => {
+    it('applies the key after the service is created with elementsGroup', async () => {
+      const element = new StripePaymentElement();
+
+      (element as any).elementsGroup = 'checkout-block';
+
+      await element.initStripe('pk_test_early');
+
+      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      await vi.waitFor(() => {
+        expect(mockStripeService.initialize).toHaveBeenCalledWith(
+          'pk_test_early',
+          expect.objectContaining({
+            applicationName: 'stripe-pwa-elements',
+          }),
+        );
+      });
+      expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
+    });
+
+    it('applies a Checkout Session init after the service is created', async () => {
+      const element = new StripePaymentElement();
+
+      mockStripeService.initializeWithCheckoutSession = vi.fn().mockResolvedValue(undefined);
+
+      await element.initStripeWithCheckoutSession('pk_test_early', 'cs_test_secret');
+
+      expect(mockStripeService.initializeWithCheckoutSession).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      await vi.waitFor(() => {
+        expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith(
+          'pk_test_early',
+          'cs_test_secret',
+          expect.objectContaining({
+            applicationName: 'stripe-pwa-elements',
+          }),
+        );
+      });
     });
   });
 });

@@ -22,8 +22,9 @@ Open the live demo in CodeSandbox (Stripe test mode, no setup or API keys needed
 - `<stripe-card-element>` — card number / expiry / CVC with a PaymentIntent confirm flow
 - `<stripe-address-element>` — billing address form
 - `<stripe-express-checkout-element>` — Apple Pay / Google Pay / Link (device-dependent)
+- `<stripe-payment-element>` — unified payment form with a PaymentIntent confirm flow
 
-There is no `<stripe-payment-element>` demo yet. See [`examples/codesandbox`](examples/codesandbox) for details.
+See [`examples/codesandbox`](examples/codesandbox) for details.
 
 ## Used in production
 

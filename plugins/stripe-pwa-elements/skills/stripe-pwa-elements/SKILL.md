@@ -156,7 +156,7 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
 - `setErrorMessage(message)` — show an inline error.
 - `stripeLoaded` event — fires with `{ stripe }` once Stripe.js is ready.
 - `stripeLoadFailed` event — fires when Stripe.js fails to load (all Stripe-backed elements except
-  `<stripe-payment-sheet>`, which uses `paymentSheetFailedToLoad`).
+  `<stripe-payment-sheet>`, which uses `paymentSheetFailedToLoad`). The `stripeLoadFailed` detail is the load error.
 
 `applicationName` and `stripe-account` (Connect) props are available on every
 Stripe-backed component. i18n (English, Japanese, Portuguese, Brazilian Portuguese) is auto-detected from
@@ -164,8 +164,9 @@ the browser (`pt` falls back to `pt-BR`, then English).
 
 When multiple Stripe-backed components on one page must share a single Stripe.js
 Elements group (for example address plus payment), set the same `elements-group` on
-`<stripe-payment-element>`, `<stripe-address-element>`, and
-`<stripe-link-authentication-element>`. On `<stripe-payment-element>`, optional
+`<stripe-payment-element>`, `<stripe-address-element>`,
+`<stripe-link-authentication-element>`, `<stripe-card-element>`,
+`<stripe-express-checkout-element>`, and `<stripe-currency-selector>`. A peer that calls `initStripe` without a client secret does not leave Checkout Session mode on that shared service. Passing a different client secret does. On `<stripe-payment-element>`, optional
 `return-url` overrides the return URL used by default PaymentIntent / SetupIntent
 confirm (otherwise the current page URL is used). Pair it with a return page that reads
 `redirect_status` and `payment_intent` query params (see repo `example/return.html`).
@@ -198,10 +199,8 @@ Simplest path. The component calls `stripe.confirmPayment()` and emits the resul
     const el = document.querySelector('stripe-payment-element');
     el.addEventListener('defaultFormSubmitResult', ({ detail }) => {
       if (detail instanceof Error || detail.error) {
-        el.updateProgress('failure');
         console.error('Payment failed', detail);
       } else {
-        el.updateProgress('success');
         console.log('Payment succeeded', detail);
       }
     });

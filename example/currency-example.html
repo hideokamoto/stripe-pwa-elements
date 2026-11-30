@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0" />
+    <title>Stripe Currency Selector Example</title>
+    <script type="module" src="/stripe-elements/stripe-elements.esm.js"></script>
+    <script nomodule src="/stripe-elements/stripe-elements.js"></script>
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+        margin: 0;
+        padding: 20px;
+        background-color: #f6f9fc;
+      }
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: white;
+        padding: 30px;
+        border-radius: 8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+      }
+      nav {
+        background: #635bff;
+        padding: 15px;
+        margin: -20px -20px 20px;
+      }
+      nav ul {
+        list-style: none;
+        padding: 0;
+        margin: 0;
+        display: flex;
+        gap: 20px;
+      }
+      nav a {
+        color: white;
+        text-decoration: none;
+      }
+      nav a:hover {
+        text-decoration: underline;
+      }
+      h1 {
+        color: #32325d;
+        font-size: 24px;
+        margin-bottom: 20px;
+      }
+      .demo-section {
+        margin-bottom: 40px;
+      }
+      fieldset {
+        border: 1px solid #e6e6e6;
+        border-radius: 4px;
+        padding: 15px;
+        margin-bottom: 15px;
+      }
+      label {
+        display: block;
+        margin-bottom: 10px;
+      }
+      legend {
+        font-weight: 600;
+        color: #32325d;
+        margin-bottom: 8px;
+        display: block;
+      }
+      input {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #e6e6e6;
+        border-radius: 4px;
+        font-size: 16px;
+      }
+      small {
+        color: #8898aa;
+        font-size: 14px;
+      }
+      button {
+        background: #635bff;
+        color: white;
+        border: none;
+        padding: 12px 24px;
+        border-radius: 4px;
+        font-size: 16px;
+        cursor: pointer;
+        width: 100%;
+      }
+      button:hover {
+        background: #5145e5;
+      }
+      #result {
+        margin-top: 20px;
+        padding: 15px;
+        background: #f6f9fc;
+        border-radius: 4px;
+        display: none;
+      }
+      #result.show {
+        display: block;
+      }
+      pre {
+        background: #32325d;
+        color: #f6f9fc;
+        padding: 15px;
+        border-radius: 4px;
+        overflow-x: auto;
+      }
+      code {
+        font-family: 'Courier New', monospace;
+      }
+      #error-message {
+        color: #df1b41;
+        margin-bottom: 15px;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <ul>
+        <li><a href="/">Example1: Dynamic Control</a></li>
+        <li><a href="/example2.html">Example2: Static HTML</a></li>
+        <li><a href="/currency-example.html">Currency Selector</a></li>
+      </ul>
+    </nav>
+
+    <div class="container">
+      <div class="demo-section">
+        <h1>Stripe Currency Selector</h1>
+
+        <form id="currency-form">
+          <div id="error-message"></div>
+          <fieldset>
+            <label>
+              <legend>Stripe Publishable API Key</legend>
+              <input name="stripe-publishable-api-key" type="text" placeholder="pk_test_xxxxx" />
+              <small>Use a key starting with "pk_test_" for test environment</small>
+            </label>
+          </fieldset>
+
+          <fieldset>
+            <label>
+              <legend>Checkout Session client secret</legend>
+              <input name="checkout-session-client-secret" type="text" placeholder="cs_test_xxxxx_secret_xxxxx" />
+              <small>Adaptive Pricing Checkout Session client secret from your server</small>
+            </label>
+          </fieldset>
+
+          <button type="submit">Initialize Currency Selector</button>
+        </form>
+
+        <div id="stripe"></div>
+        <div id="result"></div>
+      </div>
+    </div>
+
+    <script>
+      let submitGeneration = 0;
+
+      document.getElementById('currency-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        const generation = ++submitGeneration;
+
+        const formData = new FormData(e.target);
+        const publishableKey = formData.get('stripe-publishable-api-key');
+        const clientSecret = formData.get('checkout-session-client-secret');
+        const errorMessageDiv = document.getElementById('error-message');
+        const stripeDiv = document.getElementById('stripe');
+        const resultDiv = document.getElementById('result');
+
+        errorMessageDiv.textContent = '';
+        resultDiv.classList.remove('show');
+
+        if (!publishableKey) {
+          errorMessageDiv.textContent = 'Please enter a Stripe publishable key';
+          return;
+        }
+
+        if (!clientSecret) {
+          errorMessageDiv.textContent = 'Please enter a Checkout Session client secret';
+          return;
+        }
+
+        stripeDiv.innerHTML = '';
+
+        const currencyElement = document.createElement('stripe-currency-selector');
+        currencyElement.setAttribute('publishable-key', publishableKey);
+        currencyElement.setAttribute('checkout-session-client-secret', clientSecret);
+
+        await customElements.whenDefined('stripe-currency-selector');
+
+        if (generation !== submitGeneration) {
+          return;
+        }
+
+        currencyElement.addEventListener('currencyChange', event => {
+          resultDiv.innerHTML = `
+            <h3>Currency changed</h3>
+            <pre>${JSON.stringify(event.detail, null, 2)}</pre>
+          `;
+          resultDiv.classList.add('show');
+        });
+
+        currencyElement.addEventListener('stripeLoaded', event => {
+          console.log('Stripe loaded:', event.detail.stripe);
+        });
+
+        stripeDiv.appendChild(currencyElement);
+      });
+    </script>
+  </body>
+</html>

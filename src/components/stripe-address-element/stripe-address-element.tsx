@@ -6,6 +6,7 @@ import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-c
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IAddressElementManager } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 /**
@@ -34,6 +35,9 @@ export class StripeAddressElement {
   // Injected dependencies
   private stripeService!: IStripeService;
   private addressElementManager!: IAddressElementManager;
+
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
   // Form submit listener reference for cleanup
   private formSubmitListener?: (event: Event) => void;
@@ -77,12 +81,17 @@ export class StripeAddressElement {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { publishableKey, options };
+      return;
+    }
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
     });
 
-    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+    emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -197,7 +206,7 @@ export class StripeAddressElement {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (publishableKey == null || publishableKey === '') {
       return;
@@ -268,7 +277,7 @@ export class StripeAddressElement {
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
 
   /** Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). */
-  @Event() stripeLoadFailed: EventEmitter<void>;
+  @Event() stripeLoadFailed: EventEmitter<unknown>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
@@ -313,7 +322,7 @@ export class StripeAddressElement {
       return;
     }
 
-    if (['success', 'loading'].includes(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
       return;
     }
 
@@ -333,8 +342,14 @@ export class StripeAddressElement {
       this.addressElementManager = serviceFactory.createAddressElementManager(this.stripeService);
     }
 
-    if (this.publishableKey != null && this.publishableKey !== '') {
-      this.initStripe(this.publishableKey, {
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending != null) {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else if (this.publishableKey != null && this.publishableKey !== '') {
+      void this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,
       });
     }

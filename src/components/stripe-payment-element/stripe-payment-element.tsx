@@ -1,20 +1,14 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
-import {
-  StripeDidLoadedHandler,
-  StripeLoadedEvent,
-  ProgressStatus,
-  IntentType,
-  DefaultFormSubmitResult,
-  InitStripeOptions,
-  type Appearance,
-} from '../../interfaces';
+import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions, type Appearance } from '../../interfaces';
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
-import { confirmCheckoutSession, confirmPaymentOrSetup, isSubmitButtonDisabled, buildSubmitEventProps } from './stripe-payment-element.helpers';
+import { confirmCheckoutActions } from '../../utils/checkout-confirm';
+import { confirmPaymentOrSetup, isSubmitButtonDisabled, buildSubmitEventProps } from './stripe-payment-element.helpers';
 
 import type { Stripe, StripeElements, StripeCheckoutElementsSdk } from '@stripe/stripe-js';
 import type { StripeCheckoutConfirmResult } from '../../interfaces';
@@ -63,6 +57,11 @@ export class StripePaymentElement {
   // Incremented on every initStripe call so that a superseded call stops after its awaits
   private initGeneration = 0;
 
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?:
+    | { kind: 'payment'; publishableKey: string; options?: InitStripeOptions }
+    | { kind: 'checkout'; publishableKey: string; checkoutSessionClientSecret: string; options?: InitCheckoutSessionOptions };
+
   /**
    * Default submit handle type.
    * If you want to use `setupIntent`, should update this attribute.
@@ -105,6 +104,11 @@ export class StripePaymentElement {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { kind: 'payment', publishableKey, options };
+      return;
+    }
+
     const generation = ++this.initGeneration;
 
     await this.stripeService.initialize(publishableKey, {
@@ -140,6 +144,11 @@ export class StripePaymentElement {
    */
   @Method()
   public async initStripeWithCheckoutSession(publishableKey: string, checkoutSessionClientSecret: string, options?: InitCheckoutSessionOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { kind: 'checkout', publishableKey, checkoutSessionClientSecret, options };
+      return;
+    }
+
     const generation = ++this.initGeneration;
 
     await this.stripeService.initializeWithCheckoutSession(publishableKey, checkoutSessionClientSecret, {
@@ -206,7 +215,7 @@ export class StripePaymentElement {
   updatePublishableKey(publishableKey: string) {
     const options: InitStripeOptions = {};
 
-    options.stripeAccount = this.stripeService.state.stripeAccount;
+    options.stripeAccount = this.stripeService?.state.stripeAccount ?? this.stripeAccount;
     const hasOptionValue = Object.values(options).filter(value => value != null && value !== '').length > 0;
 
     if (this.hasCheckoutSessionClientSecret()) {
@@ -229,7 +238,7 @@ export class StripePaymentElement {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (publishableKey == null || publishableKey === '') {
       return;
@@ -436,7 +445,7 @@ export class StripePaymentElement {
   /**
    * Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`).
    */
-  @Event() stripeLoadFailed: EventEmitter<void>;
+  @Event() stripeLoadFailed: EventEmitter<unknown>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
@@ -558,7 +567,7 @@ export class StripePaymentElement {
       return;
     }
 
-    if (['success', 'loading'].includes(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
       return;
     }
 
@@ -608,9 +617,9 @@ export class StripePaymentElement {
   private async checkoutSessionFormSubmitAction(event: Event, checkout: StripeCheckoutElementsSdk) {
     event.preventDefault();
     try {
-      // returnUrl defaults to the current page; confirmCheckoutSession retries without it when the
+      // returnUrl defaults to the current page; confirmCheckoutActions retries without it when the
       // session was created with `return_url` (which rejects the argument before processing)
-      const result = await confirmCheckoutSession(checkout, this.checkoutSessionReturnUrl ?? window.location.href, this.checkoutSessionEmail);
+      const result = await confirmCheckoutActions(checkout, this.checkoutSessionReturnUrl ?? window.location.href, this.checkoutSessionEmail);
 
       this.checkoutSessionConfirmResultHandler(result);
     } catch (e) {
@@ -639,7 +648,17 @@ export class StripePaymentElement {
       this.paymentElementManager = serviceFactory.createPaymentElementManager(this.stripeService);
     }
 
-    this.startStripe();
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending?.kind === 'checkout') {
+      void this.initStripeWithCheckoutSession(pending.publishableKey, pending.checkoutSessionClientSecret, pending.options);
+    } else if (pending?.kind === 'payment') {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else {
+      this.startStripe();
+    }
   }
 
   /**
@@ -652,7 +671,7 @@ export class StripePaymentElement {
       return;
     }
 
-    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+    emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
     // If already successfully loaded, initialize elements immediately
     if (this.stripeService.state.loadStripeStatus === 'success') {
@@ -676,7 +695,7 @@ export class StripePaymentElement {
       }
 
       if (newState === 'failure') {
-        emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+        emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
         return;
       }

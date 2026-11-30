@@ -177,6 +177,7 @@ type StripeLoadFailedProps = {
 export type StripeCardElementProps = StripeElementBaseProps &
   StripeCommonProps &
   StripeLoadFailedProps & {
+    elementsGroup?: string;
     intentClientSecret?: string;
     intentType?: IntentType;
     buttonLabel?: string;
@@ -219,6 +220,7 @@ export type StripePaymentElementProps = StripeElementBaseProps &
 export type StripeExpressCheckoutElementProps = StripeElementBaseProps &
   StripeCommonProps &
   StripeLoadFailedProps & {
+    elementsGroup?: string;
     clientSecret?: string;
     intentClientSecret?: string;
     intentType?: IntentType;
@@ -235,6 +237,7 @@ export type StripeExpressCheckoutElementProps = StripeElementBaseProps &
 export type StripeAddressElementProps = StripeElementBaseProps &
   StripeCommonProps &
   StripeLoadFailedProps & {
+    elementsGroup?: string;
     mode?: 'shipping' | 'billing';
     defaultCountry?: string;
     allowedCountries?: string[];
@@ -251,6 +254,7 @@ export type StripeAddressElementProps = StripeElementBaseProps &
 export type StripeLinkAuthenticationElementProps = StripeElementBaseProps &
   StripeCommonProps &
   StripeLoadFailedProps & {
+    elementsGroup?: string;
     defaultEmail?: string;
     showLabel?: boolean;
     applicationName?: string;
@@ -263,6 +267,7 @@ export type StripeLinkAuthenticationElementProps = StripeElementBaseProps &
 export type StripeCurrencySelectorProps = StripeElementBaseProps &
   StripeCommonProps &
   StripeLoadFailedProps & {
+    elementsGroup?: string;
     clientSecret?: string;
     checkoutSessionClientSecret?: string;
     showLabel?: boolean;

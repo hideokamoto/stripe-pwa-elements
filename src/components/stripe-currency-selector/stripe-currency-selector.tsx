@@ -5,6 +5,7 @@ import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, ICurrencySelectorElementManager } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 /**
@@ -21,8 +22,14 @@ export class StripeCurrencySelector {
   @Element() el: HTMLStripeCurrencySelectorElement;
 
   // Injected dependencies
-  private stripeService: IStripeService;
-  private currencySelectorElementManager: ICurrencySelectorElementManager;
+  private stripeService!: IStripeService;
+
+  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
+
+  /** setErrorMessage called before the manager exists */
+  private pendingErrorMessage?: string;
+  private currencySelectorElementManager!: ICurrencySelectorElementManager;
 
   /**
    * Your Stripe publishable API key.
@@ -44,7 +51,7 @@ export class StripeCurrencySelector {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService.state.publishableKey || this.publishableKey;
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (!publishableKey) {
       return;
@@ -60,6 +67,11 @@ export class StripeCurrencySelector {
    * For wrapper library (like Capacitor)
    */
   @Prop() applicationName = 'stripe-pwa-elements';
+
+  /**
+   * Optional id shared with other Stripe-backed components on the page so they use one Elements group
+   */
+  @Prop() elementsGroup?: string;
 
   /**
    * The client secret from Checkout Session
@@ -112,6 +124,11 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+    if (this.stripeService == null) {
+      this.pendingStripeInit = { publishableKey, options };
+      return;
+    }
+
     const initOptions: { stripeAccount?: string; applicationName: string; clientSecret?: string } = {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -123,7 +140,7 @@ export class StripeCurrencySelector {
 
     await this.stripeService.initialize(publishableKey, initOptions);
 
-    emitStripeLoadFailedIfNeeded(this.stripeService, () => this.stripeLoadFailed.emit());
+    emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
     await whenStripeLoaded(this.stripeService, async () => {
       await this.initElement();
@@ -147,6 +164,11 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async setErrorMessage(errorMessage: string) {
+    if (this.currencySelectorElementManager == null) {
+      this.pendingErrorMessage = errorMessage;
+      return this;
+    }
+
     this.currencySelectorElementManager.setError(errorMessage);
     return this;
   }
@@ -184,7 +206,7 @@ export class StripeCurrencySelector {
   @Event() stripeLoaded: EventEmitter<StripeLoadedEvent>;
 
   /** Fires when Stripe.js fails to load (`loadStripeStatus` is `failure`). */
-  @Event() stripeLoadFailed: EventEmitter<void>;
+  @Event() stripeLoadFailed: EventEmitter<unknown>;
 
   private stripeLoadedEventHandler() {
     const event: StripeLoadedEvent = {
@@ -233,7 +255,7 @@ export class StripeCurrencySelector {
       return;
     }
 
-    if (['success', 'loading'].includes(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
       return;
     }
 
@@ -242,20 +264,30 @@ export class StripeCurrencySelector {
     });
   }
 
-  constructor() {
-    // Dependency Injection via factory
-    this.stripeService = serviceFactory.createStripeService();
-    this.currencySelectorElementManager = serviceFactory.createCurrencySelectorElementManager(this.stripeService);
-  }
-
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
   componentWillLoad() {
-    if (this.publishableKey) {
-      this.initStripe(this.publishableKey, {
+    if (this.stripeService == null) {
+      this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
+      this.currencySelectorElementManager = serviceFactory.createCurrencySelectorElementManager(this.stripeService);
+    }
+
+    if (this.pendingErrorMessage != null) {
+      this.currencySelectorElementManager.setError(this.pendingErrorMessage);
+      this.pendingErrorMessage = undefined;
+    }
+
+    const pending = this.pendingStripeInit;
+
+    this.pendingStripeInit = undefined;
+
+    if (pending != null) {
+      void this.initStripe(pending.publishableKey, pending.options);
+    } else if (this.publishableKey) {
+      void this.initStripe(this.publishableKey, {
         stripeAccount: this.stripeAccount,
       });
     }

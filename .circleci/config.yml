@@ -73,7 +73,7 @@ jobs:
       - install-deps
       - run:
           name: TypeScript type check
-          command: pnpm exec tsc --noEmit && pnpm -F hono-stripe-elements run typecheck
+          command: pnpm exec tsc --noEmit && pnpm exec stencil build --docs && pnpm -F hono-stripe-elements run typecheck
 
   # ── Unit tests ─────────────────────────────────────────────────────────────
   #
