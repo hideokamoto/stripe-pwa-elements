@@ -476,5 +476,17 @@ describe('StripeExpressCheckoutElement', () => {
       });
       expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
     });
+
+    it('applies setErrorMessage after the manager is created', async () => {
+      const element = new StripeExpressCheckoutElement();
+
+      await element.setErrorMessage('Payment failed');
+
+      expect(mockExpressCheckoutManager.setError).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      expect(mockExpressCheckoutManager.setError).toHaveBeenCalledWith('Payment failed');
+    });
   });
 });

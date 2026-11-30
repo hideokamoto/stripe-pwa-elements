@@ -582,7 +582,7 @@ describe('stripe-payment-element unit tests', () => {
     it('applies the key after the service is created with elementsGroup', async () => {
       const element = new StripePaymentElement();
 
-      element.elementsGroup = 'checkout-block';
+      (element as any).elementsGroup = 'checkout-block';
 
       await element.initStripe('pk_test_early');
 

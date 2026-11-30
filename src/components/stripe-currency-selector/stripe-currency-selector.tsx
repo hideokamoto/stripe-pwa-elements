@@ -26,6 +26,9 @@ export class StripeCurrencySelector {
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
+
+  /** setErrorMessage called before the manager exists */
+  private pendingErrorMessage?: string;
   private currencySelectorElementManager!: ICurrencySelectorElementManager;
 
   /**
@@ -161,6 +164,11 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async setErrorMessage(errorMessage: string) {
+    if (this.currencySelectorElementManager == null) {
+      this.pendingErrorMessage = errorMessage;
+      return this;
+    }
+
     this.currencySelectorElementManager.setError(errorMessage);
     return this;
   }
@@ -265,6 +273,11 @@ export class StripeCurrencySelector {
     if (this.stripeService == null) {
       this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
       this.currencySelectorElementManager = serviceFactory.createCurrencySelectorElementManager(this.stripeService);
+    }
+
+    if (this.pendingErrorMessage != null) {
+      this.currencySelectorElementManager.setError(this.pendingErrorMessage);
+      this.pendingErrorMessage = undefined;
     }
 
     const pending = this.pendingStripeInit;

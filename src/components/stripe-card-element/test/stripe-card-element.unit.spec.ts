@@ -434,5 +434,17 @@ describe('stripe-card-element unit tests', () => {
       });
       expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
     });
+
+    it('applies setErrorMessage after the manager is created', async () => {
+      const element = new StripeCardElement();
+
+      await element.setErrorMessage('Card declined');
+
+      expect(mockCardElementManager.setError).not.toHaveBeenCalled();
+
+      element.componentWillLoad();
+
+      expect(mockCardElementManager.setError).toHaveBeenCalledWith('Card declined');
+    });
   });
 });

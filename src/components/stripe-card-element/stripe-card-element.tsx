@@ -33,6 +33,9 @@ export class StripeCardElement {
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
+
+  /** setErrorMessage called before the manager exists */
+  private pendingErrorMessage?: string;
   private cardElementManager!: ICardElementManager;
 
   /**
@@ -167,6 +170,11 @@ export class StripeCardElement {
    */
   @Method()
   public async setErrorMessage(errorMessage: string) {
+    if (this.cardElementManager == null) {
+      this.pendingErrorMessage = errorMessage;
+      return this;
+    }
+
     this.cardElementManager.setError(errorMessage);
     return this;
   }
@@ -431,6 +439,11 @@ export class StripeCardElement {
     if (this.stripeService == null) {
       this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
       this.cardElementManager = serviceFactory.createCardElementManager(this.stripeService);
+    }
+
+    if (this.pendingErrorMessage != null) {
+      this.cardElementManager.setError(this.pendingErrorMessage);
+      this.pendingErrorMessage = undefined;
     }
 
     const pending = this.pendingStripeInit;

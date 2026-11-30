@@ -19,6 +19,9 @@ class StripeServiceClass implements IStripeService {
   /** Checkout Session client secret of the active checkout instance, when one exists */
   private checkoutClientSecret?: string;
 
+  /** Client secret that the current Elements instance was actually created with */
+  private elementsBoundSecret?: string;
+
   private elementsAppearance?: Appearance;
 
   private customerSessionClientSecret?: string;
@@ -67,6 +70,8 @@ class StripeServiceClass implements IStripeService {
    * @param options - Optional configuration. `clientSecret` is the PaymentIntent / SetupIntent client secret;
    * `elementsOptions` (mode / amount / currency) is used to create Elements when there is no client secret.
    * `clientSecret` takes priority when both are given.
+   * Omitting `clientSecret` does not leave an active Checkout Session on this service.
+   * Passing a different client secret does.
    */
   async initialize(
     publishableKey: string,
@@ -99,17 +104,21 @@ class StripeServiceClass implements IStripeService {
         })
       : undefined;
 
-    const incomingClientSecret = options != null && 'clientSecret' in options ? options.clientSecret : undefined;
-    const preserveCheckout =
-      this.store.state.isCheckoutSession === true && this.checkoutClientSecret != null && this.checkoutClientSecret !== '' && incomingClientSecret === this.checkoutClientSecret;
+    const clientSecretProvided = options != null && 'clientSecret' in options;
+    const incomingClientSecret = clientSecretProvided ? options.clientSecret : undefined;
+    const checkoutActive = this.store.state.isCheckoutSession === true && this.checkoutClientSecret != null && this.checkoutClientSecret !== '';
+    const preserveCheckout = checkoutActive && (!clientSecretProvided || incomingClientSecret === this.checkoutClientSecret);
+    const elementsAlreadyBoundToCheckout =
+      preserveCheckout && this.store.state.elements != null && this.elementsBoundSecret != null && this.elementsBoundSecret === this.checkoutClientSecret;
 
-    // Capture the previous config before overwriting it, so we can detect real changes
+    // Capture the previous config before overwriting it, so we can detect real changes.
+    // Checkout mode still reuses Elements that were created for that Checkout secret.
     const configMatches =
       this.store.state.stripe != null &&
-      !this.store.state.isCheckoutSession &&
+      (elementsAlreadyBoundToCheckout || !this.store.state.isCheckoutSession) &&
       this.store.state.publishableKey === publishableKey &&
       this.store.state.stripeAccount === options?.stripeAccount &&
-      this.intentClientSecret === clientSecretForMatch &&
+      (preserveCheckout || this.intentClientSecret === clientSecretForMatch) &&
       this.elementsOptionsKey === elementsOptionsKey &&
       this.boundElementsOptionsKey === boundElementsOptionsKey;
 
@@ -141,17 +150,20 @@ class StripeServiceClass implements IStripeService {
     const generation = ++this.initGeneration;
 
     await this.loadAndMountStripe(publishableKey, options?.stripeAccount, generation, 'Failed to load Stripe.js:', stripe => {
-      const boundSecret = this.intentClientSecret;
+      const boundSecret = preserveCheckout && !clientSecretProvided ? this.checkoutClientSecret : this.intentClientSecret;
 
       if (boundSecret != null && boundSecret !== '') {
         this.store.state.elements = stripe.elements(this.clientSecretElementsOptions(boundSecret));
         this.store.state.elementsBoundToClientSecret = true;
+        this.elementsBoundSecret = boundSecret;
       } else if (options?.elementsOptions != null) {
         this.store.state.elements = stripe.elements(options.elementsOptions);
         this.store.state.elementsBoundToClientSecret = false;
+        this.elementsBoundSecret = undefined;
       } else {
         this.store.state.elements = stripe.elements();
         this.store.state.elementsBoundToClientSecret = false;
+        this.elementsBoundSecret = undefined;
       }
 
       if (!preserveCheckout) {
@@ -172,7 +184,7 @@ class StripeServiceClass implements IStripeService {
     options?: { stripeAccount?: string; applicationName?: string } & CheckoutSessionOptions,
   ): Promise<void> {
     const generation = ++this.initGeneration;
-    const keepElements = this.intentClientSecret != null && this.intentClientSecret === checkoutSessionClientSecret && this.store.state.elements != null;
+    const keepElements = this.elementsBoundSecret != null && this.elementsBoundSecret === checkoutSessionClientSecret && this.store.state.elements != null;
 
     this.store.state.publishableKey = publishableKey;
     this.store.state.isCheckoutSession = true;
@@ -189,6 +201,7 @@ class StripeServiceClass implements IStripeService {
       if (!keepElements) {
         this.store.state.elements = undefined;
         this.store.state.elementsBoundToClientSecret = false;
+        this.elementsBoundSecret = undefined;
       }
     });
   }
@@ -285,6 +298,7 @@ class StripeServiceClass implements IStripeService {
     this.store.reset();
     this.intentClientSecret = undefined;
     this.checkoutClientSecret = undefined;
+    this.elementsBoundSecret = undefined;
     this.elementsAppearance = undefined;
     this.customerSessionClientSecret = undefined;
     this.elementsOptionsKey = undefined;
