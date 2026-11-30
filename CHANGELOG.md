@@ -1,5 +1,11 @@
 # stripe-pwa-elements
 
+## 5.3.0
+
+### Minor Changes
+
+- 3ad4344: Upgrade to Stripe.js 10.4 and use a localized Pay button for the deprecated Payment Request Button.
+
 ## 5.2.0
 
 ### Minor Changes
