@@ -7,6 +7,7 @@ export type {
   ProgressStatus,
   IntentType,
   InitStripeOptions,
+  PaymentElementInitStripeOptions,
   LinkAuthenticationElementChangeEvent,
   LinkAuthenticationElementChangeHandler,
   CurrencySelectorChangeEvent,

@@ -20,6 +20,7 @@ const portuguese = {
   'Shipping address': 'Endereço de entrega',
   'Save': 'Salvar',
   'Please complete your billing address.': 'Preencha seu endereço de cobrança.',
+  'Please complete your shipping address.': 'Preencha seu endereço de entrega.',
   'Please enter your email address.': 'Informe seu endereço de e-mail.',
   'Please enter a valid email address.': 'Informe um endereço de e-mail válido.',
 };
@@ -55,6 +56,7 @@ i18next.use(I18nextBrowserLanguageDetector).init({
         'Shipping address': '配送先住所',
         'Save': '保存',
         'Please complete your billing address.': '請求先住所を入力してください。',
+        'Please complete your shipping address.': '配送先住所を入力してください。',
         'Please enter your email address.': 'メールアドレスを入力してください。',
         'Please enter a valid email address.': '有効なメールアドレスを入力してください。',
       },

@@ -373,6 +373,22 @@ describe('stripe-payment-sheet', () => {
       expect(eventTypes()).toEqual(['paymentSheetLoaded']);
     });
 
+    it('passes shipping from the shipping Address Element at confirm', async () => {
+      await presentAndSubmit({}, { shippingDetails: { name: 'Ship To', address: { country: 'US' } } });
+
+      expect(addressManager('shipping')).toBeDefined();
+      expect(stripe.confirmPayment).toHaveBeenCalledWith(
+        expect.objectContaining({
+          confirmParams: expect.objectContaining({
+            shipping: expect.objectContaining({
+              name: 'Jenny Rosen',
+              phone: '+15555555555',
+            }),
+          }),
+        }),
+      );
+    });
+
     it('shows a shipping Address Element prefilled from shippingDetails for a PaymentIntent, in its own container', async () => {
       await setup({}, { billingDetailsCollectionConfiguration: { address: 'full' }, shippingDetails: { name: 'Jenny Rosen', address: { country: 'JP' } } });
       const billing = addressManager('billing');
@@ -644,6 +660,7 @@ describe('stripe-payment-sheet', () => {
       expect(mockLinkAuthenticationManager.initialize).toHaveBeenCalledTimes(1);
       expect(sheet.querySelector('#link-authentication-element')).not.toBeNull();
 
+      sheet.intentClientSecret = '';
       sheet.checkoutSessionClientSecret = CHECKOUT_SECRET;
       await flush(page);
 
@@ -652,18 +669,21 @@ describe('stripe-payment-sheet', () => {
       expect(sheet.querySelector('#link-authentication-element')).toBeNull();
     });
 
-    it('uses the Checkout Session when both attributes are set', async () => {
-      await newSpecPage({
+    it('does not load when both client secret attributes are set', async () => {
+      const page = await newSpecPage({
         components: [StripePaymentSheet, StripeModal],
         html: `<stripe-payment-sheet publishable-key="pk_test_123" intent-client-secret="${PI_SECRET}" checkout-session-client-secret="${CHECKOUT_SECRET}"></stripe-payment-sheet>`,
       });
 
-      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_123', CHECKOUT_SECRET, expect.anything());
+      await flush(page);
+
+      expect(mockStripeService.initializeWithCheckoutSession).not.toHaveBeenCalled();
       expect(mockStripeService.initialize).not.toHaveBeenCalled();
+      expect(page.rootInstance.errorMessage).toMatch(/not both/i);
     });
 
     it('keeps the Checkout Session when the intent attribute is set afterwards', async () => {
-      const { page, sheet, submit } = await setupCheckout();
+      const { page, sheet, submit, eventTypes } = await setupCheckout();
 
       sheet.intentClientSecret = PI_SECRET;
       await flush(page);
@@ -671,12 +691,13 @@ describe('stripe-payment-sheet', () => {
       await flush(page);
       await submit();
 
+      expect(eventTypes()).toContain('paymentSheetFailedToLoad');
       expect(mockStripeService.initialize).not.toHaveBeenCalled();
       expect(checkoutConfirm).toHaveBeenCalled();
       expect(stripe.confirmPayment).not.toHaveBeenCalled();
     });
 
-    it('ignores a change to the intent attribute while the Checkout Session is shown', async () => {
+    it('reports a conflict when the intent attribute is set while the Checkout Session is shown', async () => {
       const { page, sheet, modal, submit, eventTypes } = await setupCheckout();
       const result = sheet.present();
 
@@ -687,11 +708,12 @@ describe('stripe-payment-sheet', () => {
       expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledTimes(1);
       expect(mockPaymentElementManager.initialize).toHaveBeenCalledTimes(1);
       expect(modal().open).toBe(true);
+      expect(eventTypes()).toContain('paymentSheetFailedToLoad');
 
       await submit();
 
       await expect(result).resolves.toEqual({ paymentResult: 'paymentSheetCompleted' });
-      expect(eventTypes()).toEqual(['paymentSheetLoaded', 'paymentSheetCompleted']);
+      expect(eventTypes()).toContain('paymentSheetCompleted');
     });
 
     it('ignores a change to the intent attribute while confirming the Checkout Session', async () => {
@@ -710,10 +732,10 @@ describe('stripe-payment-sheet', () => {
 
       expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledTimes(1);
       expect(modal().open).toBe(true);
-      expect(eventTypes()).toEqual(['paymentSheetLoaded']);
+      expect(eventTypes()).toEqual(['paymentSheetLoaded', 'paymentSheetFailedToLoad']);
     });
 
-    it('does not reload when only the intent attribute is cleared', async () => {
+    it('reloads the Checkout Session when a conflicting intent attribute is cleared', async () => {
       const { page, sheet } = await setupCheckout();
 
       sheet.intentClientSecret = PI_SECRET;
@@ -721,7 +743,7 @@ describe('stripe-payment-sheet', () => {
       sheet.intentClientSecret = '';
       await flush(page);
 
-      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledTimes(1);
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledTimes(2);
     });
 
     it('reloads the Checkout Session when the publishable key changes', async () => {

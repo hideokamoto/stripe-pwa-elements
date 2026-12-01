@@ -13,7 +13,7 @@ import {
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, ICardElementManager } from '../../services/interfaces';
-import { StripeAPIError } from '../../utils/error';
+import { StripeAPIError, errorMessageFromUnknown } from '../../utils/error';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { buildInitStripeOptionsFromAccount, confirmCardIntent } from './stripe-card-element.helpers';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
@@ -33,6 +33,8 @@ export class StripeCardElement {
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
+
+  private cardSubmitListener?: (e: Event) => void;
 
   /** setErrorMessage called before the manager exists */
   private pendingErrorMessage?: string;
@@ -286,24 +288,9 @@ export class StripeCardElement {
    * customElements
    *  .whenDefined('stripe-card-element')
    *  .then(() => {
-   *     stripeElement
-   *      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {
-   *       stripe
-   *         .createSource({
-   *           type: 'ideal',
-   *           amount: 1099,
-   *           currency: 'eur',
-   *           owner: {
-   *             name: 'Jenny Rosen',
-   *           },
-   *           redirect: {
-   *             return_url: 'https://shop.example.com/crtA6B28E1',
-   *           },
-   *         })
-   *         .then(function(result) {
-   *           // Handle result.error or result.source
-   *         });
-   *       });
+   *     stripeElement.addEventListener('stripeLoaded', ({ detail: { stripe } }) => {
+   *       console.log('Stripe.js ready', stripe);
+   *     });
    *   })
    * ```
    */
@@ -353,21 +340,8 @@ export class StripeCardElement {
    * ```
    */
   @Event() formSubmit: EventEmitter<FormSubmitEvent>;
-  private async formSubmitEventHandler() {
-    const cardElements = this.cardElementManager.getElements();
-    const stripe = this.stripeService.getStripe();
-
-    if (cardElements == null) {
-      console.error('Card elements not initialized');
-      return;
-    }
-
-    this.formSubmit.emit({
-      cardCVCElement: cardElements.cardCVC,
-      cardExpiryElement: cardElements.cardExpiry,
-      cardNumberElement: cardElements.cardNumber,
-      stripe,
-    });
+  private formSubmitEventHandler(props: FormSubmitEvent) {
+    this.formSubmit.emit(props);
   }
 
   /**
@@ -472,7 +446,11 @@ export class StripeCardElement {
       return;
     }
 
-    formElement.addEventListener('submit', async e => {
+    if (this.cardSubmitListener != null) {
+      formElement.removeEventListener('submit', this.cardSubmitListener);
+    }
+
+    this.cardSubmitListener = async e => {
       const cardElements = this.cardElementManager.getElements();
       const stripe = this.stripeService.getStripe();
       const { intentClientSecret } = this;
@@ -508,22 +486,31 @@ export class StripeCardElement {
           await this.defaultFormSubmitAction(e, submitEventProps);
         }
 
-        await this.formSubmitEventHandler();
+        this.formSubmitEventHandler(submitEventProps);
 
         if (this.handleSubmit != null || willRunDefaultSubmit) {
           this.progress = 'success';
         }
-      } catch (e) {
-        this.cardElementManager.setError(e.message);
+      } catch (err) {
+        this.cardElementManager.setError(errorMessageFromUnknown(err));
         this.progress = 'failure';
       }
-    });
+    };
+
+    formElement.addEventListener('submit', this.cardSubmitListener);
   }
   componentDidLoad() {
     this.el.classList.add(checkPlatform());
   }
 
   disconnectedCallback() {
+    const formElement = this.el.querySelector('#stripe-card-element');
+
+    if (formElement != null && this.cardSubmitListener != null) {
+      formElement.removeEventListener('submit', this.cardSubmitListener);
+      this.cardSubmitListener = undefined;
+    }
+
     this.cardElementManager.unmount();
   }
 

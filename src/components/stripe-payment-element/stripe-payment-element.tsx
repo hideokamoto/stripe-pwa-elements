@@ -1,6 +1,7 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
-import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions, type Appearance } from '../../interfaces';
+import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, DefaultFormSubmitResult, InitStripeOptions, PaymentElementInitStripeOptions, type Appearance } from '../../interfaces';
+import { errorMessageFromUnknown } from '../../utils/error';
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
@@ -59,7 +60,7 @@ export class StripePaymentElement {
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?:
-    | { kind: 'payment'; publishableKey: string; options?: InitStripeOptions }
+    | { kind: 'payment'; publishableKey: string; options?: PaymentElementInitStripeOptions }
     | { kind: 'checkout'; publishableKey: string; checkoutSessionClientSecret: string; options?: InitCheckoutSessionOptions };
 
   /**
@@ -103,7 +104,7 @@ export class StripePaymentElement {
    * ```
    */
   @Method()
-  public async initStripe(publishableKey: string, options?: InitStripeOptions) {
+  public async initStripe(publishableKey: string, options?: PaymentElementInitStripeOptions) {
     if (this.stripeService == null) {
       this.pendingStripeInit = { kind: 'payment', publishableKey, options };
       return;
@@ -826,9 +827,7 @@ export class StripePaymentElement {
           this.progress = 'success';
         }
       } catch (err) {
-        const errorMessage = err instanceof Error ? err.message : String(err);
-
-        this.paymentElementManager.setError(errorMessage);
+        this.paymentElementManager.setError(errorMessageFromUnknown(err));
         this.progress = 'failure';
       }
     };

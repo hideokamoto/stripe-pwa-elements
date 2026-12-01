@@ -42,10 +42,10 @@ Get Stripe.js, and initialize elements
 
 #### Parameters
 
-| Name             | Type                                                                                         | Description |
-| ---------------- | -------------------------------------------------------------------------------------------- | ----------- |
-| `publishableKey` | `string`                                                                                     |             |
-| `options`        | `{ stripeAccount?: string; appearance?: Appearance; customerSessionClientSecret?: string; }` |             |
+| Name             | Type                          | Description |
+| ---------------- | ----------------------------- | ----------- |
+| `publishableKey` | `string`                      |             |
+| `options`        | `{ stripeAccount?: string; }` |             |
 
 #### Returns
 

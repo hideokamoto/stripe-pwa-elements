@@ -46,6 +46,12 @@ export class StripeModal {
 
   private closeButtonElement?: HTMLElement;
 
+  /** True after the first `connectedCallback` (reconnect restores modal state). */
+  private hasConnectedBefore = false;
+
+  /** True after `componentDidLoad` (reconnect must not run `beginOpen` before the host is ready). */
+  private hostDidLoad = false;
+
   /**
    * The last element inside the modal that received focus.
    * `FocusEvent.relatedTarget` is `null` when focus crosses an iframe boundary (e.g. leaving a Stripe Elements field),
@@ -122,11 +128,22 @@ export class StripeModal {
     if (this.open) {
       this.beginOpen();
     }
+
+    this.hostDidLoad = true;
+  }
+
+  connectedCallback() {
+    if (this.hasConnectedBefore && this.hostDidLoad && this.open) {
+      this.beginOpen();
+    }
+
+    this.hasConnectedBefore = true;
   }
 
   disconnectedCallback() {
     if (this.open) {
       setModalBackgroundInert(this.el, false);
+      this.restoreFocus();
     }
   }
 

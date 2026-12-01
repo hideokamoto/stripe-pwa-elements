@@ -8,7 +8,7 @@ import { findElement } from '../../utils/element-finder';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, IAddressElementManager, ILinkAuthenticationElementManager } from '../../services/interfaces';
 import type { StripeLoadedEvent } from '../../interfaces';
-import { confirmPaymentOrSetup } from '../stripe-payment-element/stripe-payment-element.helpers';
+import { confirmPaymentOrSetup, type ExtraConfirmParams } from '../stripe-payment-element/stripe-payment-element.helpers';
 import { confirmCheckoutActions } from '../../utils/checkout-confirm';
 import { initialSheetState, transition } from './payment-sheet-state';
 import type { IntentKind, PaymentSheetEventName, SecretSource, SheetEffect, SheetEvent, SheetState } from './payment-sheet-state';
@@ -16,10 +16,13 @@ import {
   collectedBillingDetails,
   isRecoverableConfirmError,
   isSheetValidationError,
+  CLIENT_SECRET_CONFLICT_MESSAGE,
+  loadOptionsKey,
   planBillingDetailsCollection,
   toAppearance,
   toPaymentElementOptions,
   unsupportedOptionKeys,
+  validationError,
 } from './stripe-payment-sheet.helpers';
 import type { BillingDetailsCollectionPlan, PaymentSheetOptions, PaymentSheetPresentResult } from './stripe-payment-sheet.helpers';
 import { checkoutIgnoredOptionKeys, toCheckoutDefaultValues, toCheckoutElementsOptions, toCheckoutPaymentElementOptions } from './stripe-payment-sheet.checkout';
@@ -176,6 +179,11 @@ export class StripePaymentSheet {
     this.startLoading();
   }
 
+  @Watch('options')
+  handleOptionsChange() {
+    this.startLoading();
+  }
+
   @Watch('open')
   handleOpenChange(open: boolean) {
     this.dispatch({ type: open ? 'openRequested' : 'closeRequested' });
@@ -205,9 +213,28 @@ export class StripePaymentSheet {
     this.el.classList.add(checkPlatform());
   }
 
+  /** True after the first `connectedCallback` (reconnect may reload after disconnect). */
+  private hasConnectedBefore = false;
+
+  connectedCallback() {
+    if (this.hasConnectedBefore && this.loadTarget() != null) {
+      this.startLoading();
+    }
+
+    this.hasConnectedBefore = true;
+  }
+
   disconnectedCallback() {
     this.paymentElementManager.unmount();
     this.unmountExtraElements();
+    this.lastLoadKey = undefined;
+    this.sheet = { ...this.sheet, generation: this.sheet.generation + 1 };
+
+    if (this.resolvePresent != null) {
+      this.resolvePresent({ paymentResult: 'paymentSheetCanceled' });
+      this.presentPromise = undefined;
+      this.resolvePresent = undefined;
+    }
   }
 
   private unmountExtraElements() {
@@ -221,7 +248,26 @@ export class StripePaymentSheet {
    * A change that does not alter the result (the attribute that is not used, or an empty value that means unset)
    * must neither reload Stripe.js nor cancel an open sheet.
    */
+  private bothClientSecretsSet(): boolean {
+    return nonEmpty(this.intentClientSecret) != null && nonEmpty(this.checkoutSessionClientSecret) != null;
+  }
+
   private startLoading() {
+    if (this.bothClientSecretsSet()) {
+      const conflictKey = '__client_secret_conflict__';
+
+      if (this.lastLoadKey === conflictKey) {
+        return;
+      }
+
+      this.lastLoadKey = conflictKey;
+      this.errorMessage = CLIENT_SECRET_CONFLICT_MESSAGE;
+      this.lastError = new Error(CLIENT_SECRET_CONFLICT_MESSAGE);
+      this.paymentSheetFailedToLoad.emit(this.lastError);
+
+      return;
+    }
+
     const target = this.loadTarget();
 
     if (target == null || target.key === this.lastLoadKey) {
@@ -234,12 +280,15 @@ export class StripePaymentSheet {
 
   /**
    * The secret to load and a key of everything the load depends on, or undefined when nothing can be loaded.
-   * The Checkout Session wins when both secrets are set (the same rule as `stripe-payment-element`).
    */
   private loadTarget(): { key: string; clientSecret: string; source: SecretSource } | undefined {
     const publishableKey = nonEmpty(this.publishableKey);
 
     if (publishableKey == null) {
+      return undefined;
+    }
+
+    if (this.bothClientSecretsSet()) {
       return undefined;
     }
 
@@ -252,7 +301,11 @@ export class StripePaymentSheet {
       return undefined;
     }
 
-    return { key: JSON.stringify([publishableKey, nonEmpty(this.stripeAccount) ?? null, source, clientSecret]), clientSecret, source };
+    return {
+      key: JSON.stringify([publishableKey, nonEmpty(this.stripeAccount) ?? null, source, clientSecret, loadOptionsKey(this.options)]),
+      clientSecret,
+      source,
+    };
   }
 
   private dispatch(event: SheetEvent) {
@@ -404,7 +457,7 @@ export class StripePaymentSheet {
   /**
    * Billing details read from the extra elements and the `never` fields, as extra confirm params
    */
-  private async confirmParams() {
+  private async confirmParams(intentKind: 'payment' | 'setup') {
     const collection = this.collection;
 
     if (collection == null) {
@@ -415,7 +468,27 @@ export class StripePaymentSheet {
     const emailState = collection.emailElement != null ? this.emailElementManager.getState() : undefined;
     const billingDetails = collectedBillingDetails(collection, { billingAddress, email: emailState?.email, emailComplete: emailState?.complete });
 
-    return billingDetails == null ? undefined : { payment_method_data: { billing_details: billingDetails } };
+    const extra: ExtraConfirmParams = {};
+
+    if (billingDetails != null) {
+      extra.payment_method_data = { billing_details: billingDetails };
+    }
+
+    if (intentKind === 'payment' && collection.shippingAddressElement != null) {
+      const shippingAddress = await this.shippingAddressElementManager.getElement()?.getValue();
+
+      if (shippingAddress == null || !shippingAddress.complete) {
+        throw validationError('Please complete your shipping address.');
+      }
+
+      extra.shipping = {
+        name: shippingAddress.value.name,
+        address: shippingAddress.value.address,
+        phone: shippingAddress.value.phone,
+      };
+    }
+
+    return Object.keys(extra).length === 0 ? undefined : extra;
   }
 
   private confirm(generation: number, intentKind: 'payment' | 'setup') {
@@ -431,7 +504,7 @@ export class StripePaymentSheet {
       }
 
       const returnUrl = this.options?.returnURL ?? window.location.href;
-      const extraConfirmParams = await this.confirmParams();
+      const extraConfirmParams = await this.confirmParams(intentKind);
 
       return confirmPaymentOrSetup(this.stripeService.getStripe(), elements, intentKind, returnUrl, extraConfirmParams);
     });

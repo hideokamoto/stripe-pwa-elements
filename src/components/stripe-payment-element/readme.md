@@ -40,16 +40,16 @@
 
 ## Methods
 
-### `initStripe(publishableKey: string, options?: InitStripeOptions) => Promise<void>`
+### `initStripe(publishableKey: string, options?: PaymentElementInitStripeOptions) => Promise<void>`
 
 Get Stripe.js, and initialize elements
 
 #### Parameters
 
-| Name             | Type                                                                                         | Description |
-| ---------------- | -------------------------------------------------------------------------------------------- | ----------- |
-| `publishableKey` | `string`                                                                                     |             |
-| `options`        | `{ stripeAccount?: string; appearance?: Appearance; customerSessionClientSecret?: string; }` |             |
+| Name             | Type                                                                                     | Description |
+| ---------------- | ---------------------------------------------------------------------------------------- | ----------- |
+| `publishableKey` | `string`                                                                                 |             |
+| `options`        | `InitStripeOptions & { appearance?: Appearance; customerSessionClientSecret?: string; }` |             |
 
 #### Returns
 

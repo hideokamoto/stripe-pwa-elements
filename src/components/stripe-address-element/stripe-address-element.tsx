@@ -1,5 +1,6 @@
 import { Component, Prop, h, State, Method, EventEmitter, Event, Element, Watch } from '@stencil/core';
 import { checkPlatform } from '../../utils/utils';
+import { errorMessageFromUnknown } from '../../utils/error';
 import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, InitStripeOptions } from '../../interfaces';
 import { i18n } from '../../utils/i18n';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
@@ -418,9 +419,7 @@ export class StripeAddressElement {
           this.progress = 'success';
         }
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : String(error);
-
-        this.addressElementManager.setError(errorMessage);
+        this.addressElementManager.setError(errorMessageFromUnknown(error));
         this.progress = 'failure';
       }
     };

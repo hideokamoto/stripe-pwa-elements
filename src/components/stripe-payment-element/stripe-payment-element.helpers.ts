@@ -27,7 +27,7 @@ export const isSubmitButtonDisabled = (params: {
 /**
  * Params accepted by both `confirmPayment` and `confirmSetup` on top of `return_url`
  */
-export type ExtraConfirmParams = Pick<ConfirmPaymentData & ConfirmSetupData, 'payment_method_data'>;
+export type ExtraConfirmParams = Pick<ConfirmPaymentData & ConfirmSetupData, 'payment_method_data' | 'shipping'>;
 
 /**
  * Run the default Stripe confirmation flow for Payment Intent / Setup Intent mode.

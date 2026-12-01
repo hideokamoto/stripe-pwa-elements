@@ -49,10 +49,10 @@ Get Stripe.js, and initialize elements
 
 #### Parameters
 
-| Name             | Type                                                                                         | Description                                             |
-| ---------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------- |
-| `publishableKey` | `string`                                                                                     | - Your Stripe publishable API key                       |
-| `options`        | `{ stripeAccount?: string; appearance?: Appearance; customerSessionClientSecret?: string; }` | - Optional initialization options (e.g., stripeAccount) |
+| Name             | Type                          | Description                                             |
+| ---------------- | ----------------------------- | ------------------------------------------------------- |
+| `publishableKey` | `string`                      | - Your Stripe publishable API key                       |
+| `options`        | `{ stripeAccount?: string; }` | - Optional initialization options (e.g., stripeAccount) |
 
 #### Returns
 

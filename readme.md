@@ -106,7 +106,7 @@ The component emits a `defaultFormSubmitResult` event when the payment completes
 
 ### Value props
 
-- **Framework-agnostic** — Standard Web Components: drop into React, Vue, Angular, Svelte, or plain HTML with no adapter needed.
+- **Framework-agnostic** — Standard Web Components for React, Vue, Angular, Svelte, and plain HTML (each framework has a short setup note below).
 - **No build step — one CDN line** — Load via `<script type="module">` from unpkg; no npm, no bundler, no configuration required.
 - **PCI DSS SAQ-A eligible** — All card data is entered inside Stripe-hosted iframes. Your page never touches raw card numbers, keeping you in the lightest PCI self-assessment tier.
 
@@ -131,19 +131,11 @@ Used in production as the web layer of [`@capacitor-community/stripe`](https://g
 npm install stripe-pwa-elements
 ```
 
+`@stripe/stripe-js` is installed as a dependency of this package. You do not need to add it separately for npm installs.
+
 ### Upgrading from Stripe.js 9
 
 This package loads Stripe.js 10 (Endive). Use `https://js.stripe.com/endive/stripe.js` if you load the SDK manually. The deprecated Payment Request Button now displays a localized Pay button.
-
-### Upgrading from Stripe.js 8 to 9
-
-Stripe.js 9 introduced Dahlia. Component methods and event names are unchanged, but Stripe objects exposed through events follow the [Dahlia breaking changes](https://docs.stripe.com/changelog/dahlia):
-
-- Replace direct `stripe.initCheckout()` calls and `StripeCheckout` imports with `initCheckoutElementsSdk()` and `StripeCheckoutElementsSdk`. The component's `initStripeWithCheckoutSession()` handles this internally.
-- Handle the Promise returned by `elements.update()` and replace boolean `layout.radios` options with supported string values.
-- Replace legacy Sources/Intent methods (including `createSource` in older examples) with current Payment Methods/Intent APIs. Direct Embedded Checkout integrations must use `createEmbeddedCheckoutPage()`.
-- The Address component explicitly requests localized values to preserve its existing `getValue()` and submit results. Raw Stripe Address Element change events now return Latin-formatted `address.state` values.
-- If you load Stripe.js manually, use `https://js.stripe.com/dahlia/stripe.js` and align other Stripe.js dependencies to v9. Server API versions are managed separately; on Dahlia, this component's Checkout Sessions use `ui_mode: 'elements'`.
 
 ### Script tag
 
@@ -314,6 +306,17 @@ export default defineConfig({
 });
 ```
 
+For Angular, add `CUSTOM_ELEMENTS_SCHEMA` to the NgModule (or standalone component imports) that renders these tags:
+
+```ts
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+
+@NgModule({
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+})
+export class AppModule {}
+```
+
 ```vue
 <template>
   <stripe-card-element
@@ -352,14 +355,7 @@ These files are generated automatically from the documentation source at build t
 
 ## Examples
 
-See the [example/](./example) directory for complete working examples:
-
-- [Card Element (dynamic)](./example/index.html) — JavaScript-driven component creation
-- [Card Element (static)](./example/example2.html) — Declarative HTML markup
-- [Payment Element](./example/example3.html) — Unified payment form
-- [Link Authentication](./example/example4.html) — Email + Link checkout
-- [Address Element](./example/address-example.html) — Address collection
-- [Express Checkout](./example/example-express-checkout.html) — Apple Pay, Google Pay, etc.
+The maintained interactive demos live in [examples/codesandbox](./examples/codesandbox) (run `pnpm -C examples/codesandbox dev`). The [example/](./example) directory is a copy of the built bundle (`pnpm run example:copy`); use it for static smoke tests, not as the source of truth.
 
 ## Use with coding agents (Agent Skill)
 
