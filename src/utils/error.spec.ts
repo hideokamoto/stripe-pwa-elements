@@ -93,4 +93,16 @@ describe('errorMessageFromUnknown', () => {
   it('stringifies other values', () => {
     expect(errorMessageFromUnknown({ noMessage: true })).toBe('[object Object]');
   });
+
+  it('falls back when reading message throws', () => {
+    const broken = {};
+
+    Object.defineProperty(broken, 'message', {
+      get() {
+        throw new Error('getter failed');
+      },
+    });
+
+    expect(errorMessageFromUnknown(broken)).toBe('[object Object]');
+  });
 });

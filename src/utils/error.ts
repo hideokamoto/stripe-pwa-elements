@@ -9,10 +9,14 @@ export const errorMessageFromUnknown = (error: unknown): string => {
   }
 
   if (typeof error === 'object' && error != null && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
+    try {
+      const message = (error as { message?: unknown }).message;
 
-    if (typeof message === 'string' && message !== '') {
-      return message;
+      if (typeof message === 'string' && message !== '') {
+        return message;
+      }
+    } catch {
+      // A hostile or buggy `message` getter: fall back below.
     }
   }
 

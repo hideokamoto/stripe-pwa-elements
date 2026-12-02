@@ -306,15 +306,29 @@ export default defineConfig({
 });
 ```
 
-For Angular, add `CUSTOM_ELEMENTS_SCHEMA` to the NgModule (or standalone component imports) that renders these tags:
+For Angular, register `CUSTOM_ELEMENTS_SCHEMA` on the module or standalone component that renders these tags:
 
 ```ts
-import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, NgModule } from '@angular/core';
 
 @NgModule({
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class AppModule {}
+```
+
+Standalone component:
+
+```ts
+import { Component, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+
+@Component({
+  selector: 'app-checkout',
+  standalone: true,
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  template: `<stripe-card-element publishable-key="..." />`,
+})
+export class CheckoutComponent {}
 ```
 
 ```vue

@@ -168,6 +168,12 @@ export class StripePaymentSheet {
 
     this.dispatch({ type: 'presentRequested' });
 
+    if (this.bothClientSecretsSet() && this.resolvePresent != null) {
+      this.resolvePresent({ paymentResult: 'paymentSheetFailed' });
+      this.presentPromise = undefined;
+      this.resolvePresent = undefined;
+    }
+
     return promise;
   }
 
@@ -265,6 +271,12 @@ export class StripePaymentSheet {
       this.lastError = new Error(CLIENT_SECRET_CONFLICT_MESSAGE);
       this.paymentSheetFailedToLoad.emit(this.lastError);
 
+      if (this.resolvePresent != null) {
+        this.resolvePresent({ paymentResult: 'paymentSheetFailed' });
+        this.presentPromise = undefined;
+        this.resolvePresent = undefined;
+      }
+
       return;
     }
 
@@ -275,6 +287,11 @@ export class StripePaymentSheet {
     }
 
     this.lastLoadKey = target.key;
+
+    if (this.errorMessage === CLIENT_SECRET_CONFLICT_MESSAGE) {
+      this.errorMessage = '';
+    }
+
     this.dispatch({ type: 'secretChanged', clientSecret: target.clientSecret, source: target.source });
   }
 

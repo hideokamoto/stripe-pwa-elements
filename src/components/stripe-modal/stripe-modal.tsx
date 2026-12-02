@@ -52,6 +52,9 @@ export class StripeModal {
   /** True after `componentDidLoad` (reconnect must not run `beginOpen` before the host is ready). */
   private hostDidLoad = false;
 
+  /** Siblings marked `inert` while this modal is open (cleared on close or disconnect). */
+  private inertedBackgroundSiblings: HTMLElement[] = [];
+
   /**
    * The last element inside the modal that received focus.
    * `FocusEvent.relatedTarget` is `null` when focus crosses an iframe boundary (e.g. leaving a Stripe Elements field),
@@ -64,7 +67,7 @@ export class StripeModal {
     if (open) {
       this.beginOpen();
     } else {
-      setModalBackgroundInert(this.el, false);
+      this.clearBackgroundInert();
       this.renderedOpen = false;
       this.shouldFocusOnRender = false;
       this.lastFocusedInside = null;
@@ -142,14 +145,32 @@ export class StripeModal {
 
   disconnectedCallback() {
     if (this.open) {
-      setModalBackgroundInert(this.el, false);
+      this.clearBackgroundInert();
       this.restoreFocus();
     }
   }
 
+  private clearBackgroundInert() {
+    if (this.inertedBackgroundSiblings.length > 0) {
+      this.inertedBackgroundSiblings.forEach(element => element.removeAttribute('inert'));
+      this.inertedBackgroundSiblings = [];
+
+      return;
+    }
+
+    setModalBackgroundInert(this.el, false);
+  }
+
   private beginOpen() {
-    setModalBackgroundInert(this.el, true);
+    this.inertedBackgroundSiblings = setModalBackgroundInert(this.el, true);
     this.rememberFocus();
+
+    if (this.renderedOpen) {
+      this.shouldFocusOnRender = true;
+
+      return;
+    }
+
     this.openModalAnimation();
   }
 

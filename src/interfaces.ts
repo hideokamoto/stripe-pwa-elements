@@ -96,15 +96,14 @@ export type DefaultFormSubmitResult = Error | PaymentIntentResult | SetupIntentR
  */
 export type InitStripeOptions = {
   stripeAccount?: string;
-};
-
-/**
- * Options for `initStripe` on `<stripe-payment-element>` (appearance and Customer Session).
- */
-export type PaymentElementInitStripeOptions = InitStripeOptions & {
   appearance?: StripeAppearance;
   customerSessionClientSecret?: string;
 };
+
+/**
+ * Options for `initStripe` on `<stripe-payment-element>` (same shape as {@link InitStripeOptions}).
+ */
+export type PaymentElementInitStripeOptions = InitStripeOptions;
 
 /**
  * Event object of Link Authentication Element 'change' event

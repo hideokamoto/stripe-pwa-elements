@@ -36,7 +36,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 なお、デモ API は手順の検証専用です。本番では自分のサーバーで Payment Intent や Checkout Session を作成し、clientSecret をブラウザへ渡します。全体の流れは[決済フロー](/guides/payment-flows/)で確認できます。
 
-Checkout Session のフローも試せます。`/api/create-checkout-session` に `POST { "currency": "jpy", "uiMode": "elements" }` し、返った `clientSecret` を `<stripe-payment-element>` の `checkout-session-client-secret` に設定してください。Stripe が推奨する Checkout Session ベースの実装方法は[決済フロー](/guides/payment-flows/)にまとめています。
+Checkout Session のフローも試せます。`/api/create-checkout-session` に `POST { "currency": "jpy", "uiMode": "elements" }` し、返った `clientSecret` を `<stripe-payment-element>` の `checkout-session-client-secret` に設定してください。[決済デモ](/examples/payment.html) のように既に `intent-client-secret` が付いている要素を流用する場合は、先にその属性を外すか、新しい要素を用意してから `checkout-session-client-secret` を設定してください。両方のシークレットが同時にあるとライブラリは読み込みを拒否します。Stripe が推奨する Checkout Session ベースの実装方法は[決済フロー](/guides/payment-flows/)にまとめています。
 
 ## 環境を選んで進める
 

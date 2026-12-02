@@ -36,7 +36,7 @@ The publishable key also comes from the demo API. A clientSecret is bound to the
 
 Note that the demo API is for trying these steps only. In production, create the Payment Intent or Checkout Session on your own server and pass its clientSecret to the browser. See [Payment flows](/en/guides/payment-flows/) for the full picture.
 
-You can also try the Checkout Session flow: POST `{ "currency": "jpy", "uiMode": "elements" }` to `/api/create-checkout-session`, then set the returned `clientSecret` as `checkout-session-client-secret` on `<stripe-payment-element>`. The Checkout Session–based implementation that Stripe recommends is covered in [Payment flows](/en/guides/payment-flows/).
+You can also try the Checkout Session flow: POST `{ "currency": "jpy", "uiMode": "elements" }` to `/api/create-checkout-session`, then set the returned `clientSecret` as `checkout-session-client-secret` on `<stripe-payment-element>`. If an element already has `intent-client-secret` (for example from the [payment demo](/en/examples/payment.html)), clear that attribute or mount a new element before setting `checkout-session-client-secret`—the library rejects loading when both are set. The Checkout Session–based implementation that Stripe recommends is covered in [Payment flows](/en/guides/payment-flows/).
 
 ## Pick your environment
 

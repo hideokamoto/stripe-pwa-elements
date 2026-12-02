@@ -374,15 +374,31 @@ describe('stripe-payment-sheet', () => {
     });
 
     it('passes shipping from the shipping Address Element at confirm', async () => {
-      await presentAndSubmit({}, { shippingDetails: { name: 'Ship To', address: { country: 'US' } } });
+      const shippingAddressValue = {
+        complete: true,
+        isNewAddress: true,
+        value: {
+          name: 'Ship Only',
+          phone: '+16666666666',
+          address: { line1: '99 Ship St', line2: null, city: 'Portland', state: 'OR', postal_code: '97201', country: 'US' },
+        },
+      };
+      const context = await setup({}, { shippingDetails: { name: 'Ship To', address: { country: 'US' } } });
+      const shipping = addressManager('shipping');
 
-      expect(addressManager('shipping')).toBeDefined();
+      expect(shipping).toBeDefined();
+      shipping!.getElement.mockReturnValue({ getValue: vi.fn().mockResolvedValue(shippingAddressValue) } as any);
+
+      context.sheet.present();
+      await flush(context.page);
+      await context.submit();
+
       expect(stripe.confirmPayment).toHaveBeenCalledWith(
         expect.objectContaining({
           confirmParams: expect.objectContaining({
             shipping: expect.objectContaining({
-              name: 'Jenny Rosen',
-              phone: '+15555555555',
+              name: 'Ship Only',
+              phone: '+16666666666',
             }),
           }),
         }),
@@ -674,12 +690,15 @@ describe('stripe-payment-sheet', () => {
         components: [StripePaymentSheet, StripeModal],
         html: `<stripe-payment-sheet publishable-key="pk_test_123" intent-client-secret="${PI_SECRET}" checkout-session-client-secret="${CHECKOUT_SECRET}"></stripe-payment-sheet>`,
       });
+      const sheet = page.root as HTMLStripePaymentSheetElement;
+      const result = sheet.present();
 
       await flush(page);
 
       expect(mockStripeService.initializeWithCheckoutSession).not.toHaveBeenCalled();
       expect(mockStripeService.initialize).not.toHaveBeenCalled();
       expect(page.rootInstance.errorMessage).toMatch(/not both/i);
+      await expect(result).resolves.toEqual({ paymentResult: 'paymentSheetFailed' });
     });
 
     it('keeps the Checkout Session when the intent attribute is set afterwards', async () => {
@@ -712,8 +731,8 @@ describe('stripe-payment-sheet', () => {
 
       await submit();
 
-      await expect(result).resolves.toEqual({ paymentResult: 'paymentSheetCompleted' });
-      expect(eventTypes()).toContain('paymentSheetCompleted');
+      await expect(result).resolves.toEqual({ paymentResult: 'paymentSheetFailed' });
+      expect(checkoutConfirm).toHaveBeenCalled();
     });
 
     it('ignores a change to the intent attribute while confirming the Checkout Session', async () => {
