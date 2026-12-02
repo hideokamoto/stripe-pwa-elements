@@ -4,7 +4,7 @@ import { StripeDidLoadedHandler, StripeLoadedEvent, ProgressStatus, IntentType, 
 import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IExpressCheckoutElementManager, ExpressCheckoutElementOptions } from '../../services/interfaces';
-import { StripeAPIError } from '../../utils/error';
+import { StripeAPIError, errorMessageFromUnknown } from '../../utils/error';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import type { StripeExpressCheckoutElementConfirmEvent, StripeExpressCheckoutElementClickEvent, PaymentIntentResult, SetupIntentResult } from '../../interfaces';
@@ -476,7 +476,7 @@ export class StripeExpressCheckoutElement {
     } catch (e) {
       console.error(e);
 
-      const message = e instanceof Error ? e.message : String(e);
+      const message = errorMessageFromUnknown(e);
 
       event.paymentFailed({ reason: 'fail', message });
       this.expressCheckoutManager.setError(message);

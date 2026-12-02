@@ -19,4 +19,4 @@ Choose the right component for your use case. See the [Payment Flows](/en/guides
 | [`stripe-address-element`](/en/components/stripe-address-element/) | Address collection |
 | [`stripe-currency-selector`](/en/components/stripe-currency-selector/) | Currency selection for Adaptive Pricing |
 | [`stripe-modal`](/en/components/stripe-modal/) | Modal wrapper for payment components |
-| [`stripe-payment-request-button`](/en/components/stripe-payment-request-button/) | Payment Request API button (Beta) |
+| [`stripe-payment-request-button`](/en/components/stripe-payment-request-button/) | **Deprecated** — use [`stripe-express-checkout-element`](/en/components/stripe-express-checkout-element/) |

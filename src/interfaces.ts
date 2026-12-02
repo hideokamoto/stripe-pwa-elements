@@ -101,6 +101,11 @@ export type InitStripeOptions = {
 };
 
 /**
+ * Options for `initStripe` on `<stripe-payment-element>` (same shape as {@link InitStripeOptions}).
+ */
+export type PaymentElementInitStripeOptions = InitStripeOptions;
+
+/**
  * Event object of Link Authentication Element 'change' event
  */
 export type LinkAuthenticationElementChangeEvent = {

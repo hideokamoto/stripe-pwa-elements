@@ -16,6 +16,7 @@ export default defineConfig({
         card: resolve(__dirname, 'card.html'),
         address: resolve(__dirname, 'address.html'),
         'express-checkout': resolve(__dirname, 'express-checkout.html'),
+        payment: resolve(__dirname, 'payment.html'),
       },
     },
   },

@@ -1,4 +1,4 @@
-import { StripeAPIError } from './error';
+import { StripeAPIError, errorMessageFromUnknown } from './error';
 import { StripeError } from '@stripe/stripe-js';
 
 describe('StripeAPIError', () => {
@@ -78,5 +78,31 @@ describe('StripeAPIError', () => {
       expect(error.type).toEqual('rate_limit_error');
       expect(error.message).toEqual('Too many requests made to the API too quickly');
     });
+  });
+});
+
+describe('errorMessageFromUnknown', () => {
+  it('reads Error.message', () => {
+    expect(errorMessageFromUnknown(new Error('boom'))).toBe('boom');
+  });
+
+  it('reads Stripe-style error objects', () => {
+    expect(errorMessageFromUnknown({ type: 'card_error', message: 'declined' })).toBe('declined');
+  });
+
+  it('stringifies other values', () => {
+    expect(errorMessageFromUnknown({ noMessage: true })).toBe('[object Object]');
+  });
+
+  it('falls back when reading message throws', () => {
+    const broken = {};
+
+    Object.defineProperty(broken, 'message', {
+      get() {
+        throw new Error('getter failed');
+      },
+    });
+
+    expect(errorMessageFromUnknown(broken)).toBe('[object Object]');
   });
 });

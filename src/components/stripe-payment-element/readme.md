@@ -40,7 +40,7 @@
 
 ## Methods
 
-### `initStripe(publishableKey: string, options?: InitStripeOptions) => Promise<void>`
+### `initStripe(publishableKey: string, options?: PaymentElementInitStripeOptions) => Promise<void>`
 
 Get Stripe.js, and initialize elements
 

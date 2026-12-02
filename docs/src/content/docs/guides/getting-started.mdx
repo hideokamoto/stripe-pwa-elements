@@ -13,13 +13,12 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 [![Edit in CodeSandbox](https://codesandbox.io/static/img/play-codesandbox.svg)](https://codesandbox.io/p/devbox/github/hideokamoto/stripe-pwa-elements/tree/main/examples/codesandbox)
 
-デモで試せるコンポーネントは次の 3 つです。
+デモは次の 4 ページです。
 
-- `<stripe-card-element>`（カード入力と Payment Intent の確認フロー）
-- `<stripe-address-element>`（住所入力）
-- `<stripe-express-checkout-element>`（Apple Pay/Google Pay/Link。デバイス依存）
-
-`<stripe-payment-element>`のデモはまだありません。
+- `card.html` — `<stripe-card-element>`（カード入力と Payment Intent の確認フロー）
+- `payment.html` — `<stripe-payment-element>`（統合決済フォーム）
+- `address.html` — `<stripe-address-element>`（住所入力）
+- `express-checkout.html` — `<stripe-express-checkout-element>`（Apple Pay/Google Pay/Link。デバイス依存）
 
 ## デモ API の仕組み
 
@@ -29,7 +28,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 | --- | --- | --- |
 | `/api/config` | GET | `{ publishableKey }` |
 | `/api/create-payment-intent` | POST `{ "currency": "jpy" }` | `{ clientSecret }` |
-| `/api/create-checkout-session` | POST `{ "currency": "jpy" }` | `{ clientSecret }` |
+| `/api/create-checkout-session` | POST `{ "currency": "jpy", "uiMode": "elements" }` | `{ clientSecret }` |
 
 ベース URL は`https://stripe-pwa-elements-docs.wp-kyoto.workers.dev`です。指定できる通貨は`usd`/`jpy`/`eur`/`gbp`/`aud`で、金額はサーバー側で 1,000 固定となっています。ブラウザから呼べるのは CORS で許可されたオリジンに限られます。許可されているのは`localhost`の`3000`/`4321`/`5173`番ポートと、`*.csb.app`・`*.stackblitz.io`のプレビューです。
 
@@ -37,7 +36,7 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 なお、デモ API は手順の検証専用です。本番では自分のサーバーで Payment Intent や Checkout Session を作成し、clientSecret をブラウザへ渡します。全体の流れは[決済フロー](/guides/payment-flows/)で確認できます。
 
-Checkout Session のフローも試せます。`/api/create-checkout-session`で発行した clientSecret を`<stripe-payment-element>`の`checkout-session-client-secret`に設定してください。Stripe が推奨する Checkout Session ベースの実装方法は[決済フロー](/guides/payment-flows/)にまとめています。
+Checkout Session のフローも試せます。`/api/create-checkout-session` に `POST { "currency": "jpy", "uiMode": "elements" }` し、返った `clientSecret` を `<stripe-payment-element>` の `checkout-session-client-secret` に設定してください。[決済デモ](/examples/payment.html) のように既に `intent-client-secret` が付いている要素を流用する場合は、先にその属性を外すか、新しい要素を用意してから `checkout-session-client-secret` を設定してください。両方のシークレットが同時にあるとライブラリは読み込みを拒否します。Stripe が推奨する Checkout Session ベースの実装方法は[決済フロー](/guides/payment-flows/)にまとめています。
 
 ## 環境を選んで進める
 
@@ -265,7 +264,7 @@ npm やバンドラを使わずに、unpkg の CDN から全部入りバンド�
   <head>
     <meta charset="UTF-8" />
     <title>stripe-pwa-elements demo</title>
-    <script type="module" src="https://unpkg.com/stripe-pwa-elements@4/dist/stripe-elements/stripe-elements.esm.js"></script>
+    <script type="module" src="https://unpkg.com/stripe-pwa-elements@5/dist/stripe-elements/stripe-elements.esm.js"></script>
   </head>
   <body>
     <h1>Card demo</h1>

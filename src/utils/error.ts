@@ -1,5 +1,28 @@
 import { StripeError } from '@stripe/stripe-js';
 
+/**
+ * Read a user-facing message from a caught value (Error, Stripe error object, or unknown).
+ */
+export const errorMessageFromUnknown = (error: unknown): string => {
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  if (typeof error === 'object' && error != null && 'message' in error) {
+    try {
+      const message = (error as { message?: unknown }).message;
+
+      if (typeof message === 'string' && message !== '') {
+        return message;
+      }
+    } catch {
+      // A hostile or buggy `message` getter: fall back below.
+    }
+  }
+
+  return String(error);
+};
+
 export class StripeAPIError extends Error {
   code: string;
   docUrl: string;

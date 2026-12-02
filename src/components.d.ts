@@ -6,12 +6,12 @@
  */
 import { HTMLStencilElement, JSXBase } from "@stencil/core/internal";
 import { AddressSubmitEvent, AddressSubmitHandler } from "./components/stripe-address-element/stripe-address-element";
-import { Appearance, CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
+import { Appearance, CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentElementInitStripeOptions, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
 import { CheckoutSessionOptions, ExpressCheckoutElementOptions } from "./services/interfaces";
 import { CheckoutSessionFormSubmitResult, InitCheckoutSessionOptions, PaymentElementSubmitEvent, PaymentElementSubmitHandler } from "./components/stripe-payment-element/stripe-payment-element";
 import { PaymentSheetOptions, PaymentSheetPresentResult } from "./components/stripe-payment-sheet/stripe-payment-sheet.helpers";
 export { AddressSubmitEvent, AddressSubmitHandler } from "./components/stripe-address-element/stripe-address-element";
-export { Appearance, CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
+export { Appearance, CurrencySelectorChangeEvent, CurrencySelectorChangeHandler, DefaultFormSubmitResult, FormSubmitEvent, FormSubmitHandler, InitStripeOptions, IntentType, LinkAuthenticationElementChangeEvent, LinkAuthenticationElementChangeHandler, PaymentElementInitStripeOptions, PaymentIntentResult, PaymentRequestOptions, PaymentRequestPaymentMethodEventHandler, PaymentRequestShippingAddressEventHandler, PaymentRequestShippingOptionEventHandler, PaymentRequestWallet, ProgressStatus, SetupIntentResult, StripeCheckoutConfirmResult, StripeDidLoadedHandler, StripeExpressCheckoutElementClickEvent, StripeExpressCheckoutElementConfirmEvent, StripeLoadedEvent } from "./interfaces";
 export { CheckoutSessionOptions, ExpressCheckoutElementOptions } from "./services/interfaces";
 export { CheckoutSessionFormSubmitResult, InitCheckoutSessionOptions, PaymentElementSubmitEvent, PaymentElementSubmitHandler } from "./components/stripe-payment-element/stripe-payment-element";
 export { PaymentSheetOptions, PaymentSheetPresentResult } from "./components/stripe-payment-sheet/stripe-payment-sheet.helpers";
@@ -560,7 +560,7 @@ export namespace Components {
           * @param options
           * @example ``` const stripeElement = document.createElement('stripe-payment-element'); customElements  .whenDefined('stripe-payment-element')  .then(() => {    stripeElement.initStripe('pk_test_XXXXXXXXX')  }) ```
          */
-        "initStripe": (publishableKey: string, options?: InitStripeOptions) => Promise<void>;
+        "initStripe": (publishableKey: string, options?: PaymentElementInitStripeOptions) => Promise<void>;
         /**
           * Get Stripe.js and initialize with Checkout Session mode Use this method when you have a Checkout Session client secret instead of Payment/Setup Intent
           * @param publishableKey - Your Stripe publishable API key
@@ -1136,7 +1136,7 @@ declare namespace LocalJSX {
         "onStripeLoadFailed"?: (event: StripeCardElementCustomEvent<unknown>) => void;
         /**
           * Stripe Client loaded event
-          * @example ``` const stripeElement = document.createElement('stripe-card-element'); customElements  .whenDefined('stripe-card-element')  .then(() => {     stripeElement      .addEventListener('stripeLoaded', async ({ detail: {stripe} }) => {       stripe         .createSource({           type: 'ideal',           amount: 1099,           currency: 'eur',           owner: {             name: 'Jenny Rosen',           },           redirect: {             return_url: 'https://shop.example.com/crtA6B28E1',           },         })         .then(function(result) {           // Handle result.error or result.source         });       });   }) ```
+          * @example ``` const stripeElement = document.createElement('stripe-card-element'); customElements  .whenDefined('stripe-card-element')  .then(() => {     stripeElement.addEventListener('stripeLoaded', ({ detail: { stripe } }) => {       console.log('Stripe.js ready', stripe);     });   }) ```
          */
         "onStripeLoaded"?: (event: StripeCardElementCustomEvent<StripeLoadedEvent>) => void;
         /**

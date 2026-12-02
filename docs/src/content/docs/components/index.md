@@ -19,4 +19,4 @@ description: 各 Web Component の API リファレンス。
 | [`stripe-address-element`](/components/stripe-address-element/) | 住所の収集 |
 | [`stripe-currency-selector`](/components/stripe-currency-selector/) | Adaptive Pricing の通貨選択 |
 | [`stripe-modal`](/components/stripe-modal/) | 決済コンポーネントのモーダルラッパー |
-| [`stripe-payment-request-button`](/components/stripe-payment-request-button/) | Payment Request API ボタン（Beta） |
+| [`stripe-payment-request-button`](/components/stripe-payment-request-button/) | **非推奨** — [`stripe-express-checkout-element`](/components/stripe-express-checkout-element/) を使用 |

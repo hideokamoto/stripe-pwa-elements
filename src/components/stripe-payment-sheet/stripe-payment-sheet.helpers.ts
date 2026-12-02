@@ -83,6 +83,37 @@ export type PaymentSheetOptions = {
   allowsDelayedPaymentMethods?: boolean;
 };
 
+export const CLIENT_SECRET_CONFLICT_MESSAGE = 'Set either intent-client-secret or checkout-session-client-secret, not both.';
+
+/** Keys of `options` that change how Stripe.js and the mounted elements are initialized */
+const LOAD_OPTIONS_KEYS: ReadonlyArray<keyof PaymentSheetOptions> = [
+  'merchantDisplayName',
+  'paymentMethodLayout',
+  'defaultBillingDetails',
+  'style',
+  'billingDetailsCollectionConfiguration',
+  'shippingDetails',
+  'enableApplePay',
+  'enableGooglePay',
+];
+
+/**
+ * Stable key for mount-related payment sheet options (excludes `returnURL`, which is read at confirm time).
+ */
+export const loadOptionsKey = (options: PaymentSheetOptions | undefined): string => {
+  if (options == null) {
+    return '';
+  }
+
+  const picked: Record<string, unknown> = {};
+
+  for (const key of LOAD_OPTIONS_KEYS) {
+    picked[key] = options[key];
+  }
+
+  return JSON.stringify(picked);
+};
+
 const SUPPORTED_OPTION_KEYS: ReadonlyArray<keyof PaymentSheetOptions> = [
   'merchantDisplayName',
   'paymentMethodLayout',
@@ -297,7 +328,7 @@ const missingDefaultError = (field: string, defaultKey: string) =>
  * Error the customer can fix in the open sheet (handled like a Stripe `validation_error`).
  * Its message is an English i18n key, translated when it is shown (see `isSheetValidationError`).
  */
-const validationError = (message: string) => Object.assign(new Error(message), { type: 'validation_error' as const, sheetValidation: true as const });
+export const validationError = (message: string) => Object.assign(new Error(message), { type: 'validation_error' as const, sheetValidation: true as const });
 
 /**
  * Tell whether an error was raised by this sheet's own validation (its message is an i18n key), rather than by Stripe (already localized).
