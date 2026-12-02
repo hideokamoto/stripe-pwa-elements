@@ -1,5 +1,11 @@
 # stripe-pwa-elements
 
+## 5.3.1
+
+### Patch Changes
+
+- 37c9c4b: Improve payment sheet confirm (shipping address, late `options`, dual-secret guard), unify error messages, add `PaymentElementInitStripeOptions` alias, and refresh getting-started and readme docs.
+
 ## 5.3.0
 
 ### Minor Changes
