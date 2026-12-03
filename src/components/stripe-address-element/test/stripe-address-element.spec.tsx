@@ -119,4 +119,35 @@ describe('stripe-address-element component tests', () => {
       expect(page.root).toMatchSnapshot();
     });
   });
+
+  describe('options changed after mount', () => {
+    it.each([
+      ['mode', 'shipping', { mode: 'shipping' }],
+      ['default-country', 'JP', { defaultValues: { address: { country: 'JP' } } }],
+    ])('mounts the address fields again when %s changes', async (attribute, value, expected) => {
+      mockStripeService.state.loadStripeStatus = 'success';
+      const page = await newSpecPage({
+        components: [StripeAddressElement],
+        html: `<stripe-address-element publishable-key='pk_test_xxx'></stripe-address-element>`,
+      });
+
+      page.root.setAttribute(attribute, value);
+      await page.waitForChanges();
+
+      expect(mockAddressElementManager.initialize).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining(expected));
+    });
+
+    it('mounts the address fields again when allowedCountries changes', async () => {
+      mockStripeService.state.loadStripeStatus = 'success';
+      const page = await newSpecPage({
+        components: [StripeAddressElement],
+        html: `<stripe-address-element publishable-key='pk_test_xxx'></stripe-address-element>`,
+      });
+
+      page.root.allowedCountries = ['US', 'JP'];
+      await page.waitForChanges();
+
+      expect(mockAddressElementManager.initialize).toHaveBeenLastCalledWith(expect.anything(), expect.objectContaining({ allowedCountries: ['US', 'JP'] }));
+    });
+  });
 });

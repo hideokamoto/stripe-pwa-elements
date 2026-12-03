@@ -106,4 +106,26 @@ describe('stripe-link-authentication-element component tests', () => {
       expect(page.root.querySelector('.stripe-link-authentication-wrap')).toBeTruthy();
     });
   });
+
+  describe('updateProgress', () => {
+    it('marks the element busy while loading', async () => {
+      const page = await newSpecPage({
+        components: [StripeLinkAuthenticationElement],
+        html: `<stripe-link-authentication-element publishable-key='pk_test_xxx'></stripe-link-authentication-element>`,
+      });
+      const wrap = () => page.root.querySelector('.stripe-link-authentication-wrap');
+
+      await page.root.updateProgress('loading');
+      await page.waitForChanges();
+
+      expect(wrap().getAttribute('aria-busy')).toBe('true');
+      expect(wrap().getAttribute('data-progress')).toBe('loading');
+
+      await page.root.updateProgress('success');
+      await page.waitForChanges();
+
+      expect(wrap().hasAttribute('aria-busy')).toBe(false);
+      expect(wrap().getAttribute('data-progress')).toBe('success');
+    });
+  });
 });

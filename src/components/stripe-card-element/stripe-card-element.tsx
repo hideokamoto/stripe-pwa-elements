@@ -387,10 +387,10 @@ export class StripeCardElement {
    * @param event
    * @param param1
    */
-  private async defaultFormSubmitAction(event: Event, { stripe, cardNumberElement, intentClientSecret }: FormSubmitEvent) {
+  private async defaultFormSubmitAction(event: Event, { stripe, cardNumberElement, intentClientSecret, zipCode }: FormSubmitEvent) {
     event.preventDefault();
     try {
-      const result = await confirmCardIntent(stripe, this.intentType, intentClientSecret, cardNumberElement);
+      const result = await confirmCardIntent(stripe, this.intentType, intentClientSecret, cardNumberElement, this.zip ? zipCode : undefined);
 
       if (result.error != null) {
         throw new StripeAPIError(result.error);

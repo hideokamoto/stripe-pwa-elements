@@ -447,4 +447,22 @@ describe('stripe-card-element unit tests', () => {
       expect(mockCardElementManager.setError).toHaveBeenCalledWith('Card declined');
     });
   });
+
+  describe('default submit with the zip field turned off', () => {
+    it('does not send a postal code typed before zip was disabled', async () => {
+      const element = mountCardElement();
+      const confirmCardPayment = vi.fn().mockResolvedValue({ paymentIntent: { id: 'pi_test' } });
+      const cardNumberElement = {} as any;
+
+      element.zip = false;
+      (element as any).defaultFormSubmitResultHandler = vi.fn();
+
+      await (element as any).defaultFormSubmitAction(
+        { preventDefault: vi.fn() },
+        { stripe: { confirmCardPayment }, cardNumberElement, intentClientSecret: 'pi_secret', zipCode: '94107' },
+      );
+
+      expect(confirmCardPayment).toHaveBeenCalledWith('pi_secret', { payment_method: { card: cardNumberElement } });
+    });
+  });
 });

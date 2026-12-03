@@ -23,6 +23,7 @@ export const buildInitStripeOptionsFromAccount = (stripeAccount?: string): InitS
  * @param intentType Whether this is a payment or setup intent
  * @param intentClientSecret The client secret of the intent to confirm
  * @param cardNumberElement The Stripe card number element to confirm with
+ * @param zipCode Postal code from the component's zip field, sent as `billing_details.address.postal_code`
  * @returns The PaymentIntent or SetupIntent confirmation result
  */
 export const confirmCardIntent = (
@@ -30,18 +31,14 @@ export const confirmCardIntent = (
   intentType: IntentType,
   intentClientSecret: string,
   cardNumberElement: StripeCardNumberElement,
+  zipCode?: string,
 ): Promise<PaymentIntentResult | SetupIntentResult> => {
-  if (intentType === 'payment') {
-    return stripe.confirmCardPayment(intentClientSecret, {
-      payment_method: {
-        card: cardNumberElement,
-      },
-    });
-  }
-
-  return stripe.confirmCardSetup(intentClientSecret, {
+  const data = {
     payment_method: {
       card: cardNumberElement,
+      ...(zipCode ? { billing_details: { address: { postal_code: zipCode } } } : {}),
     },
-  });
+  };
+
+  return intentType === 'payment' ? stripe.confirmCardPayment(intentClientSecret, data) : stripe.confirmCardSetup(intentClientSecret, data);
 };

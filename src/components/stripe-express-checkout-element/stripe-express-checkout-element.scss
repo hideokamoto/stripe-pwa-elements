@@ -11,7 +11,7 @@
   }
 
   .stripe-element-errors {
-    color: var(--stripe-error-color, #fa755a);
+    color: var(--stripe-error-color, var(--color-text-error));
     font-size: 14px;
     margin-top: 0.5rem;
     padding: 0.5rem;
@@ -23,7 +23,7 @@
   .stripe-express-checkout-loading {
     text-align: center;
     padding: 1rem;
-    color: var(--stripe-loading-color, #6772e5);
+    color: var(--stripe-loading-color, var(--color-primary));
     font-size: 14px;
   }
 }
