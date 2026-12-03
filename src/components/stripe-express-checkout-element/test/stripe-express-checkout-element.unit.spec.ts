@@ -366,6 +366,60 @@ describe('StripeExpressCheckoutElement', () => {
     });
   });
 
+  describe('onClick handler', () => {
+    const clickHandler = async (element: StripeExpressCheckoutElement) => {
+      mockStripeService.state.loadStripeStatus = 'success';
+      await element.initStripe('pk_test_xxx');
+
+      return mockExpressCheckoutManager.initialize.mock.calls[0]![2]!.onClick!;
+    };
+
+    const clickEvent = () =>
+      ({
+        elementType: 'expressCheckout',
+        expressPaymentType: 'apple_pay',
+        resolve: vi.fn(),
+        reject: vi.fn(),
+      }) as unknown as import('@stripe/stripe-js').StripeExpressCheckoutElementClickEvent;
+
+    it('opens the wallet sheet when no listener takes over', async () => {
+      const element = mountExpressCheckoutElement();
+      const onClick = await clickHandler(element);
+      const event = clickEvent();
+
+      onClick(event);
+
+      expect(event.resolve).toHaveBeenCalledTimes(1);
+    });
+
+    it('leaves resolve to the listener that called preventDefault', async () => {
+      const element = mountExpressCheckoutElement();
+      const onClick = await clickHandler(element);
+      const event = clickEvent();
+
+      element.expressCheckoutClick = { emit: () => ({ defaultPrevented: true }) } as any;
+      onClick(event);
+
+      expect(event.resolve).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('returnUrl', () => {
+    it('is passed to confirmPayment', async () => {
+      const element = mountExpressCheckoutElement();
+      const confirmPayment = vi.fn().mockResolvedValue({ paymentIntent: { id: 'pi_test' } });
+
+      mockStripeService.getStripe.mockReturnValue({ confirmPayment } as unknown as import('@stripe/stripe-js').Stripe);
+      mockStripeService.getElements.mockReturnValue({} as import('@stripe/stripe-js').StripeElements);
+      (element as any).clientSecret = 'pi_test_secret';
+      (element as any).returnUrl = 'https://example.com/done';
+
+      await (element as any).defaultConfirmAction({ paymentFailed: vi.fn() });
+
+      expect(confirmPayment.mock.calls[0][0].confirmParams.return_url).toBe('https://example.com/done');
+    });
+  });
+
   describe('defaultConfirmAction', () => {
     it('calls paymentFailed when confirmation throws', async () => {
       const element = mountExpressCheckoutElement();
