@@ -390,6 +390,10 @@ export namespace Components {
          */
         "publishableKey": string;
         /**
+          * Return URL for the default confirm action when Stripe redirects the buyer. Defaults to the current page
+         */
+        "returnUrl"?: string;
+        /**
           * Set error message
           * @param errorMessage string
           * @returns 
@@ -1361,7 +1365,7 @@ declare namespace LocalJSX {
          */
         "onDefaultConfirmResult"?: (event: StripeExpressCheckoutElementCustomEvent<DefaultFormSubmitResult>) => void;
         /**
-          * Express Checkout click event Fired when user clicks on an express checkout button
+          * Express Checkout click event Fired when user clicks on an express checkout button. The component calls `detail.resolve()` so the wallet sheet opens. To pass options such as `lineItems`, call `event.preventDefault()` and then `detail.resolve(options)` yourself within 1 second.
           * @example ``` const element = document.createElement('stripe-express-checkout-element'); customElements  .whenDefined('stripe-express-checkout-element')  .then(() => {     element.addEventListener('expressCheckoutClick', async ({ detail }) => {       console.log('Button clicked', detail)     })   }) ```
          */
         "onExpressCheckoutClick"?: (event: StripeExpressCheckoutElementCustomEvent<StripeExpressCheckoutElementClickEvent>) => void;
@@ -1378,6 +1382,10 @@ declare namespace LocalJSX {
           * Your Stripe publishable API key.
          */
         "publishableKey"?: string;
+        /**
+          * Return URL for the default confirm action when Stripe redirects the buyer. Defaults to the current page
+         */
+        "returnUrl"?: string;
         /**
           * The component will provide a function to call the confirmation API. If you want to customize the behavior, should set false. And listen the 'confirm' event on the element
           * @default true
@@ -1735,6 +1743,7 @@ declare namespace LocalJSX {
         "currency": string;
         "buttonHeight": string;
         "shouldUseDefaultConfirmAction": boolean;
+        "returnUrl": string;
     }
     interface StripeLinkAuthenticationElementAttributes {
         "publishableKey": string;

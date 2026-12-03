@@ -154,6 +154,11 @@ export class StripeExpressCheckoutElement {
   @Prop() shouldUseDefaultConfirmAction = true;
 
   /**
+   * Return URL for the default confirm action when Stripe redirects the buyer. Defaults to the current page
+   */
+  @Prop() readonly returnUrl?: string;
+
+  /**
    * The progress status of the checkout process
    */
   @State() progress: ProgressStatus = '';
@@ -339,7 +344,9 @@ export class StripeExpressCheckoutElement {
 
   /**
    * Express Checkout click event
-   * Fired when user clicks on an express checkout button
+   * Fired when user clicks on an express checkout button.
+   * The component calls `detail.resolve()` so the wallet sheet opens. To pass options such as `lineItems`,
+   * call `event.preventDefault()` and then `detail.resolve(options)` yourself within 1 second.
    * @example
    * ```
    * const element = document.createElement('stripe-express-checkout-element');
@@ -436,6 +443,7 @@ export class StripeExpressCheckoutElement {
       this.progress = 'loading';
       const stripe = this.stripeService.getStripe();
       const { intentType, clientSecret } = this;
+      const returnUrl = this.returnUrl ?? window.location.href;
 
       if (stripe == null) {
         throw new Error('Stripe not initialized');
@@ -451,7 +459,7 @@ export class StripeExpressCheckoutElement {
             elements: this.stripeService.getElements(),
             clientSecret,
             confirmParams: {
-              return_url: `${window.location.origin}${window.location.pathname}`,
+              return_url: returnUrl,
             },
             redirect: 'if_required',
           });
@@ -461,7 +469,7 @@ export class StripeExpressCheckoutElement {
           elements: this.stripeService.getElements(),
           clientSecret,
           confirmParams: {
-            return_url: `${window.location.origin}${window.location.pathname}`,
+            return_url: returnUrl,
           },
           redirect: 'if_required',
         });
@@ -525,7 +533,10 @@ export class StripeExpressCheckoutElement {
         this.confirm.emit(event);
       },
       onClick: event => {
-        this.expressCheckoutClick.emit(event);
+        // Stripe opens the wallet sheet only after resolve(). A listener that calls preventDefault() resolves it itself.
+        if (this.expressCheckoutClick.emit(event)?.defaultPrevented !== true) {
+          event.resolve();
+        }
       },
       onCancel: () => {
         this.cancel.emit();
@@ -555,7 +566,7 @@ export class StripeExpressCheckoutElement {
     }
 
     return (
-      <div class="stripe-express-checkout-wrap">
+      <div class="stripe-express-checkout-wrap" aria-busy={this.progress === 'loading' ? 'true' : undefined} data-progress={this.progress || undefined}>
         <div id="express-checkout-element" />
         {errorMessage && (
           <div id="express-checkout-errors" class="stripe-element-errors">

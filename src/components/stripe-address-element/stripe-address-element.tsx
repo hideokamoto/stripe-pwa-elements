@@ -244,6 +244,17 @@ export class StripeAddressElement {
    */
   @Prop() allowedCountries?: string[];
 
+  @Watch('mode')
+  @Watch('defaultCountry')
+  @Watch('allowedCountries')
+  updateAddressOptions() {
+    if (this.stripeService?.state.loadStripeStatus !== 'success') {
+      return;
+    }
+
+    void this.initElement();
+  }
+
   /**
    * Form submit event handler
    */

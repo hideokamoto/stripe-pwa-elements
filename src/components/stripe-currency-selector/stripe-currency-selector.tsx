@@ -80,6 +80,19 @@ export class StripeCurrencySelector {
    */
   @Prop({ mutable: true }) clientSecret?: string;
 
+  @Watch('clientSecret')
+  updateClientSecret() {
+    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
+
+    if (!publishableKey) {
+      return;
+    }
+
+    this.initStripe(publishableKey, {
+      stripeAccount: this.stripeAccount,
+    });
+  }
+
   /**
    * Alias of `clientSecret`. The Checkout Session client secret.
    */

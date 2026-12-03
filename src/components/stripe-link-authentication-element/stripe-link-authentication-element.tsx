@@ -364,7 +364,7 @@ export class StripeLinkAuthenticationElement {
     }
 
     return (
-      <div class="stripe-link-authentication-wrap">
+      <div class="stripe-link-authentication-wrap" aria-busy={this.progress === 'loading' ? 'true' : undefined} data-progress={this.progress || undefined}>
         <div class="stripe-link-authentication-container">
           <div id="link-authentication-element" />
           <div id="link-authentication-errors" class="stripe-element-errors">
