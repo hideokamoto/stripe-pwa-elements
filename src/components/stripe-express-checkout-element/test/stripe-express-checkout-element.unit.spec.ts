@@ -506,6 +506,17 @@ describe('StripeExpressCheckoutElement', () => {
 
       expect(init).toHaveBeenCalledWith('pk_test_xxx', { stripeAccount: undefined });
     });
+
+    it('keeps the connected account given to initStripe when the client secret changes', () => {
+      const element = mountExpressCheckoutElement();
+      const init = vi.spyOn(element, 'initStripe').mockResolvedValue(undefined);
+
+      mockStripeService.state.publishableKey = 'pk_test_xxx';
+      mockStripeService.state.stripeAccount = 'acct_A';
+      element.updateClientSecret();
+
+      expect(init).toHaveBeenCalledWith('pk_test_xxx', { stripeAccount: 'acct_A' });
+    });
   });
 
   describe('initStripe before componentWillLoad', () => {

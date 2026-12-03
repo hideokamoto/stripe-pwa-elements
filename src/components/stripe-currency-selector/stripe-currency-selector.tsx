@@ -89,7 +89,7 @@ export class StripeCurrencySelector {
     }
 
     this.initStripe(publishableKey, {
-      stripeAccount: this.stripeAccount,
+      stripeAccount: this.stripeAccount || this.stripeService?.state.stripeAccount,
     });
   }
 

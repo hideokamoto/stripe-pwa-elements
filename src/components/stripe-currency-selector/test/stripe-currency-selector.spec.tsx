@@ -135,4 +135,23 @@ describe('stripe-currency-selector component tests', () => {
       expect(mockStripeService.initialize).toHaveBeenLastCalledWith('pk_test_xxx', expect.objectContaining({ clientSecret: 'cs_test_late' }));
     });
   });
+
+  describe('client secret set after initStripe with an account', () => {
+    it('keeps the connected account given to initStripe', async () => {
+      mockStripeService.state.loadStripeStatus = 'success';
+      const page = await newSpecPage({
+        components: [StripeCurrencySelector],
+        html: `<stripe-currency-selector></stripe-currency-selector>`,
+      });
+
+      await page.root.initStripe('pk_test_xxx', { stripeAccount: 'acct_A' });
+      mockStripeService.state.publishableKey = 'pk_test_xxx';
+      mockStripeService.state.stripeAccount = 'acct_A';
+
+      page.root.setAttribute('client-secret', 'cs_test_late');
+      await page.waitForChanges();
+
+      expect(mockStripeService.initialize).toHaveBeenLastCalledWith('pk_test_xxx', expect.objectContaining({ stripeAccount: 'acct_A', clientSecret: 'cs_test_late' }));
+    });
+  });
 });
