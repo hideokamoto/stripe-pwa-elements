@@ -223,6 +223,7 @@ export type StripeExpressCheckoutElementProps = StripeElementBaseProps &
     elementsGroup?: string;
     clientSecret?: string;
     intentClientSecret?: string;
+    returnUrl?: string;
     intentType?: IntentType;
     amount?: number;
     currency?: string;

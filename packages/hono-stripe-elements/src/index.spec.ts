@@ -5,7 +5,7 @@ vi.mock('hono/jsx', () => ({
   },
 }));
 
-import { createStripeElementComponent, type StripeCardElementProps } from './index';
+import { createStripeElementComponent, type StripeCardElementProps, type StripeExpressCheckoutElementProps } from './index';
 
 describe('createStripeElementComponent', () => {
   const Comp = createStripeElementComponent<StripeCardElementProps>('stripe-card-element', async () => ({}));
@@ -45,5 +45,14 @@ describe('createStripeElementComponent', () => {
     onFormSubmit.mockClear();
     el.dispatchEvent(new CustomEvent('formSubmit'));
     expect(onFormSubmit).not.toHaveBeenCalled();
+  });
+});
+
+describe('StripeExpressCheckoutElement props', () => {
+  it('forwards returnUrl as the return-url attribute', () => {
+    const Comp = createStripeElementComponent<StripeExpressCheckoutElementProps>('stripe-express-checkout-element', async () => ({}));
+    const vnode = Comp({ returnUrl: 'https://example.com/done' }) as { props: Record<string, unknown> };
+
+    expect(vnode.props['return-url']).toBe('https://example.com/done');
   });
 });
