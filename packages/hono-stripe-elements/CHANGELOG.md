@@ -1,5 +1,11 @@
 # hono-stripe-elements
 
+## 0.1.5
+
+### Patch Changes
+
+- 96fb45b: `StripeExpressCheckoutElement` accepts `returnUrl`, forwarded as the new `return-url` attribute.
+
 ## 0.1.4
 
 ### Patch Changes
