@@ -14,10 +14,10 @@
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.0",
     "@astrojs/starlight": "^0.42.6",
-    "astro": "^7.4.0",
-    "astro-mermaid": "^2.1.0",
     "@bruits/satteri-wasm32-wasi": "^0.10.5",
-    "mermaid": "^11.17.2",
+    "astro": "^7.4.0",
+    "astro-mermaid": "^2.2.2",
+    "mermaid": "^12.4.1",
     "sharp": "^0.35.5",
     "stripe": "^23.0.0"
   },
