@@ -1,20 +1,20 @@
-// stripe-payment-sheet 仕様 v3（v2 に Checkout Session を追加したもの）
-// v2 からの変更点:
-//  - secret は2つの属性から来る: intent-client-secret と checkout-session-client-secret
-//  - 両方が設定されていたら checkout-session-client-secret を使う（stripe-payment-element と同じ）
-//  - Checkout Session の secret は形式を見ない（Stripe が形式を公開していないため）。確定は checkout の confirm を使う
-//  - 性質4 を「属性から決まる確定メソッドだけを呼ぶ」に強めた
-//  - 到達可能性の確認 checkoutNeverCompleted を追加（違反すれば Checkout Session でも完了できる）
-//  - 属性は値（同じ種類の別の secret を含む）で持つ。使われる secret が変わらない変更（使われない側の属性だけの変更）は何もしない
-//  - 性質6 ignoredChangeIsNoop を追加
-// v2 の変更点（v1 から）:
-//  - intent-type を廃止。intent の確定メソッドは secret のプレフィックスから決める（pi_ / seti_ 以外は読み込み失敗）
-//  - present() は Promise を1つしか持たない。表示中・確定処理中に呼ばれたら同じ Promise を返す
-//  - 読み込み中の present() は、読み込み成功で表示し、失敗なら Failed で解決する
-//  - 表示できない状態（LoadFailed / Completed / Errored）の present() は即座に Failed で解決する
-//  - 確定処理中は secret の変更を保留する（モデルでは確定処理中の変更を不可とする）
-//  - 表示中に secret が変わったら、Canceled で解決して閉じてから読み込み直す
-//  - 再入力できないエラー（intent が使えない状態など）で Failed を発火して Errored に移る
+// stripe-payment-sheet spec v3 (v2 plus Checkout Session)
+// Changes from v2:
+//  - The secret comes from two attributes: intent-client-secret and checkout-session-client-secret
+//  - If both are set, checkout-session-client-secret is used (same as stripe-payment-element)
+//  - The format of a Checkout Session secret is not inspected (Stripe does not publish the format). Confirmation uses checkout's confirm
+//  - Strengthened property 4 to "only the confirm method determined by the attributes is called"
+//  - Added the reachability check checkoutNeverCompleted (if violated, completion is possible with a Checkout Session too)
+//  - Attributes are held by value (including a different secret of the same kind). A change that does not alter the secret in use (a change only to the unused attribute) does nothing
+//  - Added property 6 ignoredChangeIsNoop
+// Changes in v2 (from v1):
+//  - Removed intent-type. The confirm method for an intent is determined from the secret prefix (anything other than pi_ / seti_ is a load failure)
+//  - present() holds only one Promise. If called while presented or confirming, it returns the same Promise
+//  - present() during loading presents the sheet if loading succeeds, and resolves with Failed if it fails
+//  - present() in a state where the sheet cannot be shown (LoadFailed / Completed / Errored) resolves immediately with Failed
+//  - Changes to the secret are deferred while confirming (the model disallows changes during confirmation)
+//  - If the secret changes while presented, resolve with Canceled, close, and then reload
+//  - On a non-retryable error (e.g. the intent is in an unusable state), emit Failed and move to Errored
 module sheet_v3 {
   type Phase = Idle | Loading | Ready | LoadFailed | Presented | Confirming | Completed | Errored
 
@@ -22,54 +22,54 @@ module sheet_v3 {
 
   pure val MAX_GEN = 3
 
-  // intent-client-secret に設定できる値（"none" は未設定。pi / pi2 は別々の PaymentIntent の secret）
+  // Values that can be set on intent-client-secret ("none" means unset. pi / pi2 are secrets of distinct PaymentIntents)
   pure val INTENT_ATTRS = Set("none", "pi", "pi2", "seti", "other")
-  // checkout-session-client-secret に設定できる値（"none" は未設定。cs / cs2 は別々の Checkout Session の secret）
+  // Values that can be set on checkout-session-client-secret ("none" means unset. cs / cs2 are secrets of distinct Checkout Sessions)
   pure val CHECKOUT_ATTRS = Set("none", "cs", "cs2")
 
   var phase: Phase
   var gen: int
-  var secretKind: str          // "none" | "pi" | "seti" | "other" | "cs"（cs = Checkout Session）
-  var intentAttr: str          // intent-client-secret の値（INTENT_ATTRS）
-  var checkoutAttr: str        // checkout-session-client-secret の値（CHECKOUT_ATTRS）
+  var secretKind: str          // "none" | "pi" | "seti" | "other" | "cs" (cs = Checkout Session)
+  var intentAttr: str          // value of intent-client-secret (INTENT_ATTRS)
+  var checkoutAttr: str        // value of checkout-session-client-secret (CHECKOUT_ATTRS)
   var inits: Set[int]
   var confirms: Set[Confirm]
-  var pending: bool            // 未解決の present() Promise があるか（常に最大1つ）
-  var wantOpen: bool           // 読み込み完了後に表示する予約
-  var created: int             // 作られた Promise の数
-  var resolved: int            // 解決された Promise の数
+  var pending: bool            // whether there is an unresolved present() Promise (at most one at any time)
+  var wantOpen: bool           // reservation to present once loading completes
+  var created: int             // number of Promises created
+  var resolved: int            // number of Promises resolved
   var stripeSucceeded: int
   var completedEmitted: int
   var canceledEmitted: int
   var failedEmitted: int
   var mismatchConfirm: bool
   var canceledAfterCompleted: bool
-  var completedGen: int        // 完了した決済の世代（未完了なら -1）
-  var checkoutCompleted: bool  // Checkout Session の確定が完了したことがあるか
-  var ignoredChangeDisturbed: bool // checkout-session-client-secret を保ったまま intent 側だけ変えたときに、読み込み直し・キャンセルが起きたか
+  var completedGen: int        // generation of the completed payment (-1 if not completed)
+  var checkoutCompleted: bool  // whether a Checkout Session confirmation has ever completed
+  var ignoredChangeDisturbed: bool // whether a reload or cancellation occurred when only the intent side changed while checkout-session-client-secret was kept
 
-  // intent の値から種類を決める（プレフィックスに相当）
+  // Determine the kind from the intent value (corresponds to the prefix)
   pure def intentKind(intent: str): str = if (intent == "pi2") "pi" else intent
 
-  // 両方の属性から使う secret を決める。checkout-session-client-secret が優先
+  // Determine the secret to use from both attributes. checkout-session-client-secret takes precedence
   pure def effectiveSecret(intent: str, checkout: str): str = if (checkout != "none") checkout else intent
 
-  // 両方の属性から secret の種類を決める
+  // Determine the secret kind from both attributes
   pure def kindOf(intent: str, checkout: str): str = if (checkout != "none") "cs" else intentKind(intent)
 
-  // 実装が secret の種類から選ぶ確定メソッド
+  // Confirm method the implementation chooses from the secret kind
   pure def methodOf(k: str): str =
     if (k == "pi") "payment" else if (k == "seti") "setup" else if (k == "cs") "checkout" else "none"
 
-  // 属性だけから決まる正しい確定メソッド（kindOf / methodOf とは独立に書く）
+  // Correct confirm method determined from the attributes alone (written independently of kindOf / methodOf)
   pure def expectedMethod(intent: str, checkout: str): str =
     if (checkout != "none") "checkout" else if (intent == "pi" or intent == "pi2") "payment" else if (intent == "seti") "setup" else "none"
 
-  // Stripe 側で成功しうる組み合わせ
+  // Combinations that can succeed on the Stripe side
   pure def stripeAccepts(method: str, k: str): bool =
     (method == "payment" and k == "pi") or (method == "setup" and k == "seti") or (method == "checkout" and k == "cs")
 
-  // 読み込みに進める secret の種類（intent のプレフィックスが不明なものだけが読み込み失敗）
+  // Secret kinds that may proceed to loading (only an unknown intent prefix is a load failure)
   pure def loadable(k: str): bool = k == "pi" or k == "seti" or k == "cs"
 
   action init = all {
@@ -89,15 +89,15 @@ module sheet_v3 {
 
   action unchangedAttrs = all { intentAttr' = intentAttr, checkoutAttr' = checkoutAttr }
 
-  // secret の設定・変更（どちらか一方、または両方の属性）。確定処理中は受け付けない（実装では確定完了まで保留）
-  // 使う secret が変わらなければ属性の値だけが変わり、読み込み直しもキャンセルも起きない
+  // Set or change the secret (either one attribute, or both). Not accepted while confirming (the implementation defers it until confirmation completes)
+  // If the secret in use does not change, only the attribute value changes; no reload or cancellation occurs
   action setSecret = {
     nondet ia = INTENT_ATTRS.oneOf()
     nondet ca = CHECKOUT_ATTRS.oneOf()
     val changed = effectiveSecret(ia, ca) != effectiveSecret(intentAttr, checkoutAttr)
     val wasPresented = phase == Presented
     val cancels = changed and wasPresented
-    // 使われない側（checkout-session-client-secret があるときの intent-client-secret）だけの変更か。effectiveSecret とは独立に書く
+    // Is this a change only to the unused side (intent-client-secret while checkout-session-client-secret is set)? Written independently of effectiveSecret
     val ignoredOnly = checkoutAttr != "none" and ca == checkoutAttr
     all {
       gen < MAX_GEN,
@@ -109,7 +109,7 @@ module sheet_v3 {
       inits' = if (changed) inits.union(Set(gen + 1)) else inits,
       phase' = if (changed) Loading else phase,
       confirms' = confirms,
-      // 表示中なら Canceled で解決して閉じる
+      // If presented, resolve with Canceled and close
       pending' = if (cancels) false else pending,
       resolved' = if (cancels and pending) resolved + 1 else resolved,
       canceledEmitted' = if (cancels) canceledEmitted + 1 else canceledEmitted,
@@ -123,7 +123,7 @@ module sheet_v3 {
     }
   }
 
-  // 初期化の完了。intent の secret のプレフィックスが pi_ / seti_ 以外なら失敗扱い
+  // Initialization completes. If the intent secret's prefix is not pi_ / seti_, it is treated as a failure
   action loadResult = {
     nondet g = inits.oneOf()
     nondet ok0 = Set(true, false).oneOf()
@@ -134,10 +134,10 @@ module sheet_v3 {
       inits' = inits.exclude(Set(g)),
       phase' = if (current) (if (ok) (if (wantOpen) Presented else Ready) else LoadFailed) else phase,
       wantOpen' = if (current) false else wantOpen,
-      // 読み込み失敗で、表示を待っていた Promise は Failed で解決
+      // On load failure, the Promise waiting to be presented is resolved with Failed
       pending' = if (current and not(ok)) false else pending,
       resolved' = if (current and not(ok) and pending) resolved + 1 else resolved,
-      failedEmitted' = failedEmitted,   // 読み込み失敗は paymentSheetFailedToLoad を発火し、Promise は Failed で解決する
+      failedEmitted' = failedEmitted,   // a load failure emits paymentSheetFailedToLoad, and the Promise is resolved with Failed
       gen' = gen, secretKind' = secretKind, confirms' = confirms, created' = created,
       canceledEmitted' = canceledEmitted, canceledAfterCompleted' = canceledAfterCompleted, completedGen' = completedGen,
       unchangedCounters, unchangedAttrs,
@@ -146,14 +146,14 @@ module sheet_v3 {
 
   // present()
   action present = {
-    val reuse = pending                                   // 既存の Promise を返す
+    val reuse = pending                                   // return the existing Promise
     val terminal = phase == LoadFailed or phase == Completed or phase == Errored
     all {
       created' = if (reuse) created else created + 1,
-      // 表示できない状態なら即座に Failed で解決
+      // If the sheet cannot be shown, resolve immediately with Failed
       pending' = if (reuse) true else not(terminal),
       resolved' = if (not(reuse) and terminal) resolved + 1 else resolved,
-      failedEmitted' = failedEmitted,   // 表示できない状態の present() は Promise を Failed で解決するだけで、イベントは発火しない
+      failedEmitted' = failedEmitted,   // present() in a state where the sheet cannot be shown only resolves the Promise with Failed; no event is emitted
       phase' = if (phase == Ready) Presented else phase,
       wantOpen' = if (phase == Idle or phase == Loading) true else wantOpen,
       gen' = gen, secretKind' = secretKind, inits' = inits, confirms' = confirms,
@@ -162,7 +162,7 @@ module sheet_v3 {
     }
   }
 
-  // open 属性を true にする（Promise は作らない）
+  // Set the open attribute to true (does not create a Promise)
   action openAttr = all {
     phase == Ready, phase' = Presented,
     gen' = gen, secretKind' = secretKind, inits' = inits, confirms' = confirms, pending' = pending,
@@ -171,7 +171,7 @@ module sheet_v3 {
     unchangedCounters, unchangedAttrs,
   }
 
-  // 閉じる操作（閉じるボタン / 背景 / ESC / open=false）。確定処理中は不可
+  // Close operation (close button / backdrop / ESC / open=false). Not allowed while confirming
   action close = all {
     phase == Presented, phase' = Ready,
     pending' = false,
@@ -184,7 +184,7 @@ module sheet_v3 {
     unchangedCounters, unchangedAttrs,
   }
 
-  // 送信。メソッドは secret の種類（属性、intent ならプレフィックス）から決まる
+  // Submit. The method is determined from the secret kind (the attribute, or the prefix for an intent)
   action submit = all {
     phase == Presented, phase' = Confirming,
     confirms' = confirms.union(Set({ gen: gen, method: methodOf(secretKind), kind: secretKind })),
@@ -197,7 +197,7 @@ module sheet_v3 {
     unchangedAttrs,
   }
 
-  // 確定結果: 成功 / 再入力できるエラー / 再入力できないエラー
+  // Confirmation result: success / retryable error / non-retryable error
   action confirmResult = {
     nondet c = confirms.oneOf()
     nondet outcome = Set("approved", "declined", "fatal").oneOf()
@@ -225,23 +225,23 @@ module sheet_v3 {
 
   action step = any { setSecret, loadResult, present, openAttr, close, submit, confirmResult }
 
-  // ---- 守るべき性質 ----
-  // 性質1: present() の Promise は解決手段を失わない（作成数 = 解決数 + 未解決の1つ以下）
+  // ---- Properties to uphold ----
+  // Property 1: the present() Promise never loses its means of resolution (created = resolved + at most one unresolved)
   val noOrphanPromise = created == resolved + (if (pending) 1 else 0)
-  // 性質2: 未解決の Promise があるなら、表示中・確定処理中・表示予約付きの読み込み中のどれか
+  // Property 2: if there is an unresolved Promise, the sheet is presented, confirming, or loading with a presentation reservation
   val pendingImpliesProgress =
     pending implies (phase == Presented or phase == Confirming or ((phase == Loading or phase == Idle) and wantOpen))
-  // 性質3: Stripe 側で成功した確定は必ず Completed として通知される
+  // Property 3: every confirmation that succeeds on the Stripe side is reported as Completed
   val successIsReported = stripeSucceeded == completedEmitted
-  // 性質4: 属性から決まる確定メソッドだけを呼ぶ（checkout-session-client-secret があれば checkout、なければプレフィックス）
+  // Property 4: only the confirm method determined by the attributes is called (checkout if checkout-session-client-secret is set, otherwise by prefix)
   val methodMatchesSecret = not(mismatchConfirm)
-  // 性質5: 同じ決済（同じ世代）の中で、完了後に Canceled を発火しない
+  // Property 5: within the same payment (same generation), Canceled is not emitted after completion
   val noCancelAfterComplete = not(canceledAfterCompleted)
-  // 性質6: 使われない側の属性（checkout-session-client-secret があるときの intent-client-secret）だけを変えても、読み込み直さず、開いているシートも閉じない
+  // Property 6: changing only the unused attribute (intent-client-secret while checkout-session-client-secret is set) does not reload or close an open sheet
   val ignoredChangeIsNoop = not(ignoredChangeDisturbed)
-  // 到達可能性の確認用（違反が見つかれば Failed は到達可能）
+  // For reachability checking (if a violation is found, Failed is reachable)
   val failedNeverEmitted = failedEmitted == 0
-  // 到達可能性の確認用（違反が見つかれば Checkout Session でも完了できる）
+  // For reachability checking (if a violation is found, completion is possible with a Checkout Session)
   val checkoutNeverCompleted = not(checkoutCompleted)
   val allProps = noOrphanPromise and pendingImpliesProgress and successIsReported and methodMatchesSecret and noCancelAfterComplete and ignoredChangeIsNoop
 }

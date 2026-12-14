@@ -1,118 +1,118 @@
-# リリースガイド
+# Release Guide
 
-このリポジトリは **Changesets** を使った自動リリースフローを採用しています。
-公開対象は次の 2 パッケージです。
+This repository uses an automated release flow built on **Changesets**.
+Two packages are published:
 
-| パッケージ | 場所 |
+| Package | Location |
 | --- | --- |
-| `stripe-pwa-elements` | リポジトリルート |
+| `stripe-pwa-elements` | Repository root |
 | `hono-stripe-elements` | `packages/hono-stripe-elements` |
 
-## リリースフロー概要
+## Release flow overview
 
 ```
-開発
+Development
   ↓
-pnpm changeset で変更内容を記述（.changeset/*.md を PR に含める）
+Describe the change with pnpm changeset (include .changeset/*.md in the PR)
   ↓
-PR を main に merge
+Merge the PR into main
   ↓
-CircleCI (npm-monorepo.yaml) が一直線に自動実行:
-  changeset version（版上げ＋CHANGELOG）
-    → main へコミット & push（[skip ci]）
-    → changeset publish（npm 公開・OIDC）
-    → タグ push
+CircleCI (npm-monorepo.yaml) runs the following automatically in one pass:
+  changeset version (version bump + CHANGELOG)
+    → commit & push to main ([skip ci])
+    → changeset publish (npm publish, OIDC)
+    → push tags
 ```
 
-> リリース用の CI 設定は別リポジトリ [`hideokamoto/circleci-configurations`](https://github.com/hideokamoto/circleci-configurations) の
-> `workflows/publish/npm-monorepo.yaml` にあり、CircleCI の Pipeline Definition（config source）でこのプロジェクトに紐づけています。
-> **このリポジトリに publish 用の workflow ファイルは置きません。**
-> version 上げも publish も CircleCI に統一しており、「Version Packages」PR は使いません。
-> npm 公開は **OIDC Trusted Publishing** で行うため、長期の npm トークンは不要です。
-> CI が**版上げコミットを main に直接 push** するため、main をブランチ保護する場合は bot/トークンに保護バイパスを許可してください。
+> The CI configuration for releases lives in a separate repository, [`hideokamoto/circleci-configurations`](https://github.com/hideokamoto/circleci-configurations),
+> at `workflows/publish/npm-monorepo.yaml`, and is linked to this project through a CircleCI Pipeline Definition (config source).
+> **Do not add a publish workflow file to this repository.**
+> Both the version bump and the publish are handled by CircleCI, so the "Version Packages" PR is not used.
+> npm publishing uses **OIDC Trusted Publishing**, so no long-lived npm token is needed.
+> Because CI **pushes the version bump commit directly to main**, if you enable branch protection on main, allow the bot/token to bypass the protection.
 
 ---
 
-## 手順
+## Steps
 
-### 1. PR 作成時
+### 1. When creating a PR
 
 ```bash
 pnpm changeset
 ```
 
-- **どのパッケージが変更されたか**（`stripe-pwa-elements` / `hono-stripe-elements`）
-- **バージョン種別**（`patch` / `minor` / `major`）
-- **変更内容の説明**（CHANGELOG に記載されます）
+- **Which packages changed** (`stripe-pwa-elements` / `hono-stripe-elements`)
+- **Version bump type** (`patch` / `minor` / `major`)
+- **Description of the change** (written to the CHANGELOG)
 
-生成された `.changeset/*.md` を PR に含めてください。リリース不要な変更（docs、CI のみなど）では changeset は不要です。
+Include the generated `.changeset/*.md` in the PR. Changes that do not need a release (docs-only, CI-only, etc.) do not need a changeset.
 
-### 2. main へのマージ後（自動）
+### 2. After merging into main (automatic)
 
-1. **未消化 changeset の判定** - `.changeset/*.md`（README 以外）が無ければ即終了
-2. **`changeset version`** - `package.json` の版を上げ、`CHANGELOG.md` を生成し、取り込んだ changeset を削除
-3. **main へコミット & push** - `chore: release version packages [skip ci]`
-4. **`changeset publish`** - ビルドして未公開バージョンを npm に公開（OIDC）
-5. **タグ push** - `<パッケージ名>@<版>` 形式（例: `stripe-pwa-elements@4.1.0`）
+1. **Check for unconsumed changesets** - exits immediately if there is no `.changeset/*.md` (other than the README)
+2. **`changeset version`** - bumps the versions in `package.json`, generates `CHANGELOG.md`, and deletes the changesets it consumed
+3. **Commit & push to main** - `chore: release version packages [skip ci]`
+4. **`changeset publish`** - builds and publishes unpublished versions to npm (OIDC)
+5. **Push tags** - in the `<package name>@<version>` format (e.g. `stripe-pwa-elements@4.1.0`)
 
-> 4.0.1 以前のタグは `v4.0.1` 形式です。以降は Changesets 標準の `<パッケージ名>@<版>` 形式になります。
+> Tags up to 4.0.1 use the `v4.0.1` format. From then on, tags use the standard Changesets `<package name>@<version>` format.
 
-> **公開が途中で失敗したら**: 手順 3 の push 後に 4 が失敗すると、main は版上げ済みで npm 未公開の状態になります。
-> 手動で `pnpm changeset:publish` を再実行してください（package.json と npm を比較して未公開分だけ公開するため二重公開しません）。
+> **If publishing fails partway**: if step 4 fails after the push in step 3, main has the version bump but npm has not been published.
+> Re-run `pnpm changeset:publish` manually (it compares package.json against npm and publishes only the unpublished versions, so nothing is published twice).
 
-### 補足: ピア依存の範囲
+### Note: peer dependency range
 
-`hono-stripe-elements` は `stripe-pwa-elements` を peerDependency（`>=4.0.1`）に持ちます。
-`.changeset/config.json` で `onlyUpdatePeerDependentsWhenOutOfRange` を有効にしているため、
-`stripe-pwa-elements` の patch/minor リリースで peer の範囲や hono 側の版が連動して上がることはありません。
+`hono-stripe-elements` has `stripe-pwa-elements` as a peerDependency (`>=4.0.1`).
+Because `onlyUpdatePeerDependentsWhenOutOfRange` is enabled in `.changeset/config.json`,
+a patch/minor release of `stripe-pwa-elements` does not bump the peer range or the hono package's version along with it.
 
 ---
 
-## ローカルでの手動リリース（緊急時のみ）
+## Manual local release (emergencies only)
 
 ```bash
-pnpm changeset:version   # 版上げ + CHANGELOG
+pnpm changeset:version   # version bump + CHANGELOG
 git add -A && git commit -m "chore: release version packages"
 npm login
-pnpm changeset:publish   # ビルド → publish
+pnpm changeset:publish   # build → publish
 git push origin --tags
 ```
 
 ---
 
-## 必要な設定
+## Required setup
 
-### npmjs.com 側: Trusted Publisher 登録（必須）
+### On npmjs.com: register a Trusted Publisher (required)
 
-公開する **各パッケージ**（`stripe-pwa-elements`、`hono-stripe-elements`）に、Trusted Publisher（CircleCI）を登録します。
+Register a Trusted Publisher (CircleCI) for **each published package** (`stripe-pwa-elements`, `hono-stripe-elements`).
 
-| 項目 | 値 |
+| Field | Value |
 | --- | --- |
-| Organization ID | CircleCI の Organization Settings（UUID） |
-| Project ID | CircleCI の Project Settings（UUID） |
-| Pipeline definition ID | publish 用 Pipeline Definition の ID |
+| Organization ID | From CircleCI Organization Settings (UUID) |
+| Project ID | From CircleCI Project Settings (UUID) |
+| Pipeline definition ID | ID of the publish Pipeline Definition |
 | VCS origin | `github.com/hideokamoto/stripe-pwa-elements` |
 
-### CircleCI 側
+### On CircleCI
 
-- Pipeline Definition: config source に `circleci-configurations` の `workflows/publish/npm-monorepo.yaml`、checkout source にこのリポジトリを指定
-- Trigger: main への push（`default-branch-pushes`、`config-ref main`）
-- Context: `npm-publish-guard`（実行できるブランチ/ユーザーを制限。npm トークンは入れない）、`github`（版上げコミットとタグの push 用。`contents:write` が必要）
+- Pipeline Definition: set the config source to `workflows/publish/npm-monorepo.yaml` in `circleci-configurations`, and the checkout source to this repository
+- Trigger: push to main (`default-branch-pushes`, `config-ref main`)
+- Contexts: `npm-publish-guard` (restricts which branches/users can run it; do not store an npm token in it) and `github` (for pushing the version bump commit and tags; requires `contents:write`)
 
-### main のブランチ保護
+### Branch protection on main
 
-CI が版上げコミットを main に直接 push します。保護している場合は bot/トークンに保護バイパスを許可してください。
+CI pushes the version bump commit directly to main. If main is protected, allow the bot/token to bypass the protection.
 
 ---
 
-## トラブルシューティング
+## Troubleshooting
 
-- **何も公開されない**: `.changeset/*.md`（README 以外）が main にあるか、CircleCI の `release` ジョブのログを確認
-- **版上げコミットの push で失敗**: `github` Context のトークン権限とブランチ保護バイパスを確認
-- **Publish が失敗する**: 各パッケージの Trusted Publisher 登録、`NODE_AUTH_TOKEN` / `NPM_TOKEN` や `.npmrc` の `_authToken` が残っていないか（残っていると OIDC 交換がスキップされる）、`pnpm build` が通るかを確認
-- **特定のパッケージだけ公開したくない**: `.changeset/config.json` の `ignore` にパッケージ名を追加
+- **Nothing gets published**: Check whether a `.changeset/*.md` (other than the README) exists on main, and check the logs of the CircleCI `release` job
+- **Pushing the version bump commit fails**: Check the token permissions of the `github` Context and the branch protection bypass
+- **Publish fails**: Check each package's Trusted Publisher registration, whether `NODE_AUTH_TOKEN` / `NPM_TOKEN` or an `_authToken` in `.npmrc` is left over (if present, the OIDC exchange is skipped), and whether `pnpm build` succeeds
+- **You do not want to publish a specific package**: Add the package name to `ignore` in `.changeset/config.json`
 
-## 参考
+## References
 
 - [Changesets](https://github.com/changesets/changesets/blob/main/docs/intro-to-changesets.md)
 - [npm Trusted Publishing](https://docs.npmjs.com/trusted-publishers/)

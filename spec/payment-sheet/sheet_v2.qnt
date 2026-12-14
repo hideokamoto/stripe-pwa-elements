@@ -1,12 +1,12 @@
-// stripe-payment-sheet 仕様案 v2（v1 の反例を受けて修正したもの）
-// 変更点:
-//  - intent-type を廃止。確定メソッドは secret のプレフィックスから決める（pi_ / seti_ 以外は読み込み失敗）
-//  - present() は Promise を1つしか持たない。表示中・確定処理中に呼ばれたら同じ Promise を返す
-//  - 読み込み中の present() は、読み込み成功で表示し、失敗なら Failed で解決する
-//  - 表示できない状態（LoadFailed / Completed / Errored）の present() は即座に Failed で解決する
-//  - 確定処理中は secret の変更を保留する（モデルでは確定処理中の変更を不可とする）
-//  - 表示中に secret が変わったら、Canceled で解決して閉じてから読み込み直す
-//  - 再入力できないエラー（intent が使えない状態など）で Failed を発火して Errored に移る
+// stripe-payment-sheet spec draft v2 (revised in response to the counterexamples found in v1)
+// Changes:
+//  - Removed intent-type. The confirm method is determined from the secret prefix (anything other than pi_ / seti_ is a load failure)
+//  - present() holds only one Promise. If called while presented or confirming, it returns the same Promise
+//  - present() during loading presents the sheet if loading succeeds, and resolves with Failed if it fails
+//  - present() in a state where the sheet cannot be shown (LoadFailed / Completed / Errored) resolves immediately with Failed
+//  - Changes to the secret are deferred while confirming (the model disallows changes during confirmation)
+//  - If the secret changes while presented, resolve with Canceled, close, and then reload
+//  - On a non-retryable error (e.g. the intent is in an unusable state), emit Failed and move to Errored
 module sheet_v2 {
   type Phase = Idle | Loading | Ready | LoadFailed | Presented | Confirming | Completed | Errored
 
@@ -19,19 +19,19 @@ module sheet_v2 {
   var secretKind: str          // "none" | "pi" | "seti" | "other"
   var inits: Set[int]
   var confirms: Set[Confirm]
-  var pending: bool            // 未解決の present() Promise があるか（常に最大1つ）
-  var wantOpen: bool           // 読み込み完了後に表示する予約
-  var created: int             // 作られた Promise の数
-  var resolved: int            // 解決された Promise の数
+  var pending: bool            // whether there is an unresolved present() Promise (at most one at any time)
+  var wantOpen: bool           // reservation to present once loading completes
+  var created: int             // number of Promises created
+  var resolved: int            // number of Promises resolved
   var stripeSucceeded: int
   var completedEmitted: int
   var canceledEmitted: int
   var failedEmitted: int
   var mismatchConfirm: bool
   var canceledAfterCompleted: bool
-  var completedGen: int        // 完了した決済の世代（未完了なら -1）
+  var completedGen: int        // generation of the completed payment (-1 if not completed)
 
-  // secret のプレフィックスから確定メソッドを決める
+  // Determine the confirm method from the secret prefix
   pure def methodOf(k: str): str = if (k == "pi") "payment" else "setup"
 
   action init = all {
@@ -46,7 +46,7 @@ module sheet_v2 {
     mismatchConfirm' = mismatchConfirm,
   }
 
-  // secret の設定・変更。確定処理中は受け付けない（実装では確定完了まで保留）
+  // Set or change the secret. Not accepted while confirming (the implementation defers it until confirmation completes)
   action setSecret = {
     nondet k = Set("pi", "seti", "other").oneOf()
     val wasPresented = phase == Presented
@@ -55,7 +55,7 @@ module sheet_v2 {
       phase != Confirming,
       gen' = gen + 1, secretKind' = k, inits' = inits.union(Set(gen + 1)), phase' = Loading,
       confirms' = confirms,
-      // 表示中なら Canceled で解決して閉じる
+      // If presented, resolve with Canceled and close
       pending' = if (wasPresented) false else pending,
       resolved' = if (wasPresented and pending) resolved + 1 else resolved,
       canceledEmitted' = if (wasPresented) canceledEmitted + 1 else canceledEmitted,
@@ -67,7 +67,7 @@ module sheet_v2 {
     }
   }
 
-  // 初期化の完了。プレフィックスが pi_ / seti_ 以外なら失敗扱い
+  // Initialization completes. A prefix other than pi_ / seti_ is treated as a failure
   action loadResult = {
     nondet g = inits.oneOf()
     nondet ok0 = Set(true, false).oneOf()
@@ -78,10 +78,10 @@ module sheet_v2 {
       inits' = inits.exclude(Set(g)),
       phase' = if (current) (if (ok) (if (wantOpen) Presented else Ready) else LoadFailed) else phase,
       wantOpen' = if (current) false else wantOpen,
-      // 読み込み失敗で、表示を待っていた Promise は Failed で解決
+      // On load failure, the Promise waiting to be presented is resolved with Failed
       pending' = if (current and not(ok)) false else pending,
       resolved' = if (current and not(ok) and pending) resolved + 1 else resolved,
-      failedEmitted' = failedEmitted,   // 読み込み失敗は paymentSheetFailedToLoad を発火し、Promise は Failed で解決する
+      failedEmitted' = failedEmitted,   // a load failure emits paymentSheetFailedToLoad, and the Promise is resolved with Failed
       gen' = gen, secretKind' = secretKind, confirms' = confirms, created' = created,
       canceledEmitted' = canceledEmitted, canceledAfterCompleted' = canceledAfterCompleted, completedGen' = completedGen,
       unchangedCounters,
@@ -90,14 +90,14 @@ module sheet_v2 {
 
   // present()
   action present = {
-    val reuse = pending                                   // 既存の Promise を返す
+    val reuse = pending                                   // return the existing Promise
     val terminal = phase == LoadFailed or phase == Completed or phase == Errored
     all {
       created' = if (reuse) created else created + 1,
-      // 表示できない状態なら即座に Failed で解決
+      // If the sheet cannot be shown, resolve immediately with Failed
       pending' = if (reuse) true else not(terminal),
       resolved' = if (not(reuse) and terminal) resolved + 1 else resolved,
-      failedEmitted' = failedEmitted,   // 表示できない状態の present() は Promise を Failed で解決するだけで、イベントは発火しない
+      failedEmitted' = failedEmitted,   // present() in a state where the sheet cannot be shown only resolves the Promise with Failed; no event is emitted
       phase' = if (phase == Ready) Presented else phase,
       wantOpen' = if (phase == Idle or phase == Loading) true else wantOpen,
       gen' = gen, secretKind' = secretKind, inits' = inits, confirms' = confirms,
@@ -106,7 +106,7 @@ module sheet_v2 {
     }
   }
 
-  // open 属性を true にする（Promise は作らない）
+  // Set the open attribute to true (does not create a Promise)
   action openAttr = all {
     phase == Ready, phase' = Presented,
     gen' = gen, secretKind' = secretKind, inits' = inits, confirms' = confirms, pending' = pending,
@@ -115,7 +115,7 @@ module sheet_v2 {
     unchangedCounters,
   }
 
-  // 閉じる操作（閉じるボタン / 背景 / ESC / open=false）。確定処理中は不可
+  // Close operation (close button / backdrop / ESC / open=false). Not allowed while confirming
   action close = all {
     phase == Presented, phase' = Ready,
     pending' = false,
@@ -128,7 +128,7 @@ module sheet_v2 {
     unchangedCounters,
   }
 
-  // 送信。メソッドは secret のプレフィックスから決まる
+  // Submit. The method is determined from the secret prefix
   action submit = all {
     phase == Presented, phase' = Confirming,
     confirms' = confirms.union(Set({ gen: gen, method: methodOf(secretKind), kind: secretKind })),
@@ -139,7 +139,7 @@ module sheet_v2 {
     stripeSucceeded' = stripeSucceeded, completedEmitted' = completedEmitted,
   }
 
-  // 確定結果: 成功 / 再入力できるエラー / 再入力できないエラー
+  // Confirmation result: success / retryable error / non-retryable error
   action confirmResult = {
     nondet c = confirms.oneOf()
     nondet outcome = Set("approved", "declined", "fatal").oneOf()
@@ -164,19 +164,19 @@ module sheet_v2 {
 
   action step = any { setSecret, loadResult, present, openAttr, close, submit, confirmResult }
 
-  // ---- 守るべき性質 ----
-  // 性質1: present() の Promise は解決手段を失わない（作成数 = 解決数 + 未解決の1つ以下）
+  // ---- Properties to uphold ----
+  // Property 1: the present() Promise never loses its means of resolution (created = resolved + at most one unresolved)
   val noOrphanPromise = created == resolved + (if (pending) 1 else 0)
-  // 性質2: 未解決の Promise があるなら、表示中・確定処理中・表示予約付きの読み込み中のどれか
+  // Property 2: if there is an unresolved Promise, the sheet is presented, confirming, or loading with a presentation reservation
   val pendingImpliesProgress =
     pending implies (phase == Presented or phase == Confirming or ((phase == Loading or phase == Idle) and wantOpen))
-  // 性質3: Stripe 側で成功した確定は必ず Completed として通知される
+  // Property 3: every confirmation that succeeds on the Stripe side is reported as Completed
   val successIsReported = stripeSucceeded == completedEmitted
-  // 性質4: secret の種類と合う確定メソッドだけを呼ぶ
+  // Property 4: only the confirm method matching the secret kind is called
   val methodMatchesSecret = not(mismatchConfirm)
-  // 性質5: 同じ決済（同じ世代）の中で、完了後に Canceled を発火しない
+  // Property 5: within the same payment (same generation), Canceled is not emitted after completion
   val noCancelAfterComplete = not(canceledAfterCompleted)
-  // 到達可能性の確認用（違反が見つかれば Failed は到達可能）
+  // For reachability checking (if a violation is found, Failed is reachable)
   val failedNeverEmitted = failedEmitted == 0
   val allProps = noOrphanPromise and pendingImpliesProgress and successIsReported and methodMatchesSecret and noCancelAfterComplete
 }
