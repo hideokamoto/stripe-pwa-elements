@@ -1,5 +1,5 @@
-// stripe-payment-sheet 仕様案 v1（公開ページの記述をそのまま形式化したもの）
-// 仕様に書かれていない遷移は「起きない（無視される）」と解釈している。
+// stripe-payment-sheet spec draft v1 (a direct formalization of the public page's description)
+// Transitions not described in the spec are interpreted as "do not happen (ignored)".
 module sheet_v1 {
   type Phase = Idle | Loading | Ready | LoadFailed | Presented | Confirming | Completed
 
@@ -8,17 +8,17 @@ module sheet_v1 {
   pure val MAX_GEN = 3
 
   var phase: Phase
-  var gen: int                 // 初期化の世代
-  var secretKind: str          // "none" | "pi" | "seti"（intent-client-secret のプレフィックス）
-  var intentType: str          // "payment" | "setup"（intent-type 属性）
-  var inits: Set[int]          // 実行中の初期化処理
-  var confirms: Set[Confirm]   // 実行中の confirmPayment / confirmSetup
-  var resolver: bool           // present() の Promise を解決する関数を保持しているか
-  var orphans: int             // 解決手段を失った present() の Promise の数
-  var stripeSucceeded: int     // Stripe 側で確定に成功した回数
-  var completedEmitted: int    // paymentSheetCompleted を発火した回数
-  var failedEmitted: int       // paymentSheetFailed を発火した回数
-  var mismatchConfirm: bool    // secret の種類と合わない確定メソッドを呼んだか
+  var gen: int                 // initialization generation
+  var secretKind: str          // "none" | "pi" | "seti" (prefix of intent-client-secret)
+  var intentType: str          // "payment" | "setup" (intent-type attribute)
+  var inits: Set[int]          // initialization processes in flight
+  var confirms: Set[Confirm]   // confirmPayment / confirmSetup calls in flight
+  var resolver: bool           // whether a function that resolves the present() Promise is held
+  var orphans: int             // number of present() Promises that lost their means of resolution
+  var stripeSucceeded: int     // number of confirmations that succeeded on the Stripe side
+  var completedEmitted: int    // number of times paymentSheetCompleted was emitted
+  var failedEmitted: int       // number of times paymentSheetFailed was emitted
+  var mismatchConfirm: bool    // whether a confirm method that does not match the secret kind was called
 
   action init = all {
     phase' = Idle, gen' = 0, secretKind' = "none", intentType' = "payment",
@@ -26,7 +26,7 @@ module sheet_v1 {
     stripeSucceeded' = 0, completedEmitted' = 0, failedEmitted' = 0, mismatchConfirm' = false,
   }
 
-  // intent-client-secret 属性の設定・変更（仕様: どの状態からでも loading へ）
+  // Set or change the intent-client-secret attribute (spec: go to loading from any state)
   action setSecret = {
     nondet k = Set("pi", "seti").oneOf()
     all {
@@ -38,7 +38,7 @@ module sheet_v1 {
     }
   }
 
-  // intent-type 属性の変更
+  // Change the intent-type attribute
   action setIntentType = {
     nondet t = Set("payment", "setup").oneOf()
     all {
@@ -49,7 +49,7 @@ module sheet_v1 {
     }
   }
 
-  // 初期化処理の完了（古い世代の結果は捨てる）
+  // Initialization completes (results from stale generations are discarded)
   action loadResult = {
     nondet g = inits.oneOf()
     nondet ok = Set(true, false).oneOf()
@@ -63,17 +63,17 @@ module sheet_v1 {
     }
   }
 
-  // present()（仕様: ready -> presented。それ以外の状態での挙動は未定義なので遷移しない）
+  // present() (spec: ready -> presented; behavior in other states is undefined, so no transition)
   action present = all {
     resolver' = true,
-    orphans' = if (resolver) orphans + 1 else orphans,   // 解決関数の上書き
+    orphans' = if (resolver) orphans + 1 else orphans,   // overwriting the resolver function
     phase' = if (phase == Ready) Presented else phase,
     gen' = gen, secretKind' = secretKind, intentType' = intentType, inits' = inits, confirms' = confirms,
     stripeSucceeded' = stripeSucceeded, completedEmitted' = completedEmitted,
     failedEmitted' = failedEmitted, mismatchConfirm' = mismatchConfirm,
   }
 
-  // open 属性を true にする
+  // Set the open attribute to true
   action openAttr = all {
     phase == Ready, phase' = Presented,
     gen' = gen, secretKind' = secretKind, intentType' = intentType, inits' = inits, confirms' = confirms,
@@ -81,7 +81,7 @@ module sheet_v1 {
     completedEmitted' = completedEmitted, failedEmitted' = failedEmitted, mismatchConfirm' = mismatchConfirm,
   }
 
-  // 閉じる操作（閉じるボタン / ESC / open=false / dismiss()）。仕様: presented -> ready で Canceled
+  // Close operation (close button / ESC / open=false / dismiss()). Spec: presented -> ready with Canceled
   action close = all {
     phase == Presented, phase' = Ready, resolver' = false,
     gen' = gen, secretKind' = secretKind, intentType' = intentType, inits' = inits, confirms' = confirms,
@@ -89,7 +89,7 @@ module sheet_v1 {
     failedEmitted' = failedEmitted, mismatchConfirm' = mismatchConfirm,
   }
 
-  // 送信。intent-type に従って confirmPayment / confirmSetup を呼ぶ
+  // Submit. Calls confirmPayment / confirmSetup according to intent-type
   action submit = all {
     phase == Presented, phase' = Confirming,
     confirms' = confirms.union(Set({ gen: gen, method: intentType, kind: secretKind })),
@@ -99,17 +99,17 @@ module sheet_v1 {
     completedEmitted' = completedEmitted, failedEmitted' = failedEmitted,
   }
 
-  // 確定処理の結果。メソッドと secret の種類が合わなければ Stripe はエラーを返す
+  // Result of the confirmation. If the method and the secret kind do not match, Stripe returns an error
   action confirmResult = {
     nondet c = confirms.oneOf()
-    nondet approved = Set(true, false).oneOf()   // false = カード拒否など再入力できるエラー
+    nondet approved = Set(true, false).oneOf()   // false = a retryable error such as a declined card
     val success = approved and ((c.method == "payment") == (c.kind == "pi"))
     val current = phase == Confirming and c.gen == gen
     all {
       confirms.size() > 0,
       confirms' = confirms.exclude(Set(c)),
       stripeSucceeded' = if (success) stripeSucceeded + 1 else stripeSucceeded,
-      // 仕様: confirming -> completed / confirming -> presented。古い確定結果の扱いは未定義なので無視
+      // Spec: confirming -> completed / confirming -> presented. Handling of stale confirmation results is undefined, so they are ignored
       phase' = if (current) (if (success) Completed else Presented) else phase,
       completedEmitted' = if (current and success) completedEmitted + 1 else completedEmitted,
       resolver' = if (current and success) false else resolver,
@@ -120,15 +120,15 @@ module sheet_v1 {
 
   action step = any { setSecret, setIntentType, loadResult, present, openAttr, close, submit, confirmResult }
 
-  // ---- 守るべき性質 ----
-  // 性質1: present() の Promise が解決手段を失わない
+  // ---- Properties to uphold ----
+  // Property 1: the present() Promise never loses its means of resolution
   val noOrphanPromise = orphans == 0
-  // 性質2: 解決待ちの Promise があるなら、シートは表示中か確定処理中（そうでなければ永久に待つ）
+  // Property 2: if a Promise is awaiting resolution, the sheet is presented or confirming (otherwise it waits forever)
   val pendingImpliesVisible = resolver implies (phase == Presented or phase == Confirming)
-  // 性質3: Stripe 側で成功した確定は、必ず Completed として通知される
+  // Property 3: every confirmation that succeeds on the Stripe side is reported as Completed
   val successIsReported = stripeSucceeded == completedEmitted
-  // 性質4: secret の種類と合う確定メソッドだけを呼ぶ
+  // Property 4: only the confirm method matching the secret kind is called
   val methodMatchesSecret = not(mismatchConfirm)
-  // 到達可能性の確認: Failed が一度でも発火するか（成り立ち続けるなら Failed は到達不能）
+  // Reachability check: whether Failed is ever emitted (if this keeps holding, Failed is unreachable)
   val failedNeverEmitted = failedEmitted == 0
 }

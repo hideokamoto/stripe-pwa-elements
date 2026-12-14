@@ -267,7 +267,7 @@ export class StripePaymentRequestButton {
           return;
         }
 
-        // 後方互換のため、明確にfalseにしていないものはtrue扱い
+        // For backward compatibility, anything not explicitly false is treated as true
         return this.initElement(!options?.showButton === false);
       })
       .then(() => {

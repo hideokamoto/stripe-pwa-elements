@@ -1,25 +1,25 @@
 # stripe-pwa-elements docs
 
-このディレクトリは **Astro + Starlight** で作ったドキュメントサイトです。
+This directory contains the documentation site, built with **Astro + Starlight**.
 
-## 開発
+## Development
 
 ```bash
 pnpm run docs:dev
 ```
 
-## ビルド
+## Build
 
 ```bash
 pnpm run docs:build
 ```
 
-## コンポーネントAPIの同期
+## Syncing component API docs
 
-`src/components/**/readme.md`（Stencil `docs-readme` 出力）を `docs/src/content/docs/components/` に同期します。
+Syncs `src/components/**/readme.md` (Stencil `docs-readme` output) into `docs/src/content/docs/components/`.
 
-- `docs/package.json` の `sync:components`
-- `docs:build` はビルド前に自動で同期します
+- `sync:components` in `docs/package.json`
+- `docs:build` runs the sync automatically before building
 
 ---
 
