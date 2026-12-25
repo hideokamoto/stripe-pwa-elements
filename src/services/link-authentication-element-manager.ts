@@ -60,10 +60,8 @@ export class LinkAuthenticationElementManager implements ILinkAuthenticationElem
 
     // Create link authentication element
     const linkAuthentication = elements.create('linkAuthentication', options);
-    const linkAuthenticationElementDiv = await findElement(containerElement, '#link-authentication-element');
 
-    this.unmount();
-    linkAuthentication.mount(linkAuthenticationElementDiv);
+    this.linkAuthenticationElement = linkAuthentication;
 
     // Listen for change events
     linkAuthentication.on('change', event => {
@@ -73,9 +71,13 @@ export class LinkAuthenticationElementManager implements ILinkAuthenticationElem
       this.store.set('complete', event.complete);
     });
 
-    this.linkAuthenticationElement = linkAuthentication;
+    const linkAuthenticationElementDiv = await findElement(containerElement, '#link-authentication-element');
 
-    return this.linkAuthenticationElement;
+    if (this.linkAuthenticationElement === linkAuthentication) {
+      linkAuthentication.mount(linkAuthenticationElementDiv);
+    }
+
+    return linkAuthentication;
   }
 
   /** Stripe.js creates this element only from an Elements group with a client secret or a mode */
@@ -112,11 +114,8 @@ export class LinkAuthenticationElementManager implements ILinkAuthenticationElem
    * Unmount link authentication element
    */
   unmount(): void {
-    if (this.linkAuthenticationElement == null) {
-      return;
-    }
-
-    this.linkAuthenticationElement.unmount();
+    // Not unmount(): Stripe.js refuses another element of this type until this one is destroyed
+    this.linkAuthenticationElement?.destroy();
     this.linkAuthenticationElement = undefined;
   }
 }

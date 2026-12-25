@@ -133,11 +133,11 @@ describe('StripeExpressCheckoutElement', () => {
       expect(element.initStripe).toHaveBeenCalledWith('pk_test_xxx', { stripeAccount: undefined });
     });
 
-    it('calls initStripe when status is failure', () => {
+    it('calls initStripe when a failed load may start again', () => {
       const element = mountExpressCheckoutElement();
       element.initStripe = vi.fn();
       mockStripeService.state.publishableKey = 'pk_test_xxx';
-      mockStripeService.state.loadStripeStatus = 'failure';
+      mockStripeService.state.loadStripeStatus = '';
 
       element.componentWillUpdate();
 

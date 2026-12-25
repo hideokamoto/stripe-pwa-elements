@@ -6,9 +6,9 @@ describe('CardElementManager', () => {
   let manager: CardElementManager;
   let mockStripeService: Mocked<IStripeService>;
   let mockElements: { create: ReturnType<typeof vi.fn> };
-  let cardNumber: { mount: ReturnType<typeof vi.fn>; unmount: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
-  let cardExpiry: { mount: ReturnType<typeof vi.fn>; unmount: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
-  let cardCvc: { mount: ReturnType<typeof vi.fn>; unmount: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
+  let cardNumber: { mount: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
+  let cardExpiry: { mount: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
+  let cardCvc: { mount: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn>; on: ReturnType<typeof vi.fn> };
 
   const containerWithMountPoints = () => {
     const container = document.createElement('div');
@@ -19,9 +19,9 @@ describe('CardElementManager', () => {
   };
 
   beforeEach(() => {
-    cardNumber = { mount: vi.fn(), unmount: vi.fn(), on: vi.fn() };
-    cardExpiry = { mount: vi.fn(), unmount: vi.fn(), on: vi.fn() };
-    cardCvc = { mount: vi.fn(), unmount: vi.fn(), on: vi.fn() };
+    cardNumber = { mount: vi.fn(), destroy: vi.fn(), on: vi.fn() };
+    cardExpiry = { mount: vi.fn(), destroy: vi.fn(), on: vi.fn() };
+    cardCvc = { mount: vi.fn(), destroy: vi.fn(), on: vi.fn() };
 
     mockElements = {
       create: vi.fn((type: string) => {
@@ -87,15 +87,15 @@ describe('CardElementManager', () => {
       expect(result).toEqual({ cardNumber, cardExpiry, cardCVC: cardCvc });
     });
 
-    it('should unmount previous elements before initializing again', async () => {
+    it('should destroy previous elements before initializing again', async () => {
       const container = containerWithMountPoints();
 
       await manager.initialize(container);
       await manager.initialize(container);
 
-      expect(cardNumber.unmount).toHaveBeenCalledTimes(1);
-      expect(cardExpiry.unmount).toHaveBeenCalledTimes(1);
-      expect(cardCvc.unmount).toHaveBeenCalledTimes(1);
+      expect(cardNumber.destroy).toHaveBeenCalledTimes(1);
+      expect(cardExpiry.destroy).toHaveBeenCalledTimes(1);
+      expect(cardCvc.destroy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -155,13 +155,13 @@ describe('CardElementManager', () => {
       expect(() => manager.unmount()).not.toThrow();
     });
 
-    it('should unmount all card fields and clear the instances', async () => {
+    it('should destroy all card fields and clear the instances', async () => {
       await manager.initialize(containerWithMountPoints());
       manager.unmount();
 
-      expect(cardNumber.unmount).toHaveBeenCalled();
-      expect(cardExpiry.unmount).toHaveBeenCalled();
-      expect(cardCvc.unmount).toHaveBeenCalled();
+      expect(cardNumber.destroy).toHaveBeenCalled();
+      expect(cardExpiry.destroy).toHaveBeenCalled();
+      expect(cardCvc.destroy).toHaveBeenCalled();
       expect(manager.getElements()).toBeUndefined();
     });
 
@@ -170,7 +170,7 @@ describe('CardElementManager', () => {
       manager.unmount();
       manager.unmount();
 
-      expect(cardNumber.unmount).toHaveBeenCalledTimes(1);
+      expect(cardNumber.destroy).toHaveBeenCalledTimes(1);
     });
   });
 });

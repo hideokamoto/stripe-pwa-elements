@@ -18,7 +18,7 @@ export { PaymentSheetOptions, PaymentSheetPresentResult } from "./components/str
 export namespace Components {
     interface StripeAddressElement {
         /**
-          * Allowed countries (array of country codes)
+          * Allowed countries (array of country codes). Not used in a group with a Checkout Session, which decides the countries itself.
          */
         "allowedCountries"?: string[];
         /**
@@ -32,7 +32,7 @@ export namespace Components {
          */
         "buttonLabel": string;
         /**
-          * Default country code (e.g., 'US', 'JP', 'GB')
+          * Default country code (e.g., 'US', 'JP', 'GB'). Not used in a group with a Checkout Session, which has its own default values.
          */
         "defaultCountry"?: string;
         /**
@@ -1030,7 +1030,7 @@ declare global {
 declare namespace LocalJSX {
     interface StripeAddressElement {
         /**
-          * Allowed countries (array of country codes)
+          * Allowed countries (array of country codes). Not used in a group with a Checkout Session, which decides the countries itself.
          */
         "allowedCountries"?: string[];
         /**
@@ -1044,7 +1044,7 @@ declare namespace LocalJSX {
          */
         "buttonLabel"?: string;
         /**
-          * Default country code (e.g., 'US', 'JP', 'GB')
+          * Default country code (e.g., 'US', 'JP', 'GB'). Not used in a group with a Checkout Session, which has its own default values.
          */
         "defaultCountry"?: string;
         /**

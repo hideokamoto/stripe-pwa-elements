@@ -29,6 +29,9 @@ export class StripeCurrencySelector {
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
 
+  /** Whether the element was shown when the component left the page */
+  private wasShown = false;
+
   /** initStripe called before the client secret is set, or before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -333,8 +336,24 @@ export class StripeCurrencySelector {
     }
   }
 
+  /** Show the element again when the component moved to another place in the page */
+  connectedCallback() {
+    if (!this.wasShown) {
+      return;
+    }
+
+    const generation = this.initGeneration;
+
+    void whenStripeLoaded(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
+  }
+
   disconnectedCallback() {
-    this.currencySelectorElementManager.unmount();
+    this.wasShown = this.currencySelectorElementManager?.getElement() != null;
+    this.currencySelectorElementManager?.unmount();
   }
 
   render() {

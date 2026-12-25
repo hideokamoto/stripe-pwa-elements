@@ -31,6 +31,9 @@ export class StripeLinkAuthenticationElement {
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
 
+  /** Whether the element was shown when the component left the page */
+  private wasShown = false;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
   private emailChangeUnsubscribe?: () => void;
@@ -344,10 +347,19 @@ export class StripeLinkAuthenticationElement {
     });
   }
 
+  /** Show the element again when the component moved to another place in the page */
   connectedCallback() {
-    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
-      void this.initElement();
+    if (!this.wasShown) {
+      return;
     }
+
+    const generation = this.initGeneration;
+
+    void whenStripeLoaded(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
   }
 
   componentDidLoad() {
@@ -361,7 +373,8 @@ export class StripeLinkAuthenticationElement {
   disconnectedCallback() {
     this.emailChangeUnsubscribe?.();
     this.emailChangeUnsubscribe = undefined;
-    this.linkAuthenticationElementManager.unmount();
+    this.wasShown = this.linkAuthenticationElementManager?.getElement() != null;
+    this.linkAuthenticationElementManager?.unmount();
   }
 
   render() {

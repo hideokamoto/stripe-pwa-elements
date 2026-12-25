@@ -529,9 +529,9 @@ describe('stripe-payment-element unit tests', () => {
       mockStripeService.state.loadStripeStatus = 'success';
       vi.spyOn(element.el, 'querySelector').mockReturnValue({ addEventListener: vi.fn(), removeEventListener: vi.fn() } as any);
 
-      const pending = element.connectedCallback();
-
-      await pending;
+      mockPaymentElementManager.getElement.mockReturnValue({} as any);
+      element.disconnectedCallback();
+      element.connectedCallback();
       await vi.waitFor(() => expect(element.stripeLoaded.emit).toHaveBeenCalled());
       expect(mockPaymentElementManager.initialize).toHaveBeenCalled();
     });

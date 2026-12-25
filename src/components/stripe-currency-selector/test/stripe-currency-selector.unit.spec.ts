@@ -113,24 +113,21 @@ describe('stripe-currency-selector unit tests', () => {
       expect(element.initStripe).toHaveBeenCalledTimes(0);
     });
 
-    it.each([['' as const], ['failure' as const]])('Should call initStripe method when the status is not a part of "success" or "loading" (status: %s)', async loadingStatus => {
+    it('calls initStripe when Stripe.js has not started', async () => {
       mockStripeService.state.publishableKey = 'pk_test_xxxx';
-      mockStripeService.state.loadStripeStatus = loadingStatus;
+      mockStripeService.state.loadStripeStatus = '';
       element.componentWillRender();
       expect(element.initStripe).toHaveBeenCalledWith('pk_test_xxxx', {
         stripeAccount: undefined,
       });
     });
 
-    it.each([['success' as const], ['loading' as const]])(
-      'Should not call initStripe method when the status is a part of "success" or "loading" (status: %s)',
-      async loadingStatus => {
-        mockStripeService.state.publishableKey = 'pk_test_xxxx';
-        mockStripeService.state.loadStripeStatus = loadingStatus;
-        element.componentWillRender();
-        expect(element.initStripe).toHaveBeenCalledTimes(0);
-      },
-    );
+    it.each([['success' as const], ['loading' as const], ['failure' as const]])('does not call initStripe when the status is %s', async loadingStatus => {
+      mockStripeService.state.publishableKey = 'pk_test_xxxx';
+      mockStripeService.state.loadStripeStatus = loadingStatus;
+      element.componentWillRender();
+      expect(element.initStripe).toHaveBeenCalledTimes(0);
+    });
   });
 
   describe('#setErrorMessage', () => {

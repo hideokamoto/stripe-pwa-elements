@@ -40,6 +40,9 @@ export class StripeAddressElement {
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
 
+  /** Whether the element was shown when the component left the page */
+  private wasShown = false;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -244,12 +247,14 @@ export class StripeAddressElement {
   @Prop() showLabel = false;
 
   /**
-   * Default country code (e.g., 'US', 'JP', 'GB')
+   * Default country code (e.g., 'US', 'JP', 'GB').
+   * Not used in a group with a Checkout Session, which has its own default values.
    */
   @Prop() defaultCountry?: string;
 
   /**
-   * Allowed countries (array of country codes)
+   * Allowed countries (array of country codes).
+   * Not used in a group with a Checkout Session, which decides the countries itself.
    */
   @Prop() allowedCountries?: string[];
 
@@ -451,10 +456,19 @@ export class StripeAddressElement {
     this.el.classList.add(checkPlatform());
   }
 
+  /** Show the element again when the component moved to another place in the page */
   connectedCallback() {
-    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
-      void this.initElement();
+    if (!this.wasShown) {
+      return;
     }
+
+    const generation = this.initGeneration;
+
+    void whenStripeLoaded(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
   }
 
   disconnectedCallback() {
@@ -469,7 +483,8 @@ export class StripeAddressElement {
       this.formSubmitListener = undefined;
     }
 
-    this.addressElementManager.unmount();
+    this.wasShown = this.addressElementManager?.getElement() != null;
+    this.addressElementManager?.unmount();
   }
 
   render() {

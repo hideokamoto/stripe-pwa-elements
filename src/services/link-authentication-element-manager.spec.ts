@@ -275,11 +275,11 @@ describe('LinkAuthenticationElementManager', () => {
       expect(state.email).toBeUndefined();
     });
 
-    it('should unmount previous element before initializing new one', async () => {
+    it('should destroy previous element before initializing new one', async () => {
       await manager.initialize(containerElement);
       await manager.initialize(containerElement);
 
-      expect(mockLinkAuthenticationElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockLinkAuthenticationElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -374,7 +374,7 @@ describe('LinkAuthenticationElementManager', () => {
       expect(() => manager.unmount()).not.toThrow();
     });
 
-    it('should unmount link authentication element', async () => {
+    it('should destroy link authentication element', async () => {
       const containerElement = document.createElement('div');
 
       containerElement.innerHTML = '<div id="link-authentication-element"></div>';
@@ -382,7 +382,7 @@ describe('LinkAuthenticationElementManager', () => {
       await manager.initialize(containerElement);
       manager.unmount();
 
-      expect(mockLinkAuthenticationElement.unmount).toHaveBeenCalled();
+      expect(mockLinkAuthenticationElement.destroy).toHaveBeenCalled();
     });
 
     it('should clear element reference after unmounting', async () => {
@@ -407,7 +407,7 @@ describe('LinkAuthenticationElementManager', () => {
       manager.unmount();
       manager.unmount();
 
-      expect(mockLinkAuthenticationElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockLinkAuthenticationElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 });

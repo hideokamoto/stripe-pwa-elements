@@ -34,6 +34,9 @@ export class StripeCardElement {
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
 
+  /** Whether the element was shown when the component left the page */
+  private wasShown = false;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -512,6 +515,21 @@ export class StripeCardElement {
     this.el.classList.add(checkPlatform());
   }
 
+  /** Show the element again when the component moved to another place in the page */
+  connectedCallback() {
+    if (!this.wasShown) {
+      return;
+    }
+
+    const generation = this.initGeneration;
+
+    void whenStripeLoaded(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
+  }
+
   disconnectedCallback() {
     const formElement = this.el.querySelector('#stripe-card-element');
 
@@ -520,7 +538,8 @@ export class StripeCardElement {
       this.cardSubmitListener = undefined;
     }
 
-    this.cardElementManager.unmount();
+    this.wasShown = this.cardElementManager?.getElements() != null;
+    this.cardElementManager?.unmount();
   }
 
   render() {

@@ -42,6 +42,9 @@ export class StripeExpressCheckoutElement {
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
 
+  /** Whether the element was shown when the component left the page */
+  private wasShown = false;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -565,8 +568,24 @@ export class StripeExpressCheckoutElement {
     this.el.classList.add(checkPlatform());
   }
 
+  /** Show the element again when the component moved to another place in the page */
+  connectedCallback() {
+    if (!this.wasShown) {
+      return;
+    }
+
+    const generation = this.initGeneration;
+
+    void whenStripeLoaded(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
+  }
+
   disconnectedCallback() {
-    this.expressCheckoutManager.unmount();
+    this.wasShown = this.expressCheckoutManager?.getElement() != null;
+    this.expressCheckoutManager?.unmount();
   }
 
   render() {

@@ -57,14 +57,7 @@ export class PaymentElementManager implements IPaymentElementManager {
 
     const elementOptions: StripePaymentElementOptions = (options as StripePaymentElementOptions) || {};
 
-    this.paymentElement = elements.create('payment', elementOptions);
-
-    // Find mount point and mount
-    const paymentElementContainer = await findElement(containerElement, '#payment-element');
-
-    this.paymentElement.mount(paymentElementContainer);
-
-    return this.paymentElement;
+    return this.mount(elements.create('payment', elementOptions), containerElement);
   }
 
   private initializeOnCheckout(containerElement: HTMLElement, options?: StripeCheckoutPaymentElementOptions): Promise<StripePaymentElement> {
@@ -75,15 +68,13 @@ export class PaymentElementManager implements IPaymentElementManager {
       this.unmount();
       this.checkout = checkout;
       this.stopFollowingCheckout = onCheckoutReplaced(this.stripeService, checkout, () => this.initialize(containerElement, options));
-      this.mountedOnCheckout = this.mountOnCheckout(checkout, containerElement, options);
+      this.mountedOnCheckout = this.mount(checkout.createPaymentElement(options), containerElement);
     }
 
     return this.mountedOnCheckout;
   }
 
-  private async mountOnCheckout(checkout: StripeCheckoutElementsSdk, containerElement: HTMLElement, options?: StripeCheckoutPaymentElementOptions): Promise<StripePaymentElement> {
-    const paymentElement = checkout.createPaymentElement(options);
-
+  private async mount(paymentElement: StripePaymentElement, containerElement: HTMLElement): Promise<StripePaymentElement> {
     this.paymentElement = paymentElement;
 
     const paymentElementContainer = await findElement(containerElement, '#payment-element');
@@ -117,11 +108,8 @@ export class PaymentElementManager implements IPaymentElementManager {
     this.stopFollowingCheckout = undefined;
     this.checkout = undefined;
 
-    if (this.paymentElement == null) {
-      return;
-    }
-
-    this.paymentElement.unmount();
+    // Not unmount(): Stripe.js refuses another element of this type until this one is destroyed
+    this.paymentElement?.destroy();
     this.paymentElement = undefined;
   }
 }

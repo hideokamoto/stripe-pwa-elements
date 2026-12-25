@@ -1,16 +1,11 @@
 import type { StripeServiceState } from '../services/interfaces';
 
 /**
- * Whether a Stripe.js load should be started or retried.
- * A load that is already in progress or finished successfully is left alone.
- * So is a setup that Stripe.js rejected (`IntegrationError`): the same call fails again until the integration is corrected.
+ * Whether a component should start Stripe.js when it renders.
+ * After a failed network request the service goes back to the "not started" state (`''`) by itself, after a pause.
+ * A setup that Stripe.js rejected stays a `failure` until the component has other options to start with.
  * @param state - Current state of the Stripe service
  * @param optionsChanged - Whether the caller would start with other options than in its last attempt
  */
-export const shouldRetryStripeInit = ({ loadStripeStatus, loadError }: Pick<StripeServiceState, 'loadStripeStatus' | 'loadError'>, optionsChanged = false): boolean => {
-  if (loadStripeStatus === 'failure') {
-    return optionsChanged || (loadError as Error | undefined)?.name !== 'IntegrationError';
-  }
-
-  return loadStripeStatus === '';
-};
+export const shouldRetryStripeInit = ({ loadStripeStatus }: Pick<StripeServiceState, 'loadStripeStatus'>, optionsChanged = false): boolean =>
+  loadStripeStatus === '' || (loadStripeStatus === 'failure' && optionsChanged);

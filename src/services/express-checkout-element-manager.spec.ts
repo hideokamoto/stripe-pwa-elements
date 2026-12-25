@@ -219,11 +219,11 @@ describe('ExpressCheckoutElementManager', () => {
       expect(mockExpressCheckoutElement.on).toHaveBeenCalledWith('shippingratechange', onShippingRateChange);
     });
 
-    it('should unmount previous element before initializing new one', async () => {
+    it('should destroy previous element before initializing new one', async () => {
       await manager.initialize(containerElement, { mode: 'payment' });
       await manager.initialize(containerElement, { mode: 'setup' });
 
-      expect(mockExpressCheckoutElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockExpressCheckoutElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -370,7 +370,7 @@ describe('ExpressCheckoutElementManager', () => {
       expect(() => manager.unmount()).not.toThrow();
     });
 
-    it('should unmount express checkout element', async () => {
+    it('should destroy express checkout element', async () => {
       const containerElement = document.createElement('div');
 
       containerElement.innerHTML = '<div id="express-checkout-element"></div>';
@@ -378,7 +378,7 @@ describe('ExpressCheckoutElementManager', () => {
       await manager.initialize(containerElement, { mode: 'payment' });
       manager.unmount();
 
-      expect(mockExpressCheckoutElement.unmount).toHaveBeenCalled();
+      expect(mockExpressCheckoutElement.destroy).toHaveBeenCalled();
     });
 
     it('should clear element reference after unmounting', async () => {
@@ -427,7 +427,7 @@ describe('ExpressCheckoutElementManager', () => {
       manager.unmount();
       manager.unmount();
 
-      expect(mockExpressCheckoutElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockExpressCheckoutElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 });
