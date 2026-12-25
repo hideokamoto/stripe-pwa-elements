@@ -1,0 +1,16 @@
+{
+  "name": "stripe-pwa-elements-catalog",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "manifest": "node scripts/prepare-manifest.mjs",
+    "dev": "pnpm run manifest && soroe dev",
+    "build": "pnpm run manifest && soroe build",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@soroe/soroe": "0.0.5",
+    "lit": "^3.3.0",
+    "typescript": "^5.9.3"
+  }
+}

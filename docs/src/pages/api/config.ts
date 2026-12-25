@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { corsHeaders, isAllowedOrigin, json, getPublishableKey } from '../../lib/api-helpers';
+import { corsHeaders, isAllowedRequest, json, getPublishableKey } from '../../lib/api-helpers';
 
 export const prerender = false;
 
@@ -20,8 +20,8 @@ export const GET: APIRoute = ({ request }) => {
   const origin = request.headers.get('origin');
   const cors = corsHeaders(origin, env);
 
-  // Reject disallowed (or missing) origins before returning anything.
-  if (!isAllowedOrigin(origin, env)) {
+  // Reject requests from other, disallowed sites before returning anything.
+  if (!isAllowedRequest(request, env)) {
     return json({ error: 'Origin is not allowed.' }, 403, cors);
   }
 

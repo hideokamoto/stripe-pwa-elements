@@ -21,6 +21,11 @@ Syncs `src/components/**/readme.md` (Stencil `docs-readme` output) into `docs/sr
 - `sync:components` in `docs/package.json`
 - `docs:build` runs the sync automatically before building
 
+## Component catalog
+
+`docs:build` also builds the [component catalog](../catalog/README.md) into `public/catalog/`, which the site serves at `/catalog/`.
+`docs:dev` does not serve it, so the sidebar link gives a 404 there. Use `pnpm run catalog:dev` instead.
+
 ---
 
 ## Serverless API Endpoints
@@ -48,7 +53,7 @@ requires the publishable key and the `clientSecret` to come from the same accoun
 ```
 
 **Error responses**:
-- `403` — origin not allowed
+- `403` — the request is not from this site or an allowed origin (see [CORS](#cors))
 - `500` — `STRIPE_PUBLISHABLE_KEY` not configured or not a `pk_test_` key
 
 ---
@@ -116,6 +121,10 @@ docs URL `https://stripe-pwa-elements-docs.wp-kyoto.workers.dev`) with `?session
 ---
 
 ### CORS
+
+The endpoints answer the docs site itself and the origins in the allowlist; anything else gets a `403`.
+A request counts as the site's own if its `Origin` is the site, or if it has no `Origin` header and
+`Sec-Fetch-Site` is `same-origin` (browsers send no `Origin` with a same-origin `GET`). `ALLOWED_ORIGINS` does not affect that.
 
 CORS headers are emitted only when the `Origin` request header matches the allowlist. Preflight (`OPTIONS`)
 requests receive a `204` response with the appropriate headers.

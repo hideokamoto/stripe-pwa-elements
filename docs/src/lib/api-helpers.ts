@@ -68,6 +68,21 @@ export function isAllowedOrigin(origin: string | null, env: ApiEnv): boolean {
 }
 
 /**
+ * Returns true if the demo API may answer this request: it comes from the docs site itself
+ * (such as the component catalog under `/catalog/`) or from an allowed origin.
+ * Browsers send no Origin header with a same-origin GET, so `Sec-Fetch-Site` is checked in that case.
+ * ALLOWED_ORIGINS therefore restricts other sites only; it cannot lock the docs site out of its own API.
+ */
+export function isAllowedRequest(request: Request, env: ApiEnv): boolean {
+  const origin = request.headers.get('origin');
+
+  if (origin == null) {
+    return request.headers.get('sec-fetch-site') === 'same-origin';
+  }
+  return origin === new URL(request.url).origin || isAllowedOrigin(origin, env);
+}
+
+/**
  * Returns CORS headers for the given Origin request header value.
  * Always sets `Vary: Origin` (responses differ per origin); echoes the origin only when allowed.
  */

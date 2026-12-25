@@ -22,6 +22,8 @@
     "docs:dev": "pnpm -C docs run dev",
     "docs:build": "pnpm -C docs run build",
     "docs:preview": "pnpm -C docs run preview",
+    "catalog:dev": "stencil build --docs && pnpm -C catalog run dev",
+    "catalog:build": "stencil build --docs && pnpm -C catalog run build",
     "lint": "eslint src/**/*{.ts,.tsx}",
     "fmt": "prettier-eslint --write $PWD/'src/{components, utils}/**/*{.ts,.tsx,.js}'",
     "test": "vitest run",

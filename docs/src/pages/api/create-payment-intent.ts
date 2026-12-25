@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { corsHeaders, isAllowedOrigin, DEMO_AMOUNTS, ALLOWED_CURRENCIES, json, getStripe } from '../../lib/api-helpers';
+import { corsHeaders, isAllowedRequest, DEMO_AMOUNTS, ALLOWED_CURRENCIES, json, getStripe } from '../../lib/api-helpers';
 
 export const prerender = false;
 
@@ -14,8 +14,8 @@ export const POST: APIRoute = async ({ request }) => {
   const origin = request.headers.get('origin');
   const cors = corsHeaders(origin, env);
 
-  // Reject disallowed (or missing) origins before doing any Stripe work.
-  if (!isAllowedOrigin(origin, env)) {
+  // Reject requests from other, disallowed sites before doing any Stripe work.
+  if (!isAllowedRequest(request, env)) {
     return json({ error: 'Origin is not allowed.' }, 403, cors);
   }
 

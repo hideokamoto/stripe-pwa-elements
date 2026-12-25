@@ -21,6 +21,11 @@ export const config: Config = {
       type: 'docs-readme',
     },
     {
+      // Source of the args tables in the component catalog (see catalog/README.md)
+      type: 'docs-custom-elements-manifest',
+      file: 'catalog/.generated/custom-elements.json',
+    },
+    {
       type: 'www',
       serviceWorker: null, // disable service workers
     },

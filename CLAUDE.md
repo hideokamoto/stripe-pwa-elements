@@ -22,6 +22,7 @@ stripe-pwa-elements/
 ├── .github/                    # GitHub configuration (no workflows; CI runs on CircleCI)
 │   ├── CODE_OF_CONDUCT.md
 │   └── CONTRIBUTING.md         # Contribution guidelines with commit conventions
+├── catalog/                    # Component catalog (soroe stories), published at /catalog/ on the docs site
 ├── docs/                       # Astro/Starlight documentation site
 ├── example/                    # Example HTML files demonstrating usage
 │   ├── index.html

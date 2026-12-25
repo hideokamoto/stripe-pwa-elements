@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
-import { corsHeaders, isAllowedOrigin, DEMO_AMOUNTS, ALLOWED_CURRENCIES, json, getStripe } from '../../lib/api-helpers';
+import { corsHeaders, isAllowedRequest, DEMO_AMOUNTS, ALLOWED_CURRENCIES, json, getStripe } from '../../lib/api-helpers';
 
 export const prerender = false;
 
@@ -30,8 +30,8 @@ export const POST: APIRoute = async ({ request }) => {
   const origin = request.headers.get('origin');
   const cors = corsHeaders(origin, env);
 
-  // Reject disallowed (or missing) origins before doing any Stripe work.
-  if (!isAllowedOrigin(origin, env)) {
+  // Reject requests from other, disallowed sites before doing any Stripe work.
+  if (!isAllowedRequest(request, env)) {
     return json({ error: 'Origin is not allowed.' }, 403, cors);
   }
 
@@ -75,10 +75,9 @@ export const POST: APIRoute = async ({ request }) => {
     return json({ error: 'Server configuration error.' }, 500, cors);
   }
 
-  // Only trust the request origin for the post-checkout redirect when it passes the
-  // allowlist; otherwise fall back to the production docs origin. This prevents a caller
-  // from setting an arbitrary Origin header to point return_url at an unrelated site.
-  const returnUrl = isAllowedOrigin(origin, env) ? `${origin}/` : `${PRODUCTION_RETURN_URL}/`;
+  // The request passed the check above, so its Origin header (if any) is this site or an allowed
+  // one. An arbitrary Origin header cannot point return_url at an unrelated site.
+  const returnUrl = `${origin ?? PRODUCTION_RETURN_URL}/`;
 
   try {
     const session = await stripe.checkout.sessions.create({
