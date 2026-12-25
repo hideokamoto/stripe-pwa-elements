@@ -18,6 +18,7 @@ export default defineConfig({
         'stripe-express-checkout-element',
         'stripe-address-element',
         'stripe-link-authentication-element',
+        'stripe-currency-selector',
         'stripe-card-element',
         'stripe-card-element-modal',
         'stripe-modal',
