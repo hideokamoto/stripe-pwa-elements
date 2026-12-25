@@ -1,4 +1,5 @@
 import { newSpecPage } from '@stencil/core/testing';
+import { close as closeIcon } from 'ionicons/icons';
 import { StripeModal } from '../stripe-modal';
 
 /**
@@ -11,6 +12,18 @@ import { StripeModal } from '../stripe-modal';
  */
 describe('stripe-modal component tests', () => {
   describe('Rendering', () => {
+    it('inlines the close icon so bundler builds do not need the ionicons asset path', async () => {
+      const page = await newSpecPage({
+        components: [StripeModal],
+        html: `<stripe-modal></stripe-modal>`,
+      });
+      const icon = page.root.shadowRoot.querySelector('.modal-close-button ion-icon');
+
+      // With `name`, ionicons fetches `svg/close.svg` from an asset path that `dist/components` does not define
+      expect(icon.getAttribute('name')).toBeNull();
+      expect(icon.getAttribute('icon')).toMatch(/^data:image\/svg\+xml/);
+    });
+
     it('renders', async () => {
       const page = await newSpecPage({
         components: [StripeModal],
@@ -25,7 +38,7 @@ describe('stripe-modal component tests', () => {
               <div class="focus-guard" tabindex="-1"></div>
               <div class="modal-close-button-wrap">
                 <button aria-label="Close" class="modal-close-button" type="button">
-                  <ion-icon aria-hidden="true" name="close" size="large"></ion-icon>
+                  <ion-icon aria-hidden="true" icon="${closeIcon}" size="large"></ion-icon>
                 </button>
               </div>
               <div class="modal-loading">

@@ -1,5 +1,6 @@
 import { Component, Host, h, Prop, Method, Element, Event, EventEmitter, State, Watch } from '@stencil/core';
 import 'ionicons';
+import { close as closeIcon } from 'ionicons/icons';
 import { checkPlatform } from '../../utils/utils';
 import { getDeepActiveElement, getTabbableElements } from '../../utils/focus';
 import { setModalBackgroundInert } from '../../utils/modal-background-inert';
@@ -324,7 +325,7 @@ export class StripeModal {
             {showCloseButton ? (
               <div class="modal-close-button-wrap">
                 <button type="button" class="modal-close-button" aria-label={i18n.t('Close')} ref={el => (this.closeButtonElement = el)} onClick={() => this.closeModal()}>
-                  <ion-icon name="close" size="large" aria-hidden="true"></ion-icon>
+                  <ion-icon icon={closeIcon} size="large" aria-hidden="true"></ion-icon>
                 </button>
               </div>
             ) : null}
