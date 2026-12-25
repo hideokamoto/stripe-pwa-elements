@@ -99,6 +99,24 @@ export class FakeCheckout extends FakeElementRegistry {
     return this.add('payment', options);
   }
 
+  createBillingAddressElement(options?: object) {
+    return this.addAddress('billingAddress', options);
+  }
+
+  createShippingAddressElement(options?: object) {
+    return this.addAddress('shippingAddress', options);
+  }
+
+  private addAddress(type: string, options: object = {}) {
+    const rejected = Object.keys(options).find(key => !['contacts', 'display', 'fields'].includes(key));
+
+    if (rejected != null) {
+      throw integrationError(`options.${rejected} is not an accepted parameter.`);
+    }
+
+    return this.add(type, options);
+  }
+
   createCurrencySelectorElement() {
     if (this.options.adaptivePricing?.allowed !== true) {
       throw integrationError('adaptivePricing.allowed must be true.');

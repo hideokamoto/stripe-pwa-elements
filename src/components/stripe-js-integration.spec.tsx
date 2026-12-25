@@ -278,12 +278,104 @@ describe('components on Stripe.js', () => {
     });
   });
 
-  it('tries again when Stripe.js could not be reached, and shows one element', async () => {
-    vi.mocked(loadStripe).mockRejectedValueOnce(new Error('Failed to load Stripe.js')).mockRejectedValueOnce(new Error('Failed to load Stripe.js'));
+  describe('address element on a Checkout Session', () => {
+    const address = (attributes = '') => `<stripe-address-element publishable-key="pk_test_xxx" elements-group="${group}" ${attributes}></stripe-address-element>`;
+    const payment = () => `<stripe-payment-element publishable-key="pk_test_xxx" checkout-session-client-secret="${SECRET}" elements-group="${group}"></stripe-payment-element>`;
 
-    await open('<stripe-link-authentication-element publishable-key="pk_test_xxx"></stripe-link-authentication-element>');
+    it.each([
+      ['before', () => address() + payment()],
+      ['after', () => payment() + address()],
+    ])('is shown when it stands %s the payment element', async (_position, html) => {
+      await open(`<div>${html()}</div>`);
 
-    expect(loadStripe).toHaveBeenCalledTimes(3);
-    expect(fake.groups.flatMap(({ shown }) => shown)).toEqual(['linkAuthentication']);
+      expect(shown().sort()).toEqual(['billingAddress', 'payment']);
+    });
+
+    it('collects the shipping address, and leaves out the options that a Checkout Session decides', async () => {
+      await open(`<div>${payment()}${address('mode="shipping" default-country="JP"')}</div>`);
+
+      expect(shown().sort()).toEqual(['payment', 'shippingAddress']);
+    });
+
+    it('moves to the Checkout Session when the payment element arrives later', async () => {
+      const page = await open(`<div>${address()}</div>`);
+
+      expect(shown()).toEqual(['address']);
+
+      const late = page.doc.createElement('stripe-payment-element');
+
+      late.setAttribute('publishable-key', 'pk_test_xxx');
+      late.setAttribute('checkout-session-client-secret', SECRET);
+      late.setAttribute('elements-group', group);
+      page.doc.querySelector('div').appendChild(late);
+      await settle(page);
+
+      expect(shown().sort()).toEqual(['billingAddress', 'payment']);
+    });
+  });
+
+  it.each([
+    ['defaultCountry', 'JP'],
+    ['allowedCountries', ['JP', 'US']],
+  ])('shows the address element again when %s changes', async (prop, value) => {
+    const page = await open('<stripe-address-element publishable-key="pk_test_xxx"></stripe-address-element>');
+
+    page.root[prop] = value;
+    await settle(page);
+
+    const current = fake.groups.flatMap(({ elements }) => elements).filter(({ container }) => container != null);
+
+    expect(current).toHaveLength(1);
+    expect(JSON.stringify(current[0].options)).toContain('JP');
+  });
+
+  describe('moved to another place in the page', () => {
+    const cases: Array<[string, string, string[]]> = [
+      ['stripe-card-element', '', ['cardNumber', 'cardExpiry', 'cardCvc']],
+      ['stripe-address-element', '', ['address']],
+      ['stripe-link-authentication-element', '', ['linkAuthentication']],
+      ['stripe-express-checkout-element', 'client-secret="pi_1_secret_1"', ['expressCheckout']],
+      ['stripe-payment-element', 'intent-client-secret="pi_1_secret_1"', ['payment']],
+      ['stripe-payment-element', `checkout-session-client-secret="${SECRET}"`, ['payment']],
+      ['stripe-currency-selector', `client-secret="${SECRET}"`, ['currencySelector']],
+      ['stripe-payment-sheet', 'intent-client-secret="pi_1_secret_1"', ['payment']],
+    ];
+
+    it.each(cases)('%s %s is shown again', async (tag, attributes, types) => {
+      const page = await open(`<div><${tag} publishable-key="pk_test_xxx" ${attributes}></${tag}><section></section></div>`);
+
+      expect(shown()).toEqual(types);
+      page.doc.querySelector('section').appendChild(page.doc.querySelector(tag));
+      await settle(page);
+
+      expect(shown()).toEqual(types);
+    });
+
+    it('is shown again when it was started with initStripe()', async () => {
+      const page = await open('<div><stripe-address-element></stripe-address-element><section></section></div>');
+      const element = page.doc.querySelector('stripe-address-element');
+
+      await element.initStripe('pk_test_xxx');
+      await settle(page);
+      page.doc.querySelector('section').appendChild(element);
+      await settle(page);
+
+      expect(shown()).toEqual(['address']);
+    });
+  });
+
+  it('tries again after a pause when Stripe.js could not be reached, and shows one element', async () => {
+    vi.mocked(loadStripe).mockRejectedValueOnce(new Error('Failed to load Stripe.js'));
+
+    const page = await open('<stripe-link-authentication-element publishable-key="pk_test_xxx"></stripe-link-authentication-element>');
+
+    expect(loadStripe).toHaveBeenCalledTimes(1);
+    expect(page.root.textContent).toContain('Failed to load Stripe');
+
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    await settle(page);
+
+    expect(loadStripe).toHaveBeenCalledTimes(2);
+    expect(shown()).toEqual(['linkAuthentication']);
   });
 });
