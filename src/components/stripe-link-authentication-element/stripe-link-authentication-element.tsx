@@ -12,6 +12,7 @@ import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, ILinkAuthenticationElementManager } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import type { StripeLinkAuthenticationElementOptions } from '@stripe/stripe-js';
@@ -30,6 +31,8 @@ export class StripeLinkAuthenticationElement {
 
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
+
+  private showAgain = new ShowAgain();
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
@@ -344,10 +347,15 @@ export class StripeLinkAuthenticationElement {
     });
   }
 
+  /** Show the element again when the component moved to another place in the page */
   connectedCallback() {
-    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
-      void this.initElement();
-    }
+    const generation = this.initGeneration;
+
+    this.showAgain.connected(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
   }
 
   componentDidLoad() {
@@ -361,7 +369,8 @@ export class StripeLinkAuthenticationElement {
   disconnectedCallback() {
     this.emailChangeUnsubscribe?.();
     this.emailChangeUnsubscribe = undefined;
-    this.linkAuthenticationElementManager.unmount();
+    this.showAgain.disconnected(this.linkAuthenticationElementManager?.getElement() != null);
+    this.linkAuthenticationElementManager?.unmount();
   }
 
   render() {

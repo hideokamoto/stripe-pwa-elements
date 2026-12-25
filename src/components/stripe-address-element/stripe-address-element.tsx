@@ -7,6 +7,7 @@ import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-c
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IAddressElementManager } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
@@ -39,6 +40,8 @@ export class StripeAddressElement {
 
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
+
+  private showAgain = new ShowAgain();
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
@@ -244,12 +247,14 @@ export class StripeAddressElement {
   @Prop() showLabel = false;
 
   /**
-   * Default country code (e.g., 'US', 'JP', 'GB')
+   * Default country code (e.g., 'US', 'JP', 'GB').
+   * Not used in a group with a Checkout Session, which has its own default values.
    */
   @Prop() defaultCountry?: string;
 
   /**
-   * Allowed countries (array of country codes)
+   * Allowed countries (array of country codes).
+   * Not used in a group with a Checkout Session, which decides the countries itself.
    */
   @Prop() allowedCountries?: string[];
 
@@ -451,10 +456,15 @@ export class StripeAddressElement {
     this.el.classList.add(checkPlatform());
   }
 
+  /** Show the element again when the component moved to another place in the page */
   connectedCallback() {
-    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
-      void this.initElement();
-    }
+    const generation = this.initGeneration;
+
+    this.showAgain.connected(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
   }
 
   disconnectedCallback() {
@@ -469,7 +479,8 @@ export class StripeAddressElement {
       this.formSubmitListener = undefined;
     }
 
-    this.addressElementManager.unmount();
+    this.showAgain.disconnected(this.addressElementManager?.getElement() != null);
+    this.addressElementManager?.unmount();
   }
 
   render() {

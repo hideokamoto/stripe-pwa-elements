@@ -124,11 +124,11 @@ describe('PaymentElementManager', () => {
       expect(result).toBe(mockPaymentElement);
     });
 
-    it('should unmount previous element before initializing new one', async () => {
+    it('should destroy previous element before initializing new one', async () => {
       await manager.initialize(containerElement);
       await manager.initialize(containerElement);
 
-      expect(mockPaymentElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockPaymentElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -150,9 +150,7 @@ describe('PaymentElementManager', () => {
     it('should throw error when checkout not initialized', async () => {
       mockStripeService.getCheckout.mockReturnValue(undefined);
 
-      await expect(manager.initialize(containerElement)).rejects.toThrow(
-        'Stripe Checkout is not initialized. Call initializeWithCheckoutSession() first.',
-      );
+      await expect(manager.initialize(containerElement)).rejects.toThrow('Stripe Checkout is not initialized. Call initializeWithCheckoutSession() first.');
     });
 
     it('should create payment element using checkout.createPaymentElement', async () => {
@@ -319,7 +317,7 @@ describe('PaymentElementManager', () => {
       expect(() => manager.unmount()).not.toThrow();
     });
 
-    it('should unmount payment element', async () => {
+    it('should destroy payment element', async () => {
       const containerElement = document.createElement('div');
 
       containerElement.innerHTML = '<div id="payment-element"></div>';
@@ -327,7 +325,7 @@ describe('PaymentElementManager', () => {
       await manager.initialize(containerElement);
       manager.unmount();
 
-      expect(mockPaymentElement.unmount).toHaveBeenCalled();
+      expect(mockPaymentElement.destroy).toHaveBeenCalled();
     });
 
     it('should clear element reference after unmounting', async () => {
@@ -352,7 +350,7 @@ describe('PaymentElementManager', () => {
       manager.unmount();
       manager.unmount();
 
-      expect(mockPaymentElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockPaymentElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 });

@@ -37,7 +37,7 @@ describe('AddressElementManager', () => {
         isCheckoutSession: false,
       },
       initialize: vi.fn(),
-      onChange: vi.fn(),
+      onChange: vi.fn().mockReturnValue(vi.fn()),
       getStripe: vi.fn(),
       getElements: vi.fn().mockReturnValue(mockElements),
       getCheckout: vi.fn(),
@@ -194,11 +194,11 @@ describe('AddressElementManager', () => {
       expect(state.errorMessage).toBe('');
     });
 
-    it('should unmount previous element before initializing new one', async () => {
+    it('should destroy previous element before initializing new one', async () => {
       await manager.initialize(containerElement);
       await manager.initialize(containerElement);
 
-      expect(mockAddressElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockAddressElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -246,7 +246,7 @@ describe('AddressElementManager', () => {
       expect(() => manager.unmount()).not.toThrow();
     });
 
-    it('should unmount address element', async () => {
+    it('should destroy address element', async () => {
       const containerElement = document.createElement('div');
 
       containerElement.innerHTML = '<div id="address-element"></div>';
@@ -254,7 +254,7 @@ describe('AddressElementManager', () => {
       await manager.initialize(containerElement);
       manager.unmount();
 
-      expect(mockAddressElement.unmount).toHaveBeenCalled();
+      expect(mockAddressElement.destroy).toHaveBeenCalled();
     });
 
     it('should clear element reference after unmounting', async () => {
@@ -279,7 +279,7 @@ describe('AddressElementManager', () => {
       manager.unmount();
       manager.unmount();
 
-      expect(mockAddressElement.unmount).toHaveBeenCalledTimes(1);
+      expect(mockAddressElement.destroy).toHaveBeenCalledTimes(1);
     });
   });
 });

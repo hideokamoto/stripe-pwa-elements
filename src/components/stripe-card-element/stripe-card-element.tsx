@@ -17,6 +17,7 @@ import { StripeAPIError, errorMessageFromUnknown } from '../../utils/error';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { buildInitStripeOptionsFromAccount, confirmCardIntent } from './stripe-card-element.helpers';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
@@ -33,6 +34,8 @@ export class StripeCardElement {
 
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
+
+  private showAgain = new ShowAgain();
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
@@ -512,6 +515,17 @@ export class StripeCardElement {
     this.el.classList.add(checkPlatform());
   }
 
+  /** Show the element again when the component moved to another place in the page */
+  connectedCallback() {
+    const generation = this.initGeneration;
+
+    this.showAgain.connected(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
+  }
+
   disconnectedCallback() {
     const formElement = this.el.querySelector('#stripe-card-element');
 
@@ -520,7 +534,8 @@ export class StripeCardElement {
       this.cardSubmitListener = undefined;
     }
 
-    this.cardElementManager.unmount();
+    this.showAgain.disconnected(this.cardElementManager?.getElements() != null);
+    this.cardElementManager?.unmount();
   }
 
   render() {

@@ -451,6 +451,82 @@ describe('StripeServiceClass', () => {
     });
   });
 
+  describe('after a failed load', () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    const failWith = async (error: Error) => {
+      (loadStripe as any).mockRejectedValueOnce(error);
+      await service.initialize('pk_test_xxx');
+      expect(service.state.loadStripeStatus).toBe('failure');
+    };
+
+    const expectPause = (ms: number) => {
+      vi.advanceTimersByTime(ms - 1);
+      expect(service.state.loadStripeStatus).toBe('failure');
+      vi.advanceTimersByTime(1);
+      expect(service.state.loadStripeStatus).toBe('');
+    };
+
+    it('allows another start after a pause that grows up to 30 seconds', async () => {
+      for (const seconds of [1, 2, 4, 8, 16, 30, 30]) {
+        await failWith(new Error('Failed to load Stripe.js'));
+        expectPause(seconds * 1000);
+      }
+    });
+
+    it('keeps the error during the pause and clears it before the next start', async () => {
+      const error = new Error('Failed to load Stripe.js');
+
+      await failWith(error);
+      expect(service.state.loadError).toBe(error);
+      vi.advanceTimersByTime(1000);
+
+      expect(service.state.loadError).toBeUndefined();
+    });
+
+    it('starts with a short pause again after a success', async () => {
+      await failWith(new Error('Failed to load Stripe.js'));
+      await failWith(new Error('Failed to load Stripe.js'));
+      await service.initialize('pk_test_xxx');
+      expect(service.state.loadStripeStatus).toBe('success');
+      (loadStripe as any).mockRejectedValueOnce(new Error('Failed to load Stripe.js'));
+      await service.initialize('pk_test_other');
+
+      expectPause(1000);
+    });
+
+    it('does not touch a newer start', async () => {
+      await failWith(new Error('Failed to load Stripe.js'));
+      await service.initialize('pk_test_xxx');
+      vi.advanceTimersByTime(60_000);
+
+      expect(service.state.loadStripeStatus).toBe('success');
+    });
+
+    it('stays failed when Stripe.js rejected the setup', async () => {
+      await failWith(integrationError('Invalid clientSecret'));
+      vi.advanceTimersByTime(60_000);
+
+      expect(service.state.loadStripeStatus).toBe('failure');
+    });
+
+    it.each(['reset', 'dispose'] as const)('is not started again after %s()', async method => {
+      await failWith(new Error('Failed to load Stripe.js'));
+      service[method]();
+      service.state.loadStripeStatus = 'success';
+      vi.advanceTimersByTime(60_000);
+
+      expect(service.state.loadStripeStatus).toBe('success');
+    });
+  });
+
   describe('initializeWithCheckoutSession', () => {
     it('loads stripe with publishable key', async () => {
       await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');

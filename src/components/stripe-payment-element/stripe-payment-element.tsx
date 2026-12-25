@@ -6,6 +6,7 @@ import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { confirmCheckoutActions } from '../../utils/checkout-confirm';
@@ -57,6 +58,8 @@ export class StripePaymentElement {
 
   // Incremented on every initStripe call so that a superseded call stops after its awaits
   private initGeneration = 0;
+
+  private showAgain = new ShowAgain();
 
   /** `unwatchedOptions` of the latest init call */
   private startedOptions?: string;
@@ -642,19 +645,25 @@ export class StripePaymentElement {
     }
   }
 
+  /** Show the element again when the component moved to another place in the page */
+  connectedCallback() {
+    const generation = this.initGeneration;
+
+    this.showAgain.connected(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
+  }
+
   /**
    * Props are not yet populated inside the constructor when the component is registered via
    * the custom-elements build (`dist/components/*`), so initialization that depends on them
    * must run in `componentWillLoad`, where both the lazy and custom-elements builds have them set.
    */
-  connectedCallback(): Promise<void> | undefined {
-    if (this.stripeService?.state.loadStripeStatus === 'success' && this.publishableKey != null && this.publishableKey !== '') {
-      return this.initElement().then(() => {
-        this.stripeLoadedEventHandler();
-      });
-    }
-  }
-
   componentWillLoad() {
     if (this.stripeService == null) {
       this.stripeService = serviceFactory.createStripeService(this.elementsGroup);
@@ -852,7 +861,8 @@ export class StripePaymentElement {
   }
 
   disconnectedCallback() {
-    this.paymentElementManager.unmount();
+    this.showAgain.disconnected(this.paymentElementManager?.getElement() != null);
+    this.paymentElementManager?.unmount();
 
     // Remove event listener to prevent memory leaks
     if (this._submitHandler != null) {

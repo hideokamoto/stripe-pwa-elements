@@ -5,6 +5,7 @@ import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, ICurrencySelectorElementManager } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
@@ -28,6 +29,8 @@ export class StripeCurrencySelector {
 
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
+
+  private showAgain = new ShowAgain();
 
   /** initStripe called before the client secret is set, or before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
@@ -333,8 +336,20 @@ export class StripeCurrencySelector {
     }
   }
 
+  /** Show the element again when the component moved to another place in the page */
+  connectedCallback() {
+    const generation = this.initGeneration;
+
+    this.showAgain.connected(
+      this.stripeService,
+      () => this.initElement(),
+      () => generation === this.initGeneration,
+    );
+  }
+
   disconnectedCallback() {
-    this.currencySelectorElementManager.unmount();
+    this.showAgain.disconnected(this.currencySelectorElementManager?.getElement() != null);
+    this.currencySelectorElementManager?.unmount();
   }
 
   render() {

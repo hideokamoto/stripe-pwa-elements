@@ -88,7 +88,7 @@ export class ExpressCheckoutElementManager implements IExpressCheckoutElementMan
     const createOptions = toExpressCheckoutCreateOptions(options);
     const expressCheckout = elements.create('expressCheckout', createOptions);
 
-    const mountPoint = await findElement(containerElement, '#express-checkout-element');
+    this.expressCheckoutElement = expressCheckout;
 
     if (eventHandlers?.onConfirm != null) {
       expressCheckout.on('confirm', eventHandlers.onConfirm);
@@ -114,11 +114,13 @@ export class ExpressCheckoutElementManager implements IExpressCheckoutElementMan
       this.store.set('isReady', true);
     });
 
-    expressCheckout.mount(mountPoint);
+    const mountPoint = await findElement(containerElement, '#express-checkout-element');
 
-    this.expressCheckoutElement = expressCheckout;
+    if (this.expressCheckoutElement === expressCheckout) {
+      expressCheckout.mount(mountPoint);
+    }
 
-    return this.expressCheckoutElement;
+    return expressCheckout;
   }
 
   /**
@@ -181,7 +183,8 @@ export class ExpressCheckoutElementManager implements IExpressCheckoutElementMan
       return;
     }
 
-    this.expressCheckoutElement.unmount();
+    // Not unmount(): Stripe.js refuses another element of this type until this one is destroyed
+    this.expressCheckoutElement.destroy();
     this.expressCheckoutElement = undefined;
     this.store.set('isReady', false);
   }

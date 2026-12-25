@@ -42,36 +42,30 @@ export class CardElementManager implements ICardElementManager {
       this.unmount();
     }
 
-    // Create and mount card number element
     const cardNumber = elements.create('cardNumber', {
       placeholder: i18n.t('Card Number'),
     });
-    const cardNumberElement = await findElement(containerElement, '#card-number');
-
-    cardNumber.mount(cardNumberElement);
-    cardNumber.on('change', this.handleCardError('cardNumber'));
-
-    // Create and mount card expiry element
     const cardExpiry = elements.create('cardExpiry');
-    const cardExpiryElement = await findElement(containerElement, '#card-expiry');
-
-    cardExpiry.mount(cardExpiryElement);
-    cardExpiry.on('change', this.handleCardError('cardExpiry'));
-
-    // Create and mount card CVC element
     const cardCVC = elements.create('cardCvc');
-    const cardCVCElement = await findElement(containerElement, '#card-cvc');
+    const cardElements: CardElementInstances = { cardNumber, cardExpiry, cardCVC };
 
-    cardCVC.mount(cardCVCElement);
+    this.cardElements = cardElements;
+
+    cardNumber.on('change', this.handleCardError('cardNumber'));
+    cardExpiry.on('change', this.handleCardError('cardExpiry'));
     cardCVC.on('change', this.handleCardError('cardCvc'));
 
-    this.cardElements = {
-      cardNumber,
-      cardExpiry,
-      cardCVC,
-    };
+    const [cardNumberElement, cardExpiryElement, cardCVCElement] = await Promise.all(
+      ['#card-number', '#card-expiry', '#card-cvc'].map(selector => findElement(containerElement, selector)),
+    );
 
-    return this.cardElements;
+    if (this.cardElements === cardElements) {
+      cardNumber.mount(cardNumberElement);
+      cardExpiry.mount(cardExpiryElement);
+      cardCVC.mount(cardCVCElement);
+    }
+
+    return cardElements;
   }
 
   /**
@@ -96,9 +90,10 @@ export class CardElementManager implements ICardElementManager {
       return;
     }
 
-    this.cardElements.cardNumber?.unmount();
-    this.cardElements.cardExpiry?.unmount();
-    this.cardElements.cardCVC?.unmount();
+    // Not unmount(): Stripe.js refuses other elements of these types until these are destroyed
+    this.cardElements.cardNumber?.destroy();
+    this.cardElements.cardExpiry?.destroy();
+    this.cardElements.cardCVC?.destroy();
 
     this.cardElements = undefined;
   }

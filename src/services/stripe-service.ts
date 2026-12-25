@@ -42,6 +42,11 @@ class StripeServiceClass implements IStripeService {
 
   private changeListeners = new Set<() => void>();
 
+  private retryTimer?: ReturnType<typeof setTimeout>;
+
+  /** Failed loads since the last success */
+  private failedLoads = 0;
+
   /**
    * Get the reactive state object
    * Components can use this directly in render() for automatic reactivity
@@ -233,6 +238,7 @@ class StripeServiceClass implements IStripeService {
     failureMessage: string,
     useStripe: (stripe: Stripe) => void,
   ): Promise<void> {
+    clearTimeout(this.retryTimer);
     this.store.state.loadError = undefined;
     this.store.state.loadStripeStatus = 'loading';
 
@@ -251,6 +257,7 @@ class StripeServiceClass implements IStripeService {
 
       this.store.state.stripe = stripe;
       useStripe(stripe);
+      this.failedLoads = 0;
       this.store.state.loadStripeStatus = 'success';
     } catch (e) {
       if (generation !== this.initGeneration) {
@@ -260,7 +267,23 @@ class StripeServiceClass implements IStripeService {
       console.error(failureMessage, e);
       this.store.state.loadError = e;
       this.store.state.loadStripeStatus = 'failure';
+
+      // The same call fails again until the integration is corrected
+      if ((e as Error | undefined)?.name !== 'IntegrationError') {
+        this.allowRetryLater();
+      }
     }
+  }
+
+  /** Go back to "not started" after 1s, 2s, 4s, up to 30s. The components start again when they render that state */
+  private allowRetryLater(): void {
+    const delay = Math.min(1000 * 2 ** this.failedLoads, 30_000);
+
+    this.failedLoads++;
+    this.retryTimer = setTimeout(() => {
+      this.store.state.loadError = undefined;
+      this.store.state.loadStripeStatus = '';
+    }, delay);
   }
 
   /**
@@ -289,6 +312,8 @@ class StripeServiceClass implements IStripeService {
    * Useful for testing and cleanup
    */
   reset(): void {
+    clearTimeout(this.retryTimer);
+    this.failedLoads = 0;
     this.store.reset();
     this.intentClientSecret = undefined;
     this.checkoutOptions = undefined;
@@ -304,6 +329,8 @@ class StripeServiceClass implements IStripeService {
    * Should be called in test cleanup
    */
   dispose(): void {
+    clearTimeout(this.retryTimer);
+
     // Dispose all onChange listeners
     this.changeListeners.forEach(unsubscribe => unsubscribe());
 
