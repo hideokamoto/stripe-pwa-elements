@@ -120,6 +120,7 @@
     ],
     "overrides": {
       "tmp": "^0.2.5",
+      "css-select": ">=7.0.0",
       "css-what": ">=8.1.0",
       "esbuild": ">=0.28.1",
       "ws": ">=8.23.0",
@@ -134,7 +135,7 @@
       "devalue": ">=5.9.3",
       "source-map-js": ">=1.2.2",
       "dompurify": ">=3.5.0",
-      "postcss-selector-parser": ">=7.1.6",
+      "postcss-selector-parser": ">=7.1.8",
       "http-cache-semantics": ">=4.3.0",
       "brace-expansion@^1.0.0": "^1.1.21",
       "brace-expansion@^2.0.0": "^2.1.7",
