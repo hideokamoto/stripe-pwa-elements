@@ -20,7 +20,7 @@ const meta: Meta<Args> = {
     docs: {
       description: {
         component:
-          'An email field that also signs customers in to Link. It works with the publishable key alone. Give it the same `elements-group` as a payment form, and Link fills in that form too. [Guide and full API](https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/components/stripe-link-authentication-element/)',
+          'An email field that also signs customers in to Link. It works with the publishable key alone. Give it the same `elements-group` as a payment form for a PaymentIntent or SetupIntent, and Link fills in that form too. [Guide and full API](https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/components/stripe-link-authentication-element/)',
       },
     },
   },

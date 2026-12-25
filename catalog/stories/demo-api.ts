@@ -26,10 +26,11 @@ async function call(path: string, body?: Record<string, string>): Promise<Record
 const cache = new Map<string, Promise<Record<string, string>>>();
 
 function cached(path: string, body?: Record<string, string>) {
-  const pending = cache.get(path) ?? call(path, body);
+  const key = JSON.stringify([path, body]);
+  const pending = cache.get(key) ?? call(path, body);
 
-  cache.set(path, pending);
-  pending.catch(() => cache.delete(path));
+  cache.set(key, pending);
+  pending.catch(() => cache.delete(key));
 
   return pending;
 }

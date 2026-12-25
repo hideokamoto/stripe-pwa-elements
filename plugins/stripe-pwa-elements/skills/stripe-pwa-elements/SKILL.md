@@ -120,7 +120,7 @@ Migration guide: https://stripe-pwa-elements-docs.wp-kyoto.workers.dev/en/guides
    - `<stripe-payment-element>` in Checkout Session mode → `checkout-session-client-secret` (or the `initStripeWithCheckoutSession()` method)
    - `<stripe-express-checkout-element>` → `client-secret` (alias: `intent-client-secret`)
    - `<stripe-currency-selector>` → `client-secret` (alias: `checkout-session-client-secret`, Checkout Session). Give it the same secret and `elements-group` as the `<stripe-payment-element>`, or the payment form does not follow the chosen currency
-   - `<stripe-address-element>` / `<stripe-link-authentication-element>` → publishable key only. With the same `elements-group` as the payment form, Link also fills in that form
+   - `<stripe-address-element>` / `<stripe-link-authentication-element>` → publishable key only. With the same `elements-group` as a `<stripe-payment-element>` that has an `intent-client-secret`, Link also fills in that form. It does not in Checkout Session mode, where the email field stands on its own
 
 3. **Wait for the element before scripting it.** Components lazy-load Stripe.js, so
    guard with `await customElements.whenDefined('<tag>')` and/or listen for the
