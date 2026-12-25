@@ -220,10 +220,14 @@ describe('ExpressCheckoutElementManager', () => {
     });
 
     it('should destroy previous element before initializing new one', async () => {
+      const nextElement = { ...mockExpressCheckoutElement, destroy: vi.fn() };
+
       await manager.initialize(containerElement, { mode: 'payment' });
+      mockElements.create.mockReturnValueOnce(nextElement);
       await manager.initialize(containerElement, { mode: 'setup' });
 
       expect(mockExpressCheckoutElement.destroy).toHaveBeenCalledTimes(1);
+      expect(nextElement.destroy).not.toHaveBeenCalled();
     });
   });
 

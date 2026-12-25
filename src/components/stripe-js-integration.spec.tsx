@@ -7,6 +7,7 @@ import './stripe-express-checkout-element/stripe-express-checkout-element';
 import './stripe-link-authentication-element/stripe-link-authentication-element';
 import './stripe-payment-element/stripe-payment-element';
 import './stripe-payment-sheet/stripe-payment-sheet';
+import { serviceFactory } from '../services/factory';
 import { createFakeStripe, integrationError } from '../testing/fake-stripe';
 import { PollingMutationObserver } from '../testing/polling-mutation-observer';
 
@@ -314,6 +315,21 @@ describe('components on Stripe.js', () => {
     });
   });
 
+  it('moves the address element back when the payment element leaves the Checkout Session', async () => {
+    const page = await open(
+      `<div><stripe-payment-element publishable-key="pk_test_xxx" checkout-session-client-secret="${SECRET}" elements-group="${group}"></stripe-payment-element><stripe-address-element publishable-key="pk_test_xxx" elements-group="${group}"></stripe-address-element></div>`,
+    );
+    const payment = page.doc.querySelector('stripe-payment-element');
+
+    payment.checkoutSessionClientSecret = undefined;
+    payment.intentClientSecret = 'pi_1_secret_1';
+    await settle(page);
+
+    const current = fake.groups[fake.groups.length - 1];
+
+    expect([...current.shown].sort()).toEqual(['address', 'payment']);
+  });
+
   it.each([
     ['defaultCountry', 'JP'],
     ['allowedCountries', ['JP', 'US']],
@@ -346,6 +362,27 @@ describe('components on Stripe.js', () => {
 
       expect(shown()).toEqual(types);
       page.doc.querySelector('section').appendChild(page.doc.querySelector(tag));
+      await settle(page);
+
+      expect(shown()).toEqual(types);
+    });
+
+    it.each(cases)('%s %s waits for the page when Stripe.js loads while it is away', async (tag, attributes, types) => {
+      const page = await open(`<div><${tag} publishable-key="pk_test_xxx" ${attributes} elements-group="${group}"></${tag}></div>`);
+      const element = page.doc.querySelector(tag);
+      const parent = page.doc.querySelector('div');
+      const { state } = serviceFactory.createStripeService(group);
+
+      element.remove();
+      state.loadStripeStatus = 'loading';
+      parent.appendChild(element);
+      element.remove();
+      state.loadStripeStatus = 'success';
+      await settle(page);
+
+      expect(shown()).toEqual([]);
+
+      parent.appendChild(element);
       await settle(page);
 
       expect(shown()).toEqual(types);

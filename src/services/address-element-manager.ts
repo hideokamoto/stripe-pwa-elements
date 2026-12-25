@@ -34,6 +34,7 @@ export class AddressElementManager implements IAddressElementManager {
   /**
    * Initialize and mount address element to DOM.
    * When a peer in the group starts a Checkout Session, the element moves to it, so that the session receives the address.
+   * It moves back when the group leaves the session.
    * @param containerElement - Parent element containing mount point
    * @param options - Address element options
    * @returns Promise resolving to address element instance
@@ -47,7 +48,7 @@ export class AddressElementManager implements IAddressElementManager {
     const addressElement = checkout != null ? this.createOnCheckout(checkout, elementOptions) : requireStripeElements(this.stripeService).create('address', elementOptions);
 
     this.addressElement = addressElement;
-    this.stopFollowingCheckout = onCheckoutReplaced(this.stripeService, checkout, () => this.initialize(containerElement, options));
+    this.stopFollowingCheckout = onCheckoutReplaced(this.stripeService, checkout, () => this.initialize(containerElement, options), { followRemoval: true });
 
     // Listen for changes
     addressElement.on('change', event => {

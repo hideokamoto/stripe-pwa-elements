@@ -281,6 +281,7 @@ class StripeServiceClass implements IStripeService {
 
     this.failedLoads++;
     this.retryTimer = setTimeout(() => {
+      this.store.state.loadError = undefined;
       this.store.state.loadStripeStatus = '';
     }, delay);
   }

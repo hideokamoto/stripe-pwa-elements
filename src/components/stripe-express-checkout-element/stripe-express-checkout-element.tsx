@@ -6,6 +6,7 @@ import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IExpressCheckoutElementManager, ExpressCheckoutElementOptions } from '../../services/interfaces';
 import { StripeAPIError, errorMessageFromUnknown } from '../../utils/error';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import type { StripeExpressCheckoutElementConfirmEvent, StripeExpressCheckoutElementClickEvent, PaymentIntentResult, SetupIntentResult } from '../../interfaces';
@@ -42,8 +43,7 @@ export class StripeExpressCheckoutElement {
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
 
-  /** Whether the element was shown when the component left the page */
-  private wasShown = false;
+  private showAgain = new ShowAgain();
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
@@ -570,13 +570,9 @@ export class StripeExpressCheckoutElement {
 
   /** Show the element again when the component moved to another place in the page */
   connectedCallback() {
-    if (!this.wasShown) {
-      return;
-    }
-
     const generation = this.initGeneration;
 
-    void whenStripeLoaded(
+    this.showAgain.connected(
       this.stripeService,
       () => this.initElement(),
       () => generation === this.initGeneration,
@@ -584,7 +580,7 @@ export class StripeExpressCheckoutElement {
   }
 
   disconnectedCallback() {
-    this.wasShown = this.expressCheckoutManager?.getElement() != null;
+    this.showAgain.disconnected(this.expressCheckoutManager?.getElement() != null);
     this.expressCheckoutManager?.unmount();
   }
 

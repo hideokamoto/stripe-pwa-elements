@@ -6,8 +6,8 @@ import { i18n } from '../../utils/i18n';
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IPaymentElementManager, CheckoutSessionOptions } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
-import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-class-names';
 import { confirmCheckoutActions } from '../../utils/checkout-confirm';
 import { confirmPaymentOrSetup, isSubmitButtonDisabled, buildSubmitEventProps } from './stripe-payment-element.helpers';
@@ -59,8 +59,7 @@ export class StripePaymentElement {
   // Incremented on every initStripe call so that a superseded call stops after its awaits
   private initGeneration = 0;
 
-  /** Whether the element was shown when the component left the page */
-  private wasShown = false;
+  private showAgain = new ShowAgain();
 
   /** `unwatchedOptions` of the latest init call */
   private startedOptions?: string;
@@ -648,13 +647,9 @@ export class StripePaymentElement {
 
   /** Show the element again when the component moved to another place in the page */
   connectedCallback() {
-    if (!this.wasShown) {
-      return;
-    }
-
     const generation = this.initGeneration;
 
-    void whenStripeLoaded(
+    this.showAgain.connected(
       this.stripeService,
       async () => {
         await this.initElement();
@@ -866,7 +861,7 @@ export class StripePaymentElement {
   }
 
   disconnectedCallback() {
-    this.wasShown = this.paymentElementManager?.getElement() != null;
+    this.showAgain.disconnected(this.paymentElementManager?.getElement() != null);
     this.paymentElementManager?.unmount();
 
     // Remove event listener to prevent memory leaks

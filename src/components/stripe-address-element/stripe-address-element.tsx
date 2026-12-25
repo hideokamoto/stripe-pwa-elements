@@ -7,6 +7,7 @@ import { LEGACY_PAYMENT_SHEET_WRAP_CLASS } from '../../constants/legacy-stripe-c
 import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IAddressElementManager } from '../../services/interfaces';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { ShowAgain } from '../../utils/show-again';
 import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
@@ -40,8 +41,7 @@ export class StripeAddressElement {
   /** Identifies the latest initStripe call */
   private initGeneration = 0;
 
-  /** Whether the element was shown when the component left the page */
-  private wasShown = false;
+  private showAgain = new ShowAgain();
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
@@ -458,13 +458,9 @@ export class StripeAddressElement {
 
   /** Show the element again when the component moved to another place in the page */
   connectedCallback() {
-    if (!this.wasShown) {
-      return;
-    }
-
     const generation = this.initGeneration;
 
-    void whenStripeLoaded(
+    this.showAgain.connected(
       this.stripeService,
       () => this.initElement(),
       () => generation === this.initGeneration,
@@ -483,7 +479,7 @@ export class StripeAddressElement {
       this.formSubmitListener = undefined;
     }
 
-    this.wasShown = this.addressElementManager?.getElement() != null;
+    this.showAgain.disconnected(this.addressElementManager?.getElement() != null);
     this.addressElementManager?.unmount();
   }
 

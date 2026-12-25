@@ -481,6 +481,16 @@ describe('StripeServiceClass', () => {
       }
     });
 
+    it('keeps the error during the pause and clears it before the next start', async () => {
+      const error = new Error('Failed to load Stripe.js');
+
+      await failWith(error);
+      expect(service.state.loadError).toBe(error);
+      vi.advanceTimersByTime(1000);
+
+      expect(service.state.loadError).toBeUndefined();
+    });
+
     it('starts with a short pause again after a success', async () => {
       await failWith(new Error('Failed to load Stripe.js'));
       await failWith(new Error('Failed to load Stripe.js'));
