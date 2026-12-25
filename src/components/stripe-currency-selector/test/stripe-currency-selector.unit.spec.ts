@@ -20,9 +20,12 @@ vi.mock('../../../utils/i18n', () => ({
   },
 }));
 
+const CLIENT_SECRET = 'cs_test_secret';
+
 function mountCurrencySelector(): StripeCurrencySelector {
   const element = new StripeCurrencySelector();
 
+  element.clientSecret = CLIENT_SECRET;
   element.componentWillLoad();
 
   return element;
@@ -188,47 +191,92 @@ describe('stripe-currency-selector unit tests', () => {
 
       // Mock successful initialization
       mockStripeService.state.loadStripeStatus = 'success';
-      mockStripeService.initialize.mockResolvedValue(undefined);
       mockCurrencySelectorElementManager.initialize.mockResolvedValue(mockCurrencySelectorElement as any);
     });
 
-    it('should call stripeService.initialize with correct parameters', async () => {
+    it('should start the Checkout Session with Adaptive Pricing allowed', async () => {
       const loaded = vi.fn();
       element.stripeDidLoaded = loaded;
 
       await element.initStripe('pk_test_xxx');
 
-      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_xxx', CLIENT_SECRET, {
         stripeAccount: undefined,
         applicationName: 'stripe-pwa-elements',
+        adaptivePricing: { allowed: true },
       });
       expect(mockCurrencySelectorElementManager.initialize).toHaveBeenCalledTimes(1);
       expect(loaded).toHaveBeenCalledTimes(1);
       expect(mockStripeService.onChange).not.toHaveBeenCalled();
     });
 
-    it('should call stripeService.initialize with account id', async () => {
+    it('should start the Checkout Session with account id', async () => {
       await element.initStripe('pk_test_xxx', {
         stripeAccount: 'acct_xxx',
       });
 
-      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
-        stripeAccount: 'acct_xxx',
-        applicationName: 'stripe-pwa-elements',
-      });
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_xxx', CLIENT_SECRET, expect.objectContaining({ stripeAccount: 'acct_xxx' }));
     });
 
-    it('passes the Checkout Session client secret into StripeService.initialize', async () => {
-      element.clientSecret = 'cs_test_secret';
+    it.each([[undefined], ['']])('does not start without a client secret (%s)', async clientSecret => {
+      const loaded = vi.fn();
+
+      element.stripeDidLoaded = loaded;
+      element.clientSecret = clientSecret;
 
       await element.initStripe('pk_test_xxx');
 
-      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
-        stripeAccount: undefined,
-        applicationName: 'stripe-pwa-elements',
-        clientSecret: 'cs_test_secret',
-      });
       expect(mockStripeService.initializeWithCheckoutSession).not.toHaveBeenCalled();
+      expect(loaded).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('client secret that arrives after initStripe', () => {
+    let element: StripeCurrencySelector;
+
+    beforeEach(() => {
+      element = new StripeCurrencySelector();
+      element.componentWillLoad();
+      mockStripeService.state.loadStripeStatus = 'success';
+    });
+
+    const startedWith = () => mockStripeService.initializeWithCheckoutSession.mock.calls.map(([key, secret, options]) => [key, secret, options?.stripeAccount]);
+
+    it('starts with the key and account given to initStripe', async () => {
+      await element.initStripe('pk_test_method', { stripeAccount: 'acct_method' });
+      element.clientSecret = CLIENT_SECRET;
+      element.updateClientSecret();
+
+      expect(startedWith()).toEqual([['pk_test_method', CLIENT_SECRET, 'acct_method']]);
+    });
+
+    it('starts with the account that was set in between', async () => {
+      await element.initStripe('pk_test_method', { stripeAccount: 'acct_method' });
+      element.stripeAccount = 'acct_later';
+      element.updateStripeAccountId('acct_later');
+      element.clientSecret = CLIENT_SECRET;
+      element.updateClientSecret();
+
+      expect(startedWith()).toEqual([['pk_test_method', CLIENT_SECRET, 'acct_later']]);
+    });
+
+    it('uses a later change of the key, not the call that waited before', async () => {
+      await element.initStripe('pk_test_first', { stripeAccount: 'acct_first' });
+      element.clientSecret = CLIENT_SECRET;
+      element.updateClientSecret();
+      mockStripeService.state.publishableKey = 'pk_test_first';
+      element.publishableKey = 'pk_test_second';
+      element.updatePublishableKey('pk_test_second');
+      mockStripeService.state.publishableKey = 'pk_test_second';
+      mockStripeService.state.stripeAccount = undefined;
+      element.clientSecret = 'cs_other_secret';
+      element.updateClientSecret();
+
+      expect(startedWith()).toEqual([
+        ['pk_test_first', CLIENT_SECRET, 'acct_first'],
+        ['pk_test_second', CLIENT_SECRET, undefined],
+        ['pk_test_second', 'cs_other_secret', undefined],
+      ]);
     });
   });
 
@@ -372,8 +420,6 @@ describe('stripe-currency-selector unit tests', () => {
       element.stripeLoadFailed = { emit } as any;
       mockStripeService.state.loadStripeStatus = 'failure';
       mockStripeService.state.loadError = loadError;
-      mockStripeService.initialize.mockImplementation(async () => undefined);
-
       await element.initStripe('pk_test_xxx');
 
       expect(emit).toHaveBeenCalledWith(loadError);
@@ -381,7 +427,7 @@ describe('stripe-currency-selector unit tests', () => {
   });
 
   describe('checkout session client secret alias', () => {
-    it('stores checkoutSessionClientSecret in clientSecret and passes it to initialize', async () => {
+    it('stores checkoutSessionClientSecret in clientSecret and starts that session', async () => {
       const element = mountCurrencySelector();
 
       element.checkoutSessionClientSecret = 'cs_alias';
@@ -391,11 +437,7 @@ describe('stripe-currency-selector unit tests', () => {
 
       await element.initStripe('pk_test_xxx');
 
-      expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_xxx', {
-        stripeAccount: undefined,
-        applicationName: 'stripe-pwa-elements',
-        clientSecret: 'cs_alias',
-      });
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_xxx', 'cs_alias', expect.anything());
     });
   });
 
@@ -404,18 +446,16 @@ describe('stripe-currency-selector unit tests', () => {
       const element = new StripeCurrencySelector();
 
       element.elementsGroup = 'checkout-block';
+      element.clientSecret = CLIENT_SECRET;
 
       await element.initStripe('pk_test_early');
 
-      expect(mockStripeService.initialize).not.toHaveBeenCalled();
+      expect(mockStripeService.initializeWithCheckoutSession).not.toHaveBeenCalled();
 
       element.componentWillLoad();
 
       await vi.waitFor(() => {
-        expect(mockStripeService.initialize).toHaveBeenCalledWith('pk_test_early', {
-          stripeAccount: undefined,
-          applicationName: 'stripe-pwa-elements',
-        });
+        expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenCalledWith('pk_test_early', CLIENT_SECRET, expect.anything());
       });
       expect(factoryModule.serviceFactory.createStripeService).toHaveBeenCalledWith('checkout-block');
     });

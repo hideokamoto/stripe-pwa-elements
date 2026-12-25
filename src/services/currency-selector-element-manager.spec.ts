@@ -1,228 +1,211 @@
 import { CurrencySelectorElementManager } from './currency-selector-element-manager';
-import type { IStripeService } from './interfaces';
-import type { StripeCurrencySelectorElement } from '@stripe/stripe-js';
-import type { Mocked } from 'vitest';
+import { STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE } from './stripe-init-guards';
+import { FakeCheckout, createFakeCheckoutService } from '../testing/fake-stripe';
+import { PollingMutationObserver } from '../testing/polling-mutation-observer';
+
+const newCheckout = () => new FakeCheckout({ clientSecret: 'cs_test_1_secret_1', adaptivePricing: { allowed: true } });
 
 describe('CurrencySelectorElementManager', () => {
   let manager: CurrencySelectorElementManager;
-  let mockStripeService: Mocked<IStripeService>;
-  let mockElements: any;
-  let mockCurrencySelectorElement: Mocked<StripeCurrencySelectorElement>;
+  let checkout: FakeCheckout;
+  let replaceCheckout: (next: FakeCheckout) => void;
+  let containerElement: HTMLElement;
+  let mountPoint: Element;
 
   beforeEach(() => {
-    // Create mock currency selector element
-    mockCurrencySelectorElement = {
-      mount: vi.fn(),
-      unmount: vi.fn(),
-      on: vi.fn(),
-      update: vi.fn(),
-      destroy: vi.fn(),
-      getValue: vi.fn(),
-    } as any;
+    checkout = newCheckout();
+    const fake = createFakeCheckoutService(checkout);
 
-    // Create mock elements
-    mockElements = {
-      create: vi.fn().mockReturnValue(mockCurrencySelectorElement),
-    };
-
-    // Create mock stripe service
-    mockStripeService = {
-      state: {
-        loadStripeStatus: 'success',
-        applicationName: 'stripe-pwa-elements',
-        publishableKey: 'pk_test_xxx',
-        stripeAccount: undefined,
-        stripe: {} as any,
-        elements: mockElements,
-      },
-      initialize: vi.fn(),
-      onChange: vi.fn(),
-      getStripe: vi.fn(),
-      getElements: vi.fn().mockReturnValue(mockElements),
-      reset: vi.fn(),
-      dispose: vi.fn(),
-    } as any;
-
-    manager = new CurrencySelectorElementManager(mockStripeService);
+    replaceCheckout = fake.replaceCheckout;
+    manager = new CurrencySelectorElementManager(fake.service);
+    containerElement = document.createElement('div');
+    containerElement.innerHTML = '<div id="currency-selector"></div>';
+    mountPoint = containerElement.querySelector('#currency-selector');
   });
 
-  describe('constructor', () => {
-    it('should initialize with empty state', () => {
-      const state = manager.getState();
-
-      expect(state.errorMessage).toBe('');
-      expect(state.selectedCurrency).toBeUndefined();
-    });
+  it('starts with an empty state and no element', () => {
+    expect(manager.getState().errorMessage).toBe('');
+    expect(manager.getState().selectedCurrency).toBeUndefined();
+    expect(manager.getElement()).toBeUndefined();
   });
 
-  describe('getState', () => {
-    it('should return current state', () => {
-      const state = manager.getState();
+  it('sets the error message', () => {
+    manager.setError('Test error message');
 
-      expect(state).toHaveProperty('errorMessage');
-      expect(state).toHaveProperty('selectedCurrency');
-    });
+    expect(manager.getState().errorMessage).toBe('Test error message');
   });
 
   describe('initialize', () => {
-    let containerElement: HTMLElement;
+    it('throws when there is no Checkout', async () => {
+      replaceCheckout(undefined);
 
-    beforeEach(() => {
-      containerElement = document.createElement('div');
-      containerElement.innerHTML = '<div id="currency-selector"></div>';
+      await expect(manager.initialize(containerElement)).rejects.toThrow(STRIPE_CHECKOUT_NOT_INITIALIZED_MESSAGE);
     });
 
-    it('should throw error when stripe service not initialized', async () => {
-      mockStripeService.getElements.mockReturnValue(undefined);
+    it('shows the element of the Checkout', async () => {
+      const element = await manager.initialize(containerElement);
 
-      await expect(manager.initialize(containerElement)).rejects.toThrow('Stripe is not initialized. Call initialize() first.');
+      expect(checkout.elements).toEqual([element]);
+      expect(checkout.elements[0].type).toBe('currencySelector');
+      expect(checkout.elements[0].container).toBe(mountPoint);
+      expect(manager.getElement()).toBe(element);
     });
 
-    it('should create currency selector element with default options', async () => {
+    it('returns the existing element when it is called again on the same Checkout', async () => {
+      const [first, second] = await Promise.all([manager.initialize(containerElement), manager.initialize(containerElement)]);
+
+      expect(second).toBe(first);
+      expect(await manager.initialize(containerElement)).toBe(first);
+      expect(checkout.shown).toEqual(['currencySelector']);
+    });
+  });
+
+  describe('selected currency', () => {
+    it('is the currency of the session', async () => {
+      checkout.currency = 'eur';
       await manager.initialize(containerElement);
 
-      expect(mockElements.create).toHaveBeenCalledWith('currencySelector', {});
+      await vi.waitFor(() => expect(manager.getState().selectedCurrency).toBe('eur'));
     });
 
-    it('should create currency selector element with provided options', async () => {
-      const options = {
-        clientSecret: 'cs_test_xxx',
-      };
-
-      await manager.initialize(containerElement, options as never);
-
-      expect(mockElements.create).toHaveBeenCalledWith('currencySelector', {});
-    });
-
-    it('should mount currency selector element to DOM', async () => {
-      await manager.initialize(containerElement);
-
-      const targetElement = containerElement.querySelector('#currency-selector');
-
-      expect(mockCurrencySelectorElement.mount).toHaveBeenCalledWith(targetElement);
-    });
-
-    it('should return currency selector element', async () => {
-      const result = await manager.initialize(containerElement);
-
-      expect(result).toBe(mockCurrencySelectorElement);
-    });
-
-    it('should set up change event listener', async () => {
-      await manager.initialize(containerElement);
-
-      expect(mockCurrencySelectorElement.on).toHaveBeenCalledWith('change', expect.any(Function));
-    });
-
-    it('should update state when currency changes', async () => {
-      let changeHandler: ((event: any) => void) | undefined;
-
-      mockCurrencySelectorElement.on.mockImplementation((eventName: any, handler: any) => {
-        if (eventName === 'change') {
-          changeHandler = handler;
-        }
-        return mockCurrencySelectorElement;
-      });
+    it('does not hold back the element while the session loads', async () => {
+      vi.spyOn(checkout, 'loadActions').mockReturnValue(new Promise(() => undefined));
 
       await manager.initialize(containerElement);
 
-      expect(changeHandler).toBeDefined();
-
-      // Simulate change event
-      changeHandler!({
-        value: {
-          currency: 'EUR',
-        },
-      });
-
-      const state = manager.getState();
-
-      expect(state.selectedCurrency).toBe('EUR');
-      expect(state.errorMessage).toBe('');
+      expect(checkout.shown).toEqual(['currencySelector']);
     });
 
-    it('should ignore a change event without a currency value', async () => {
-      let changeHandler: ((event: any) => void) | undefined;
-
-      mockCurrencySelectorElement.on.mockImplementation((eventName: any, handler: any) => {
-        if (eventName === 'change') {
-          changeHandler = handler;
-        }
-        return mockCurrencySelectorElement;
-      });
+    it('stays unknown when the session cannot be read', async () => {
+      vi.spyOn(checkout, 'loadActions').mockResolvedValue({ type: 'error', error: { message: 'expired', code: null } } as never);
 
       await manager.initialize(containerElement);
-
-      changeHandler!({});
 
       expect(manager.getState().selectedCurrency).toBeUndefined();
     });
 
-    it('should unmount previous element before initializing new one', async () => {
-      await manager.initialize(containerElement);
-      await manager.initialize(containerElement);
+    it('reports a change to another currency and clears the error', async () => {
+      const changed = vi.fn();
 
-      expect(mockCurrencySelectorElement.unmount).toHaveBeenCalledTimes(1);
+      await manager.initialize(containerElement, changed);
+      await vi.waitFor(() => expect(manager.getState().selectedCurrency).toBe('usd'));
+      expect(changed).not.toHaveBeenCalled();
+      manager.setError('Choose a currency');
+
+      checkout.changeSession({ currency: 'jpy' });
+
+      expect(changed.mock.calls).toEqual([['jpy']]);
+      expect(manager.getState().selectedCurrency).toBe('jpy');
+      expect(manager.getState().errorMessage).toBe('');
+    });
+
+    it('does not report a session change that keeps the currency, and keeps the error', async () => {
+      const changed = vi.fn();
+
+      await manager.initialize(containerElement, changed);
+      await vi.waitFor(() => expect(manager.getState().selectedCurrency).toBe('usd'));
+      manager.setError('Choose a currency');
+
+      checkout.changeSession({ currency: 'usd' });
+
+      expect(changed).not.toHaveBeenCalled();
+      expect(manager.getState().errorMessage).toBe('Choose a currency');
+    });
+
+    it('does not report the first currency when a session change brings it', async () => {
+      const changed = vi.fn();
+
+      vi.spyOn(checkout, 'loadActions').mockReturnValue(new Promise(() => undefined));
+      await manager.initialize(containerElement, changed);
+
+      checkout.changeSession({ currency: 'eur' });
+
+      expect(manager.getState().selectedCurrency).toBe('eur');
+      expect(changed).not.toHaveBeenCalled();
     });
   });
 
-  describe('getElement', () => {
-    it('should return undefined when not initialized', () => {
-      const element = manager.getElement();
-
-      expect(element).toBeUndefined();
-    });
-
-    it('should return currency selector element after initialization', async () => {
-      const containerElement = document.createElement('div');
-
-      containerElement.innerHTML = '<div id="currency-selector"></div>';
-
+  describe('when a peer replaces the Checkout', () => {
+    it('shows the element of the new Checkout and destroys the old one', async () => {
       await manager.initialize(containerElement);
+      const next = newCheckout();
 
-      const element = manager.getElement();
+      replaceCheckout(next);
+      await vi.waitFor(() => expect(next.shown).toEqual(['currencySelector']));
 
-      expect(element).toBe(mockCurrencySelectorElement);
+      expect(next.elements[0].container).toBe(mountPoint);
+      expect(checkout.elements[0].destroyed).toBe(true);
+      expect(manager.getElement()).toBe(next.elements[0]);
     });
-  });
 
-  describe('setError', () => {
-    it('should set error message in state', () => {
-      manager.setError('Test error message');
+    it('shows only the element of the latest Checkout when it changes before the page is rendered', async () => {
+      const next = newCheckout();
 
-      const state = manager.getState();
+      vi.stubGlobal('MutationObserver', PollingMutationObserver);
+      mountPoint.remove();
+      const first = manager.initialize(containerElement);
 
-      expect(state.errorMessage).toBe('Test error message');
+      replaceCheckout(next);
+      containerElement.appendChild(mountPoint);
+      await first;
+      await vi.waitFor(() => expect(next.shown).toEqual(['currencySelector']));
+
+      expect(checkout.shown).toEqual([]);
+      vi.unstubAllGlobals();
+    });
+
+    it('follows the currency of the new Checkout only', async () => {
+      const changed = vi.fn();
+
+      await manager.initialize(containerElement, changed);
+      await vi.waitFor(() => expect(manager.getState().selectedCurrency).toBe('usd'));
+      const next = newCheckout();
+
+      next.currency = 'eur';
+      replaceCheckout(next);
+      expect(manager.getState().selectedCurrency).toBeUndefined();
+      await vi.waitFor(() => expect(manager.getState().selectedCurrency).toBe('eur'));
+
+      checkout.changeSession({ currency: 'gbp' });
+      expect(manager.getState().selectedCurrency).toBe('eur');
+      expect(changed).not.toHaveBeenCalled();
+
+      next.changeSession({ currency: 'jpy' });
+      expect(changed.mock.calls).toEqual([['jpy']]);
     });
   });
 
   describe('unmount', () => {
-    it('should do nothing when element not initialized', () => {
+    it('does nothing when there is no element', () => {
       expect(() => manager.unmount()).not.toThrow();
     });
 
-    it('should unmount currency selector element', async () => {
-      const containerElement = document.createElement('div');
-
-      containerElement.innerHTML = '<div id="currency-selector"></div>';
-
+    it('removes the element, so that it can be shown again on the same Checkout', async () => {
       await manager.initialize(containerElement);
       manager.unmount();
 
-      expect(mockCurrencySelectorElement.unmount).toHaveBeenCalled();
+      expect(manager.getElement()).toBeUndefined();
+      expect(checkout.shown).toEqual([]);
+
+      await manager.initialize(containerElement);
+
+      expect(checkout.shown).toEqual(['currencySelector']);
     });
 
-    it('should clear element reference after unmounting', async () => {
-      const containerElement = document.createElement('div');
+    it('stops following the Checkout and its currency', async () => {
+      const changed = vi.fn();
 
-      containerElement.innerHTML = '<div id="currency-selector"></div>';
-
-      await manager.initialize(containerElement);
+      await manager.initialize(containerElement, changed);
+      await vi.waitFor(() => expect(manager.getState().selectedCurrency).toBe('usd'));
       manager.unmount();
 
-      const element = manager.getElement();
+      checkout.changeSession({ currency: 'jpy' });
+      const next = newCheckout();
 
-      expect(element).toBeUndefined();
+      replaceCheckout(next);
+
+      expect(changed).not.toHaveBeenCalled();
+      expect(next.elements).toEqual([]);
     });
   });
 });

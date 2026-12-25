@@ -2,6 +2,8 @@ import { PaymentElementManager } from './payment-element-manager';
 import type { IStripeService } from './interfaces';
 import type { StripePaymentElement, StripeCheckoutElementsSdk } from '@stripe/stripe-js';
 import type { Mocked } from 'vitest';
+import { FakeCheckout, createFakeCheckoutService } from '../testing/fake-stripe';
+import { PollingMutationObserver } from '../testing/polling-mutation-observer';
 
 describe('PaymentElementManager', () => {
   let manager: PaymentElementManager;
@@ -181,6 +183,95 @@ describe('PaymentElementManager', () => {
       const result = await manager.initialize(containerElement);
 
       expect(result).toBe(mockPaymentElement);
+    });
+  });
+
+  describe('on a Checkout that peers share', () => {
+    const newCheckout = () => new FakeCheckout({ clientSecret: 'cs_test_1_secret_1' });
+    let checkout: FakeCheckout;
+    let replaceCheckout: (next: FakeCheckout) => void;
+    let containerElement: HTMLElement;
+
+    beforeEach(() => {
+      checkout = newCheckout();
+      const fake = createFakeCheckoutService(checkout);
+
+      replaceCheckout = fake.replaceCheckout;
+      manager = new PaymentElementManager(fake.service);
+      containerElement = document.createElement('div');
+      containerElement.innerHTML = '<div id="payment-element"></div>';
+    });
+
+    it('returns the existing element when it is called again on the same Checkout', async () => {
+      const first = await manager.initialize(containerElement);
+
+      expect(await manager.initialize(containerElement)).toBe(first);
+      expect(checkout.shown).toEqual(['payment']);
+    });
+
+    it('resolves a repeated call only after the element is in the page', async () => {
+      const mountPoint = containerElement.querySelector('#payment-element');
+      const repeated = vi.fn();
+
+      vi.stubGlobal('MutationObserver', PollingMutationObserver);
+      mountPoint.remove();
+      const first = manager.initialize(containerElement);
+      const second = manager.initialize(containerElement).then(repeated);
+
+      await new Promise(resolve => setTimeout(resolve, 5));
+      expect(repeated).not.toHaveBeenCalled();
+
+      containerElement.appendChild(mountPoint);
+      await Promise.all([first, second]);
+
+      expect(checkout.elements[0].container).toBe(mountPoint);
+      vi.unstubAllGlobals();
+    });
+
+    it('shows only the element of the latest Checkout when it changes before the page is rendered', async () => {
+      const mountPoint = containerElement.querySelector('#payment-element');
+      const next = newCheckout();
+
+      vi.stubGlobal('MutationObserver', PollingMutationObserver);
+      mountPoint.remove();
+      const first = manager.initialize(containerElement);
+
+      replaceCheckout(next);
+      containerElement.appendChild(mountPoint);
+      await first;
+      await vi.waitFor(() => expect(next.shown).toEqual(['payment']));
+
+      expect(checkout.shown).toEqual([]);
+      vi.unstubAllGlobals();
+    });
+
+    it('moves to the Checkout that a peer brings, each time, with the same options', async () => {
+      const options = { layout: 'accordion' as const };
+      const second = newCheckout();
+      const third = newCheckout();
+
+      await manager.initialize(containerElement, options);
+      replaceCheckout(second);
+      await vi.waitFor(() => expect(second.shown).toEqual(['payment']));
+      expect(checkout.shown).toEqual([]);
+
+      replaceCheckout(third);
+      await vi.waitFor(() => expect(third.shown).toEqual(['payment']));
+
+      expect(second.shown).toEqual([]);
+      expect(third.elements[0].options).toEqual(options);
+      expect(third.elements[0].container).toBe(containerElement.querySelector('#payment-element'));
+      expect(manager.getElement()).toBe(third.elements[0]);
+    });
+
+    it('does not follow the Checkout after unmount', async () => {
+      await manager.initialize(containerElement);
+      manager.unmount();
+      const next = newCheckout();
+
+      replaceCheckout(next);
+
+      expect(next.elements).toEqual([]);
     });
   });
 

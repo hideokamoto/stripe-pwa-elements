@@ -2,6 +2,7 @@ import { LinkAuthenticationElementManager } from './link-authentication-element-
 import type { IStripeService } from './interfaces';
 import type { StripeLinkAuthenticationElement } from '@stripe/stripe-js';
 import type { Mocked } from 'vitest';
+import { createFakeStripe } from '../testing/fake-stripe';
 
 describe('LinkAuthenticationElementManager', () => {
   let manager: LinkAuthenticationElementManager;
@@ -33,6 +34,7 @@ describe('LinkAuthenticationElementManager', () => {
         stripeAccount: undefined,
         stripe: {} as any,
         elements: mockElements,
+        elementsHavePaymentDetails: true,
         isCheckoutSession: false,
       },
       initialize: vi.fn(),
@@ -278,6 +280,53 @@ describe('LinkAuthenticationElementManager', () => {
       await manager.initialize(containerElement);
 
       expect(mockLinkAuthenticationElement.unmount).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('without payment details in the shared Elements group', () => {
+    let containerElement: HTMLElement;
+    let fake: ReturnType<typeof createFakeStripe>;
+
+    beforeEach(() => {
+      containerElement = document.createElement('div');
+      containerElement.innerHTML = '<div id="link-authentication-element"></div>';
+      fake = createFakeStripe();
+      mockStripeService.getStripe.mockReturnValue(fake.stripe as any);
+    });
+
+    it('shows the element from a group of its own and leaves the shared one to its peers', async () => {
+      const shared = fake.stripe.elements();
+
+      mockStripeService.state.elementsHavePaymentDetails = false;
+      mockStripeService.getElements.mockReturnValue(shared as any);
+      const options = { defaultValues: { email: 'prefilled@example.com' } };
+
+      const element = await manager.initialize(containerElement, options);
+      const [, own] = fake.groups;
+
+      expect(shared.elements).toEqual([]);
+      expect(own.options).toEqual({ mode: 'setup', currency: 'usd' });
+      expect(own.elements).toEqual([element]);
+      expect(own.elements[0].options).toEqual(options);
+      expect(own.elements[0].container).toBe(containerElement.querySelector('#link-authentication-element'));
+    });
+
+    it('shows the element when there is no shared group, as in Checkout Session mode', async () => {
+      mockStripeService.state.elementsHavePaymentDetails = false;
+      mockStripeService.getElements.mockReturnValue(undefined);
+
+      await manager.initialize(containerElement);
+
+      expect(fake.groups[0].shown).toEqual(['linkAuthentication']);
+    });
+
+    it('shows one element when it is initialized twice before the page is ready', async () => {
+      mockStripeService.state.elementsHavePaymentDetails = false;
+
+      const [, last] = await Promise.all([manager.initialize(containerElement), manager.initialize(containerElement)]);
+
+      expect(fake.groups.flatMap(({ shown }) => shown)).toEqual(['linkAuthentication']);
+      expect(manager.getElement()).toBe(last);
     });
   });
 
