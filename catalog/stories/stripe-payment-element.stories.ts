@@ -40,7 +40,7 @@ type Story = StoryObj<Args>;
 export const PaymentIntent: Story = { loaders: [paymentIntentLoader()] };
 
 /** The mode that Stripe recommends for new integrations. The session is created with `ui_mode: 'elements'`. */
-export const CheckoutSession: Story = { loaders: [checkoutSessionLoader] };
+export const CheckoutSession: Story = { loaders: [checkoutSessionLoader()] };
 
 /** `appearance` takes the options of Stripe's Appearance API. It styles Stripe's fields, not the page around them. */
 export const NightTheme: Story = {

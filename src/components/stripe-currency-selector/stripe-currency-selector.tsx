@@ -10,7 +10,9 @@ import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 
 /**
  * Stripe Currency Selector Element
- * Allows customers to select their preferred currency for Adaptive Pricing
+ * Allows customers to select their preferred currency for Adaptive Pricing.
+ * Give it the same `elements-group` and the same Checkout Session as the `<stripe-payment-element>`,
+ * so that the payment form follows the selected currency.
  * @info https://docs.stripe.com/elements/currency-selector-element
  */
 @Component({
@@ -24,7 +26,10 @@ export class StripeCurrencySelector {
   // Injected dependencies
   private stripeService!: IStripeService;
 
-  /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
+  /** Identifies the latest initStripe call */
+  private initGeneration = 0;
+
+  /** initStripe called before the client secret is set, or before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
   /** setErrorMessage called before the manager exists */
@@ -51,7 +56,7 @@ export class StripeCurrencySelector {
 
   @Watch('stripeAccount')
   updateStripeAccountId(stripeAccount: string) {
-    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
+    const publishableKey = this.pendingStripeInit?.publishableKey || this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (!publishableKey) {
       return;
@@ -74,22 +79,24 @@ export class StripeCurrencySelector {
   @Prop() elementsGroup?: string;
 
   /**
-   * The client secret from Checkout Session
-   * Required for Currency Selector Element
+   * The client secret from Checkout Session.
+   * Nothing is shown until it is set. Use the session of the `<stripe-payment-element>` in the same `elements-group`,
+   * so that the payment form follows the selected currency.
    * @info https://docs.stripe.com/elements/currency-selector-element
    */
   @Prop({ mutable: true }) clientSecret?: string;
 
   @Watch('clientSecret')
   updateClientSecret() {
-    const publishableKey = this.stripeService?.state.publishableKey || this.publishableKey;
+    const pending = this.pendingStripeInit;
+    const publishableKey = pending?.publishableKey || this.stripeService?.state.publishableKey || this.publishableKey;
 
     if (!publishableKey) {
       return;
     }
 
     this.initStripe(publishableKey, {
-      stripeAccount: this.stripeAccount || this.stripeService?.state.stripeAccount,
+      stripeAccount: pending?.options?.stripeAccount || this.stripeAccount || this.stripeService?.state.stripeAccount,
     });
   }
 
@@ -122,7 +129,9 @@ export class StripeCurrencySelector {
   stripeDidLoaded?: StripeDidLoadedHandler;
 
   /**
-   * Get Stripe.js, and initialize elements
+   * Get Stripe.js, and initialize elements.
+   * Without a client secret the call resolves at once, and the element starts when `clientSecret` is set.
+   * Listen to `stripeLoaded` to know when it is ready.
    * @param publishableKey - Your Stripe publishable API key
    * @param options - Optional initialization options (e.g., stripeAccount)
    * @example
@@ -137,28 +146,31 @@ export class StripeCurrencySelector {
    */
   @Method()
   public async initStripe(publishableKey: string, options?: InitStripeOptions) {
-    if (this.stripeService == null) {
+    if (this.stripeService == null || this.clientSecret == null || this.clientSecret === '') {
       this.pendingStripeInit = { publishableKey, options };
       return;
     }
 
-    const initOptions: { stripeAccount?: string; applicationName: string; clientSecret?: string } = {
+    this.pendingStripeInit = undefined;
+
+    const generation = ++this.initGeneration;
+
+    await this.stripeService.initializeWithCheckoutSession(publishableKey, this.clientSecret, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
-    };
-
-    if (this.clientSecret != null && this.clientSecret !== '') {
-      initOptions.clientSecret = this.clientSecret;
-    }
-
-    await this.stripeService.initialize(publishableKey, initOptions);
+      adaptivePricing: { allowed: true },
+    });
 
     emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
-    await whenStripeLoaded(this.stripeService, async () => {
-      await this.initElement();
-      this.stripeLoadedEventHandler();
-    });
+    await whenStripeLoaded(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
   }
 
   /**
@@ -188,7 +200,7 @@ export class StripeCurrencySelector {
 
   /**
    * Get the selected currency
-   * @returns Promise resolving to the selected currency code (e.g., 'USD', 'EUR')
+   * @returns Promise resolving to the lowercase currency code of the Checkout Session (e.g., 'usd', 'eur'), or undefined until it is known
    * @example
    * ```
    * const stripeCurrencySelector = document.querySelector('stripe-currency-selector');
@@ -234,7 +246,7 @@ export class StripeCurrencySelector {
   }
 
   /**
-   * Currency change event
+   * Currency change event. `currency` is a lowercase code such as `eur`.
    * @example
    * ```
    * const stripeCurrencySelector = document.createElement('stripe-currency-selector');
@@ -268,7 +280,7 @@ export class StripeCurrencySelector {
       return;
     }
 
-    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state)) {
       return;
     }
 
@@ -310,7 +322,7 @@ export class StripeCurrencySelector {
    * Initialize Component using Stripe Currency Selector Element
    */
   private async initElement() {
-    await this.currencySelectorElementManager.initialize(this.el, undefined, currency => this.currencyChangeEventHandler(currency));
+    await this.currencySelectorElementManager.initialize(this.el, currency => this.currencyChangeEventHandler(currency));
   }
 
   componentDidLoad() {

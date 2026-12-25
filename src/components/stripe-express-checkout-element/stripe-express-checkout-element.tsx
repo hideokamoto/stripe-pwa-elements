@@ -6,6 +6,7 @@ import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IExpressCheckoutElementManager, ExpressCheckoutElementOptions } from '../../services/interfaces';
 import { StripeAPIError, errorMessageFromUnknown } from '../../utils/error';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import type { StripeExpressCheckoutElementConfirmEvent, StripeExpressCheckoutElementClickEvent, PaymentIntentResult, SetupIntentResult } from '../../interfaces';
 import { StripeElementsOptionsMode } from '@stripe/stripe-js';
@@ -34,6 +35,12 @@ export class StripeExpressCheckoutElement {
 
   // Injected dependencies
   private stripeService!: IStripeService;
+
+  /** `elementsOptions` of the latest initStripe call */
+  private startedElementsOptions?: string;
+
+  /** Identifies the latest initStripe call */
+  private initGeneration = 0;
 
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
@@ -229,19 +236,28 @@ export class StripeExpressCheckoutElement {
       return;
     }
 
+    const generation = ++this.initGeneration;
+    const elementsOptions = this.buildElementsOptions();
+
+    this.startedElementsOptions = JSON.stringify(elementsOptions);
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
       clientSecret: this.clientSecret,
-      elementsOptions: this.buildElementsOptions(),
+      elementsOptions,
     });
 
     emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
-    await whenStripeLoaded(this.stripeService, async () => {
-      await this.initElement();
-      this.stripeLoadedEventHandler();
-    });
+    await whenStripeLoaded(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
   }
 
   /**
@@ -424,7 +440,7 @@ export class StripeExpressCheckoutElement {
       return;
     }
 
-    if (['success', 'loading'].includes(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state, JSON.stringify(this.buildElementsOptions()) !== this.startedElementsOptions)) {
       return;
     }
 

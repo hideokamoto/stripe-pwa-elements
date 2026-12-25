@@ -28,6 +28,9 @@ export class StripeLinkAuthenticationElement {
   private stripeService!: IStripeService;
   private linkAuthenticationElementManager!: ILinkAuthenticationElementManager;
 
+  /** Identifies the latest initStripe call */
+  private initGeneration = 0;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
   private emailChangeUnsubscribe?: () => void;
@@ -125,6 +128,8 @@ export class StripeLinkAuthenticationElement {
       return;
     }
 
+    const generation = ++this.initGeneration;
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -132,10 +137,14 @@ export class StripeLinkAuthenticationElement {
 
     emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
-    await whenStripeLoaded(this.stripeService, async () => {
-      await this.initElement();
-      this.stripeLoadedEventHandler();
-    });
+    await whenStripeLoaded(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
   }
 
   /**
@@ -281,7 +290,7 @@ export class StripeLinkAuthenticationElement {
       return;
     }
 
-    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state)) {
       return;
     }
 

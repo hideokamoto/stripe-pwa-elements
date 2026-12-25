@@ -122,7 +122,7 @@ describe('stripe-currency-selector component tests', () => {
   });
 
   describe('client secret set after load', () => {
-    it('initializes Stripe again with the new client secret', async () => {
+    it('starts the Checkout Session with the new client secret', async () => {
       mockStripeService.state.loadStripeStatus = 'success';
       const page = await newSpecPage({
         components: [StripeCurrencySelector],
@@ -132,7 +132,7 @@ describe('stripe-currency-selector component tests', () => {
       page.root.setAttribute('client-secret', 'cs_test_late');
       await page.waitForChanges();
 
-      expect(mockStripeService.initialize).toHaveBeenLastCalledWith('pk_test_xxx', expect.objectContaining({ clientSecret: 'cs_test_late' }));
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenLastCalledWith('pk_test_xxx', 'cs_test_late', expect.anything());
     });
   });
 
@@ -145,13 +145,11 @@ describe('stripe-currency-selector component tests', () => {
       });
 
       await page.root.initStripe('pk_test_xxx', { stripeAccount: 'acct_A' });
-      mockStripeService.state.publishableKey = 'pk_test_xxx';
-      mockStripeService.state.stripeAccount = 'acct_A';
 
       page.root.setAttribute('client-secret', 'cs_test_late');
       await page.waitForChanges();
 
-      expect(mockStripeService.initialize).toHaveBeenLastCalledWith('pk_test_xxx', expect.objectContaining({ stripeAccount: 'acct_A', clientSecret: 'cs_test_late' }));
+      expect(mockStripeService.initializeWithCheckoutSession).toHaveBeenLastCalledWith('pk_test_xxx', 'cs_test_late', expect.objectContaining({ stripeAccount: 'acct_A' }));
     });
   });
 });

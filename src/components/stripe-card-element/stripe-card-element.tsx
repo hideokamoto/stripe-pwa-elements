@@ -31,6 +31,9 @@ export class StripeCardElement {
   // Injected dependencies
   private stripeService!: IStripeService;
 
+  /** Identifies the latest initStripe call */
+  private initGeneration = 0;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -92,6 +95,8 @@ export class StripeCardElement {
       return;
     }
 
+    const generation = ++this.initGeneration;
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -99,10 +104,14 @@ export class StripeCardElement {
 
     emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
-    await whenStripeLoaded(this.stripeService, async () => {
-      await this.initElement();
-      this.stripeLoadedEventHandler();
-    });
+    await whenStripeLoaded(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
   }
 
   /**
@@ -374,7 +383,7 @@ export class StripeCardElement {
       return;
     }
 
-    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state)) {
       return;
     }
 

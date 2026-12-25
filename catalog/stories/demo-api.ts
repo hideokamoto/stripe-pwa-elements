@@ -26,10 +26,11 @@ async function call(path: string, body?: Record<string, string>): Promise<Record
 const cache = new Map<string, Promise<Record<string, string>>>();
 
 function cached(path: string, body?: Record<string, string>) {
-  const pending = cache.get(path) ?? call(path, body);
+  const key = JSON.stringify([path, body]);
+  const pending = cache.get(key) ?? call(path, body);
 
-  cache.set(path, pending);
-  pending.catch(() => cache.delete(path));
+  cache.set(key, pending);
+  pending.catch(() => cache.delete(key));
 
   return pending;
 }
@@ -54,14 +55,13 @@ export const paymentIntentLoader =
   };
 
 /** Like `publishableKeyLoader`, with a new Checkout Session */
-export const checkoutSessionLoader = async ({ viewMode }: StoryContext) => {
-  const [{ publishableKey }, { clientSecret }] = await Promise.all([
-    cached('config'),
-    createOnce(viewMode, 'create-checkout-session', { currency: DEMO_CURRENCY, uiMode: 'elements' }),
-  ]);
+export const checkoutSessionLoader =
+  (currency = DEMO_CURRENCY) =>
+  async ({ viewMode }: StoryContext) => {
+    const [{ publishableKey }, { clientSecret }] = await Promise.all([cached('config'), createOnce(viewMode, 'create-checkout-session', { currency, uiMode: 'elements' })]);
 
-  return { credentials: { publishableKey, checkoutSessionClientSecret: clientSecret } };
-};
+    return { credentials: { publishableKey, checkoutSessionClientSecret: clientSecret } };
+  };
 
 /** Decorator: sets the loaded credentials on the component. They stay out of the Controls panel and the URL. */
 export const withCredentials = (story: (update: { args: Record<string, unknown> }) => unknown, { args, loaded }: StoryContext) =>

@@ -38,7 +38,7 @@ describe('whenStripeLoaded', () => {
     });
     const onReady = vi.fn(() => gate);
 
-    const pending = whenStripeLoaded(service, onReady);
+    const pending = whenStripeLoaded(service, onReady, () => true);
     let settled = false;
     void pending.then(() => {
       settled = true;
@@ -57,7 +57,7 @@ describe('whenStripeLoaded', () => {
     const { service, emit, unsubscribe } = loadService('loading');
     const onReady = vi.fn();
 
-    await whenStripeLoaded(service, onReady);
+    await whenStripeLoaded(service, onReady, () => true);
     expect(onReady).not.toHaveBeenCalled();
 
     await emit('failure');
@@ -76,8 +76,23 @@ describe('whenStripeLoaded', () => {
     const { service, emit, unsubscribe } = loadService('');
     const onReady = vi.fn().mockRejectedValue(new Error('mount failed'));
 
-    await whenStripeLoaded(service, onReady);
+    await whenStripeLoaded(service, onReady, () => true);
     await expect(emit('success')).rejects.toThrow(Error);
     expect(unsubscribe).not.toHaveBeenCalled();
+  });
+
+  it('does nothing for an attempt that a newer one replaced, whether Stripe.js is loaded yet or not', async () => {
+    const loaded = loadService('success');
+    const failed = loadService('failure');
+    const onReady = vi.fn();
+    let current = true;
+
+    await whenStripeLoaded(failed.service, onReady, () => current);
+    current = false;
+    await failed.emit('success');
+    await whenStripeLoaded(loaded.service, onReady, () => current);
+
+    expect(onReady).not.toHaveBeenCalled();
+    expect(failed.unsubscribe).toHaveBeenCalledTimes(1);
   });
 });

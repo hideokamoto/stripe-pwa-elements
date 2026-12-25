@@ -29,7 +29,6 @@ To show a state, call the component's own methods from `onStripeLoaded`, as the 
 ## Not in the catalog
 
 - `stripe-payment-request-button`: deprecated.
-- `stripe-currency-selector`: with the client secret of a Checkout Session, it fails to initialize and retries without end, which freezes the page. Add a story once that is fixed.
 
 ## Upgrading or removing soroe
 

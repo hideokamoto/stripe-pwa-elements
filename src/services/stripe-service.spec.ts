@@ -48,6 +48,7 @@ vi.mock('@stripe/stripe-js', () => ({
 
 import { loadStripe } from '@stripe/stripe-js';
 import { StripeService, StripeServiceClass } from './stripe-service';
+import { integrationError } from '../testing/fake-stripe';
 
 describe('StripeServiceClass', () => {
   it('keeps the deprecated singleton until a major release', () => {
@@ -82,7 +83,13 @@ describe('StripeServiceClass', () => {
     };
 
     mockStripe = {
-      elements: vi.fn().mockReturnValue(mockElements),
+      elements: vi.fn(options => {
+        if (options?.clientSecret?.startsWith('cs_')) {
+          throw integrationError('An Elements group cannot use the client secret of a Checkout Session.');
+        }
+
+        return mockElements;
+      }),
       initCheckoutElementsSdk: vi.fn().mockReturnValue(mockCheckout),
       registerAppInfo: vi.fn(),
     };
@@ -307,40 +314,20 @@ describe('StripeServiceClass', () => {
       expect(mockStripe.elements).toHaveBeenCalledTimes(1);
     });
 
-    it('keeps the Checkout session when Elements are created for the same Checkout client secret', async () => {
-      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
-      mockStoreState.stripe = mockStripe;
+    it.each([
+      ['without options', undefined],
+      ['without a client secret', { stripeAccount: undefined, applicationName: 'peer-app', elementsOptions: { mode: 'payment' as const, amount: 1000, currency: 'usd' } }],
+      ['with the client secret of that session', { clientSecret: 'cs_test_secret', appearance: { theme: 'night' as const } }],
+    ])('leaves an active Checkout Session as it is when a peer calls it %s', async (_case, options) => {
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { stripeAccount: 'acct_xxx' });
+      const before = { ...mockStoreState };
 
-      await service.initialize('pk_test_xxx', { clientSecret: 'cs_test_secret' });
+      await service.initialize('pk_test_xxx', options);
 
-      expect(service.state.isCheckoutSession).toBe(true);
+      expect({ ...mockStoreState }).toEqual(before);
       expect(service.getCheckout()).toBe(mockCheckout);
-      expect(service.getElements()).toBe(mockElements);
-    });
-
-    it('reuses Elements already created for the active Checkout secret', async () => {
-      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
-      mockStoreState.stripe = mockStripe;
-      await service.initialize('pk_test_xxx', { clientSecret: 'cs_test_secret' });
-
-      await service.initialize('pk_test_xxx', { clientSecret: 'cs_test_secret' });
-
-      expect(mockStripe.elements).toHaveBeenCalledTimes(1);
-      expect(service.getElements()).toBe(mockElements);
-      expect(service.getCheckout()).toBe(mockCheckout);
-    });
-
-    it('keeps Checkout when initialize omits clientSecret', async () => {
-      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
-      mockStoreState.stripe = mockStripe;
-      await service.initialize('pk_test_xxx', { clientSecret: 'cs_test_secret' });
-
-      await service.initialize('pk_test_xxx');
-
-      expect(service.state.isCheckoutSession).toBe(true);
-      expect(service.getCheckout()).toBe(mockCheckout);
-      expect(service.getElements()).toBe(mockElements);
-      expect(mockStripe.elements).toHaveBeenCalledTimes(1);
+      expect(service.state.loadStripeStatus).toBe('success');
+      expect(mockStripe.initCheckoutElementsSdk).toHaveBeenCalledTimes(1);
     });
 
     it('re-initializes elements when switching back from Checkout Session mode', async () => {
@@ -521,32 +508,79 @@ describe('StripeServiceClass', () => {
       expect(service.getElements()).toBeUndefined();
     });
 
-    it('keeps Elements created for the same Checkout client secret', async () => {
-      await service.initialize('pk_test_xxx', { clientSecret: 'cs_test_secret' });
-      mockStoreState.stripe = mockStripe;
-
-      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
-
-      expect(service.getElements()).toBe(mockElements);
-      expect(service.getCheckout()).toBe(mockCheckout);
-      expect(service.state.isCheckoutSession).toBe(true);
-    });
-
-    it('drops Elements when checkout starts for a secret that is not the one Elements were built with', async () => {
-      await service.initialize('pk_test_xxx', { clientSecret: 'cs_one' });
+    it('drops Elements when checkout starts while Elements for another secret are loading', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_1_secret_1' });
       mockStoreState.stripe = mockStripe;
 
       let resolveSecond: (value: unknown) => void = () => undefined;
       vi.mocked(loadStripe).mockReturnValueOnce(new Promise(resolve => (resolveSecond = resolve)));
 
-      const pending = service.initialize('pk_test_xxx', { clientSecret: 'cs_two' });
-      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_two');
+      const pending = service.initialize('pk_test_xxx', { clientSecret: 'pi_2_secret_2' });
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
       resolveSecond(mockStripe);
       await pending;
 
       expect(service.getElements()).toBeUndefined();
       expect(service.getCheckout()).toBe(mockCheckout);
       expect(service.state.isCheckoutSession).toBe(true);
+    });
+
+    describe('options of peers that share the session', () => {
+      const peerOptions = {
+        elementsOptions: { appearance: { theme: 'night' as const } },
+        defaultValues: { email: 'jenny@example.com' },
+        adaptivePricing: { allowed: true },
+      };
+
+      it('passes adaptivePricing to initCheckoutElementsSdk', async () => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { adaptivePricing: { allowed: true } });
+
+        expect(mockStripe.initCheckoutElementsSdk).toHaveBeenLastCalledWith(expect.objectContaining({ adaptivePricing: { allowed: true } }));
+      });
+
+      it('keeps the options that a later peer leaves out', async () => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', peerOptions);
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { applicationName: 'peer-app' });
+
+        expect(mockStripe.initCheckoutElementsSdk).toHaveBeenLastCalledWith({ clientSecret: 'cs_test_secret', ...peerOptions });
+      });
+
+      it('clears the options that a later peer sets to undefined', async () => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', peerOptions);
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { elementsOptions: undefined, defaultValues: undefined });
+
+        expect(mockStripe.initCheckoutElementsSdk).toHaveBeenLastCalledWith({ clientSecret: 'cs_test_secret', adaptivePricing: { allowed: true } });
+      });
+
+      it('keeps the connected account that a later peer leaves out', async () => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { stripeAccount: 'acct_xxx' });
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { adaptivePricing: { allowed: true } });
+
+        expect(service.state.stripeAccount).toBe('acct_xxx');
+      });
+
+      it('uses the options that a later peer gives', async () => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', peerOptions);
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { defaultValues: { email: 'john@example.com' } });
+
+        expect(mockStripe.initCheckoutElementsSdk).toHaveBeenLastCalledWith({
+          clientSecret: 'cs_test_secret',
+          ...peerOptions,
+          defaultValues: { email: 'john@example.com' },
+        });
+      });
+
+      it.each<[string, string, () => Promise<void> | void]>([
+        ['for another session', 'cs_other_secret', () => undefined],
+        ['after leaving Checkout Session mode', 'cs_test_secret', () => service.initialize('pk_test_xxx', { clientSecret: 'pi_1_secret_1' })],
+        ['after reset()', 'cs_test_secret', () => service.reset()],
+      ])('starts without them %s', async (_case, clientSecret, leave) => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', peerOptions);
+        await leave();
+        await service.initializeWithCheckoutSession('pk_test_xxx', clientSecret);
+
+        expect(mockStripe.initCheckoutElementsSdk).toHaveBeenLastCalledWith({ clientSecret });
+      });
     });
 
     it('drops Checkout when Elements are rebound to a PaymentIntent secret', async () => {
@@ -696,6 +730,29 @@ describe('StripeServiceClass', () => {
     });
   });
 
+  describe('elementsHavePaymentDetails', () => {
+    it.each([
+      ['a client secret', { clientSecret: 'pi_secret' }],
+      ['elementsOptions', { elementsOptions: { mode: 'payment' as const, amount: 1000, currency: 'usd' } }],
+    ])('is true when Elements are created with %s', async (_case, options) => {
+      await service.initialize('pk_test_xxx', options);
+
+      expect(service.state.elementsHavePaymentDetails).toBe(true);
+    });
+
+    it('is false when Elements are created with neither, and in Checkout Session mode', async () => {
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+      await service.initialize('pk_test_xxx', { clientSecret: '' });
+
+      expect(service.state.elementsHavePaymentDetails).toBe(false);
+
+      await service.initialize('pk_test_xxx', { clientSecret: 'pi_secret' });
+      await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret');
+
+      expect(service.state.elementsHavePaymentDetails).toBe(false);
+    });
+  });
+
   describe('reset', () => {
     it('resets state to initial values', async () => {
       await service.initialize('pk_test_xxx');
@@ -737,6 +794,18 @@ describe('StripeServiceClass', () => {
       service.dispose();
 
       expect(mockStore.dispose).toHaveBeenCalled();
+    });
+
+    it('keeps nothing of a listener that was already unsubscribed', () => {
+      const dispose = vi.fn();
+
+      vi.mocked(mockStore.onChange).mockReturnValueOnce(dispose);
+
+      service.onChange('loadStripeStatus', vi.fn())();
+      expect(dispose).toHaveBeenCalledTimes(1);
+
+      service.dispose();
+      expect(dispose).toHaveBeenCalledTimes(1);
     });
 
     it('disposes onChange listeners registered with the store', () => {
