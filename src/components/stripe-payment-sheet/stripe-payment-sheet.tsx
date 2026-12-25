@@ -559,13 +559,16 @@ export class StripePaymentSheet {
     // The extra billing elements belong to intent mode; remove those of an earlier intent load
     this.collection = undefined;
     this.unmountExtraElements();
+    // Otherwise it follows to the new Checkout with the options of the earlier load
+    this.paymentElementManager.unmount();
 
     try {
       await this.stripeService.initializeWithCheckoutSession(this.publishableKey, clientSecret, {
         stripeAccount: this.stripeAccount,
         applicationName: this.applicationName,
-        elementsOptions: toCheckoutElementsOptions(this.options),
-        defaultValues: toCheckoutDefaultValues(this.options),
+        // `{}` clears the earlier value; an option that is left out keeps it
+        elementsOptions: toCheckoutElementsOptions(this.options) ?? {},
+        defaultValues: toCheckoutDefaultValues(this.options) ?? {},
       });
 
       if (generation !== this.sheet.generation) {

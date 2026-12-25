@@ -281,7 +281,7 @@ export class StripeLinkAuthenticationElement {
       return;
     }
 
-    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state)) {
       return;
     }
 

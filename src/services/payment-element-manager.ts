@@ -1,7 +1,8 @@
 import type { IPaymentElementManager, IStripeService, PaymentElementState } from './interfaces';
 import { createStore } from '@stencil/store';
-import type { StripePaymentElement, StripePaymentElementOptions, StripeCheckoutPaymentElementOptions } from '@stripe/stripe-js';
+import type { StripeCheckoutElementsSdk, StripePaymentElement, StripePaymentElementOptions, StripeCheckoutPaymentElementOptions } from '@stripe/stripe-js';
 import { findElement } from '../utils/element-finder';
+import { onCheckoutReplaced } from './on-checkout-replaced';
 import { requireStripeCheckout, requireStripeElements } from './stripe-init-guards';
 
 /**
@@ -12,6 +13,11 @@ import { requireStripeCheckout, requireStripeElements } from './stripe-init-guar
  */
 export class PaymentElementManager implements IPaymentElementManager {
   private paymentElement?: StripePaymentElement;
+
+  private checkout?: StripeCheckoutElementsSdk;
+  private mountedOnCheckout?: Promise<StripePaymentElement>;
+  private stopFollowingCheckout?: () => void;
+
   private store = createStore<PaymentElementState>({
     errorMessage: '',
   });
@@ -31,35 +37,27 @@ export class PaymentElementManager implements IPaymentElementManager {
 
   /**
    * Initialize and mount payment element to DOM
-   * Supports both Payment Intent mode and Checkout Session mode
+   * Supports both Payment Intent mode and Checkout Session mode.
+   * In Checkout Session mode the element moves along when a peer replaces the Checkout instance.
    * @param containerElement - Parent element containing mount point
    * @param options - Optional payment element options
    * @returns Promise resolving to payment element instance
    */
   async initialize(containerElement: HTMLElement, options?: StripePaymentElementOptions | StripeCheckoutPaymentElementOptions): Promise<StripePaymentElement> {
-    const isCheckoutSession = this.stripeService.state.isCheckoutSession;
+    if (this.stripeService.state.isCheckoutSession) {
+      return this.initializeOnCheckout(containerElement, options as StripeCheckoutPaymentElementOptions);
+    }
 
     // Unmount if already initialized
     if (this.paymentElement != null) {
       this.unmount();
     }
 
-    if (isCheckoutSession) {
-      // Checkout Session mode: use checkout.createPaymentElement()
-      const checkout = requireStripeCheckout(this.stripeService);
+    const elements = requireStripeElements(this.stripeService);
 
-      // Create payment element using Checkout instance
-      this.paymentElement = checkout.createPaymentElement(options as StripeCheckoutPaymentElementOptions);
-    } else {
-      // Payment Intent mode: use elements.create('payment')
-      const elements = requireStripeElements(this.stripeService);
+    const elementOptions: StripePaymentElementOptions = (options as StripePaymentElementOptions) || {};
 
-      // Create payment element with options
-      const elementOptions: StripePaymentElementOptions = (options as StripePaymentElementOptions) || {};
-
-      // Create the payment element
-      this.paymentElement = elements.create('payment', elementOptions);
-    }
+    this.paymentElement = elements.create('payment', elementOptions);
 
     // Find mount point and mount
     const paymentElementContainer = await findElement(containerElement, '#payment-element');
@@ -67,6 +65,34 @@ export class PaymentElementManager implements IPaymentElementManager {
     this.paymentElement.mount(paymentElementContainer);
 
     return this.paymentElement;
+  }
+
+  private initializeOnCheckout(containerElement: HTMLElement, options?: StripeCheckoutPaymentElementOptions): Promise<StripePaymentElement> {
+    const checkout = requireStripeCheckout(this.stripeService);
+
+    // Stripe.js creates one payment element per Checkout instance
+    if (this.checkout !== checkout) {
+      this.unmount();
+      this.checkout = checkout;
+      this.stopFollowingCheckout = onCheckoutReplaced(this.stripeService, checkout, () => this.initialize(containerElement, options));
+      this.mountedOnCheckout = this.mountOnCheckout(checkout, containerElement, options);
+    }
+
+    return this.mountedOnCheckout;
+  }
+
+  private async mountOnCheckout(checkout: StripeCheckoutElementsSdk, containerElement: HTMLElement, options?: StripeCheckoutPaymentElementOptions): Promise<StripePaymentElement> {
+    const paymentElement = checkout.createPaymentElement(options);
+
+    this.paymentElement = paymentElement;
+
+    const paymentElementContainer = await findElement(containerElement, '#payment-element');
+
+    if (this.paymentElement === paymentElement) {
+      paymentElement.mount(paymentElementContainer);
+    }
+
+    return paymentElement;
   }
 
   /**
@@ -87,6 +113,10 @@ export class PaymentElementManager implements IPaymentElementManager {
    * Unmount payment element
    */
   unmount(): void {
+    this.stopFollowingCheckout?.();
+    this.stopFollowingCheckout = undefined;
+    this.checkout = undefined;
+
     if (this.paymentElement == null) {
       return;
     }

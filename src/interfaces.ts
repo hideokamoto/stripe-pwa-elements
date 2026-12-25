@@ -123,6 +123,7 @@ export type LinkAuthenticationElementChangeHandler = (event: LinkAuthenticationE
  * Currency Selector Element change event data
  */
 export type CurrencySelectorChangeEvent = {
+  /** Lowercase currency code, such as `eur` */
   currency: string;
 };
 

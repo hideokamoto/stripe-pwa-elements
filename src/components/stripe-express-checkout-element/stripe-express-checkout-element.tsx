@@ -6,6 +6,7 @@ import { serviceFactory } from '../../services/factory';
 import type { IStripeService, IExpressCheckoutElementManager, ExpressCheckoutElementOptions } from '../../services/interfaces';
 import { StripeAPIError, errorMessageFromUnknown } from '../../utils/error';
 import { emitStripeLoadFailedIfNeeded } from '../../utils/emit-stripe-load-failed';
+import { shouldRetryStripeInit } from '../../utils/stripe-init-retry';
 import { whenStripeLoaded } from '../../utils/when-stripe-loaded';
 import type { StripeExpressCheckoutElementConfirmEvent, StripeExpressCheckoutElementClickEvent, PaymentIntentResult, SetupIntentResult } from '../../interfaces';
 import { StripeElementsOptionsMode } from '@stripe/stripe-js';
@@ -424,7 +425,7 @@ export class StripeExpressCheckoutElement {
       return;
     }
 
-    if (['success', 'loading'].includes(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state)) {
       return;
     }
 

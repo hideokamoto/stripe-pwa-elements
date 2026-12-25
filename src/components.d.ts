@@ -270,7 +270,9 @@ export namespace Components {
     }
     /**
      * Stripe Currency Selector Element
-     * Allows customers to select their preferred currency for Adaptive Pricing
+     * Allows customers to select their preferred currency for Adaptive Pricing.
+     * Give it the same `elements-group` and the same Checkout Session as the `<stripe-payment-element>`,
+     * so that the payment form follows the selected currency.
      * @info https://docs.stripe.com/elements/currency-selector-element
      */
     interface StripeCurrencySelector {
@@ -284,7 +286,7 @@ export namespace Components {
          */
         "checkoutSessionClientSecret": string | undefined;
         /**
-          * The client secret from Checkout Session Required for Currency Selector Element
+          * The client secret from Checkout Session. Nothing is shown until it is set. Use the session of the `<stripe-payment-element>` in the same `elements-group`, so that the payment form follows the selected currency.
           * @info https://docs.stripe.com/elements/currency-selector-element
          */
         "clientSecret"?: string;
@@ -294,7 +296,7 @@ export namespace Components {
         "elementsGroup"?: string;
         /**
           * Get the selected currency
-          * @returns Promise resolving to the selected currency code (e.g., 'USD', 'EUR')
+          * @returns Promise resolving to the lowercase currency code of the Checkout Session (e.g., 'usd', 'eur'), or undefined until it is known
           * @example ``` const stripeCurrencySelector = document.querySelector('stripe-currency-selector'); const currency = await stripeCurrencySelector.getSelectedCurrency(); console.log('Selected currency:', currency); ```
          */
         "getSelectedCurrency": () => Promise<string | undefined>;
@@ -303,7 +305,7 @@ export namespace Components {
          */
         "handleCurrencyChange"?: CurrencySelectorChangeHandler;
         /**
-          * Get Stripe.js, and initialize elements
+          * Get Stripe.js, and initialize elements. Without a client secret, the call waits until `clientSecret` is set.
           * @param publishableKey - Your Stripe publishable API key
           * @param options - Optional initialization options (e.g., stripeAccount)
           * @example ``` const stripeCurrencySelector = document.createElement('stripe-currency-selector'); customElements  .whenDefined('stripe-currency-selector')  .then(() => {    stripeCurrencySelector.initStripe('pk_test_XXXXXXXXX')  }) ```
@@ -853,7 +855,9 @@ declare global {
     }
     /**
      * Stripe Currency Selector Element
-     * Allows customers to select their preferred currency for Adaptive Pricing
+     * Allows customers to select their preferred currency for Adaptive Pricing.
+     * Give it the same `elements-group` and the same Checkout Session as the `<stripe-payment-element>`,
+     * so that the payment form follows the selected currency.
      * @info https://docs.stripe.com/elements/currency-selector-element
      */
     interface HTMLStripeCurrencySelectorElement extends Components.StripeCurrencySelector, HTMLStencilElement {
@@ -1248,7 +1252,9 @@ declare namespace LocalJSX {
     }
     /**
      * Stripe Currency Selector Element
-     * Allows customers to select their preferred currency for Adaptive Pricing
+     * Allows customers to select their preferred currency for Adaptive Pricing.
+     * Give it the same `elements-group` and the same Checkout Session as the `<stripe-payment-element>`,
+     * so that the payment form follows the selected currency.
      * @info https://docs.stripe.com/elements/currency-selector-element
      */
     interface StripeCurrencySelector {
@@ -1262,7 +1268,7 @@ declare namespace LocalJSX {
          */
         "checkoutSessionClientSecret"?: string | undefined;
         /**
-          * The client secret from Checkout Session Required for Currency Selector Element
+          * The client secret from Checkout Session. Nothing is shown until it is set. Use the session of the `<stripe-payment-element>` in the same `elements-group`, so that the payment form follows the selected currency.
           * @info https://docs.stripe.com/elements/currency-selector-element
          */
         "clientSecret"?: string;
@@ -1275,7 +1281,7 @@ declare namespace LocalJSX {
          */
         "handleCurrencyChange"?: CurrencySelectorChangeHandler;
         /**
-          * Currency change event
+          * Currency change event. `currency` is a lowercase code such as `eur`.
           * @example ``` const stripeCurrencySelector = document.createElement('stripe-currency-selector'); customElements  .whenDefined('stripe-currency-selector')  .then(() => {     stripeCurrencySelector       .addEventListener('currencyChange', async props => {         const { detail: { currency } } = props;         console.log('Currency changed:', currency);       })   }) ```
          */
         "onCurrencyChange"?: (event: StripeCurrencySelectorCustomEvent<CurrencySelectorChangeEvent>) => void;
@@ -1810,7 +1816,9 @@ declare module "@stencil/core" {
             "stripe-card-element-modal": LocalJSX.IntrinsicElements["stripe-card-element-modal"] & JSXBase.HTMLAttributes<HTMLStripeCardElementModalElement>;
             /**
              * Stripe Currency Selector Element
-             * Allows customers to select their preferred currency for Adaptive Pricing
+             * Allows customers to select their preferred currency for Adaptive Pricing.
+             * Give it the same `elements-group` and the same Checkout Session as the `<stripe-payment-element>`,
+             * so that the payment form follows the selected currency.
              * @info https://docs.stripe.com/elements/currency-selector-element
              */
             "stripe-currency-selector": LocalJSX.IntrinsicElements["stripe-currency-selector"] & JSXBase.HTMLAttributes<HTMLStripeCurrencySelectorElement>;

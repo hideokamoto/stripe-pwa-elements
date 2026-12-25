@@ -334,7 +334,7 @@ export class StripeAddressElement {
       return;
     }
 
-    if (!shouldRetryStripeInit(this.stripeService.state.loadStripeStatus)) {
+    if (!shouldRetryStripeInit(this.stripeService.state)) {
       return;
     }
 

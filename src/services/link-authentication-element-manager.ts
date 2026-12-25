@@ -1,8 +1,8 @@
 import type { ILinkAuthenticationElementManager, IStripeService, LinkAuthenticationElementState } from './interfaces';
-import type { StripeLinkAuthenticationElement, StripeLinkAuthenticationElementOptions } from '@stripe/stripe-js';
+import type { StripeElements, StripeLinkAuthenticationElement, StripeLinkAuthenticationElementOptions } from '@stripe/stripe-js';
 import { createStore } from '@stencil/store';
 import { findElement } from '../utils/element-finder';
-import { requireStripeElements } from './stripe-init-guards';
+import { STRIPE_ELEMENTS_NOT_INITIALIZED_MESSAGE, requireStripeElements } from './stripe-init-guards';
 
 /**
  * Link Authentication Element Manager
@@ -47,7 +47,7 @@ export class LinkAuthenticationElementManager implements ILinkAuthenticationElem
    * @returns Promise resolving to link authentication element instance
    */
   async initialize(containerElement: HTMLElement, options?: StripeLinkAuthenticationElementOptions): Promise<StripeLinkAuthenticationElement> {
-    const elements = requireStripeElements(this.stripeService);
+    const elements = this.requireElementsWithPaymentDetails();
 
     // Unmount if already initialized
     if (this.linkAuthenticationElement != null) {
@@ -62,6 +62,7 @@ export class LinkAuthenticationElementManager implements ILinkAuthenticationElem
     const linkAuthentication = elements.create('linkAuthentication', options);
     const linkAuthenticationElementDiv = await findElement(containerElement, '#link-authentication-element');
 
+    this.unmount();
     linkAuthentication.mount(linkAuthenticationElementDiv);
 
     // Listen for change events
@@ -75,6 +76,22 @@ export class LinkAuthenticationElementManager implements ILinkAuthenticationElem
     this.linkAuthenticationElement = linkAuthentication;
 
     return this.linkAuthenticationElement;
+  }
+
+  /** Stripe.js creates this element only from an Elements group with a client secret or a mode */
+  private requireElementsWithPaymentDetails(): StripeElements {
+    if (this.stripeService.state.elementsHavePaymentDetails === true) {
+      return requireStripeElements(this.stripeService);
+    }
+
+    const stripe = this.stripeService.getStripe();
+
+    if (stripe == null) {
+      throw new Error(STRIPE_ELEMENTS_NOT_INITIALIZED_MESSAGE);
+    }
+
+    // Placeholder details: no payment is made with this group
+    return stripe.elements({ mode: 'setup', currency: 'usd' });
   }
 
   /**

@@ -21,7 +21,6 @@ import {
   StripeCheckoutPaymentElementOptions,
   StripeAddressElementOptions,
   StripeLinkAuthenticationElementOptions,
-  StripeCurrencySelectorElementOptions,
 } from '@stripe/stripe-js';
 import { ProgressStatus } from '../interfaces';
 
@@ -60,6 +59,11 @@ export type StripeServiceState = {
    * True when the current Elements instance was created with a PaymentIntent / SetupIntent client secret
    */
   elementsBoundToClientSecret?: boolean;
+  /**
+   * True when the current Elements instance was created with a client secret or with `elementsOptions` (mode).
+   * Stripe.js creates some elements only from such an instance.
+   */
+  elementsHavePaymentDetails?: boolean;
 };
 
 /**
@@ -133,12 +137,12 @@ export interface IStripeService {
    * Initialize Stripe.js with Checkout Session mode
    * @param publishableKey - Your Stripe publishable API key
    * @param checkoutSessionClientSecret - The client secret from Checkout Session
-   * @param options - Optional configuration
+   * @param options - Optional configuration. For the same session, options that are left out keep the value a peer gave
    */
   initializeWithCheckoutSession(
     publishableKey: string,
     checkoutSessionClientSecret: string,
-    options?: { stripeAccount?: string; applicationName?: string } & CheckoutSessionOptions,
+    options?: { stripeAccount?: string; applicationName?: string; adaptivePricing?: StripeCheckoutElementsSdkOptions['adaptivePricing'] } & CheckoutSessionOptions,
   ): Promise<void>;
 
   /**
@@ -323,7 +327,7 @@ export interface ICurrencySelectorElementManager {
   /**
    * Initialize and mount currency selector element
    */
-  initialize(containerElement: HTMLElement, options?: StripeCurrencySelectorElementOptions, onCurrencyChange?: (currency: string) => void): Promise<StripeCurrencySelectorElement>;
+  initialize(containerElement: HTMLElement, onCurrencyChange?: (currency: string) => void): Promise<StripeCurrencySelectorElement>;
 
   /**
    * Get mounted currency selector element
