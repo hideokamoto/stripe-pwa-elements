@@ -58,6 +58,9 @@ export class StripePaymentElement {
   // Incremented on every initStripe call so that a superseded call stops after its awaits
   private initGeneration = 0;
 
+  /** `unwatchedOptions` of the latest init call */
+  private startedOptions?: string;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?:
     | { kind: 'payment'; publishableKey: string; options?: PaymentElementInitStripeOptions }
@@ -112,6 +115,8 @@ export class StripePaymentElement {
 
     const generation = ++this.initGeneration;
 
+    this.startedOptions = this.unwatchedOptions();
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -151,6 +156,8 @@ export class StripePaymentElement {
     }
 
     const generation = ++this.initGeneration;
+
+    this.startedOptions = this.unwatchedOptions();
 
     await this.stripeService.initializeWithCheckoutSession(publishableKey, checkoutSessionClientSecret, {
       stripeAccount: options?.stripeAccount,
@@ -561,6 +568,11 @@ export class StripePaymentElement {
     this.checkoutSessionConfirmResult.emit(result);
   }
 
+  /** The props that Stripe.js can reject and that have no watcher to start again */
+  private unwatchedOptions(): string {
+    return JSON.stringify([this.appearance, this.customerSessionClientSecret, this.checkoutSessionDefaultValues]);
+  }
+
   componentWillRender() {
     const { publishableKey } = this.stripeService.state;
 
@@ -568,7 +580,7 @@ export class StripePaymentElement {
       return;
     }
 
-    if (!shouldRetryStripeInit(this.stripeService.state)) {
+    if (!shouldRetryStripeInit(this.stripeService.state, this.unwatchedOptions() !== this.startedOptions)) {
       return;
     }
 

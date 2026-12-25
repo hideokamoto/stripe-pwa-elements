@@ -16,4 +16,12 @@ describe('shouldRetryStripeInit', () => {
   it('returns false when Stripe.js rejected the setup, because the same call fails again', () => {
     expect(shouldRetryStripeInit({ loadStripeStatus: 'failure', loadError: integrationError('Invalid clientSecret') })).toBe(false);
   });
+
+  it('returns true for a rejected setup once its options changed', () => {
+    const loadError = integrationError('Invalid currency');
+
+    expect(shouldRetryStripeInit({ loadStripeStatus: 'failure', loadError }, true)).toBe(true);
+    expect(shouldRetryStripeInit({ loadStripeStatus: 'loading' }, true)).toBe(false);
+    expect(shouldRetryStripeInit({ loadStripeStatus: 'success' }, true)).toBe(false);
+  });
 });

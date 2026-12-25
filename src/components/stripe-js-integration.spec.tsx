@@ -7,7 +7,7 @@ import './stripe-express-checkout-element/stripe-express-checkout-element';
 import './stripe-link-authentication-element/stripe-link-authentication-element';
 import './stripe-payment-element/stripe-payment-element';
 import './stripe-payment-sheet/stripe-payment-sheet';
-import { createFakeStripe } from '../testing/fake-stripe';
+import { createFakeStripe, integrationError } from '../testing/fake-stripe';
 import { PollingMutationObserver } from '../testing/polling-mutation-observer';
 
 vi.mock('@stripe/stripe-js', () => ({ loadStripe: vi.fn() }));
@@ -33,6 +33,8 @@ describe('components on Stripe.js', () => {
 
     return page;
   };
+
+  const shown = () => [...fake.groups, ...fake.checkouts].flatMap(source => source.shown);
 
   beforeEach(() => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
@@ -208,17 +210,71 @@ describe('components on Stripe.js', () => {
       await settle(page);
 
       expect(loadStripe).toHaveBeenCalledTimes(2);
-      expect([...fake.groups, ...fake.checkouts].flatMap(({ shown }) => shown)).toContain(type);
+      expect(shown()).toEqual([type]);
     });
 
-    it.each([['stripe-card-element'], ['stripe-address-element'], ['stripe-link-authentication-element']])('%s with a secret key stops after one attempt', async tag => {
-      vi.mocked(loadStripe).mockImplementation(async () => {
-        throw Object.assign(new Error('You should not use your secret key with Stripe.js.'), { name: 'IntegrationError' });
+    it.each([
+      ['stripe-express-checkout-element', 'currency', { amount: 1000, currency: 'malformed' }, { currency: 'usd' }, 'expressCheckout'],
+      ['stripe-payment-element', 'appearance', { intentClientSecret: 'pi_1_secret_1', appearance: 'malformed' }, { appearance: { theme: 'night' } }, 'payment'],
+      [
+        'stripe-payment-element',
+        'checkoutSessionDefaultValues',
+        { checkoutSessionClientSecret: SECRET, checkoutSessionDefaultValues: 'malformed' },
+        { checkoutSessionDefaultValues: undefined },
+        'payment',
+      ],
+    ])('%s with a malformed %s stops after one attempt and starts when the value is corrected', async (tag, _prop, malformed, corrected, type) => {
+      const page = await open(`<${tag}></${tag}>`);
+
+      Object.assign(page.root, malformed, { publishableKey: 'pk_test_xxx' });
+      await settle(page);
+      expect(loadStripe).toHaveBeenCalledTimes(1);
+
+      Object.assign(page.root, corrected);
+      await settle(page);
+
+      expect(shown()).toEqual([type]);
+    });
+
+    it('starts again when the value is corrected before Stripe.js rejects it', async () => {
+      let finishLoading: (stripe: any) => void;
+
+      vi.mocked(loadStripe).mockReturnValueOnce(new Promise(resolve => (finishLoading = resolve)));
+
+      const page = await open('<stripe-express-checkout-element publishable-key="pk_test_xxx" amount="1000" currency="malformed"></stripe-express-checkout-element>');
+
+      page.root.setAttribute('currency', 'usd');
+      await settle(page);
+      finishLoading(fake.stripe);
+      await settle(page);
+
+      expect(shown()).toEqual(['expressCheckout']);
+    });
+
+    it.each([
+      ['stripe-card-element', ['cardNumber', 'cardExpiry', 'cardCvc']],
+      ['stripe-address-element', ['address']],
+      ['stripe-link-authentication-element', ['linkAuthentication']],
+    ])('%s with a secret key stops after one attempt and starts once when the key is corrected', async (tag, types) => {
+      vi.mocked(loadStripe).mockImplementation(async key => {
+        if (key.startsWith('sk_')) {
+          throw integrationError('You should not use your secret key with Stripe.js.');
+        }
+
+        return fake.stripe as any;
       });
 
-      await open(`<${tag} publishable-key="sk_test_xxx"></${tag}>`);
+      const page = await open(`<${tag} publishable-key="sk_test_xxx"></${tag}>`);
+      const loaded = vi.fn();
 
+      page.root.addEventListener('stripeLoaded', loaded);
       expect(loadStripe).toHaveBeenCalledTimes(1);
+
+      page.root.setAttribute('publishable-key', 'pk_test_xxx');
+      await settle(page);
+
+      expect(shown()).toEqual(types);
+      expect(loaded).toHaveBeenCalledTimes(1);
     });
   });
 

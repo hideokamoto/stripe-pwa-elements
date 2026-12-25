@@ -48,7 +48,8 @@ Promise resolving to the lowercase currency code of the Checkout Session (e.g., 
 ### `initStripe(publishableKey: string, options?: InitStripeOptions) => Promise<void>`
 
 Get Stripe.js, and initialize elements.
-Without a client secret, the call waits until `clientSecret` is set.
+Without a client secret the call resolves at once, and the element starts when `clientSecret` is set.
+Listen to `stripeLoaded` to know when it is ready.
 
 #### Parameters
 

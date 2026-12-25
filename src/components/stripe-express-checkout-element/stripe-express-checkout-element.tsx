@@ -36,6 +36,12 @@ export class StripeExpressCheckoutElement {
   // Injected dependencies
   private stripeService!: IStripeService;
 
+  /** `elementsOptions` of the latest initStripe call */
+  private startedElementsOptions?: string;
+
+  /** Identifies the latest initStripe call */
+  private initGeneration = 0;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -230,19 +236,28 @@ export class StripeExpressCheckoutElement {
       return;
     }
 
+    const generation = ++this.initGeneration;
+    const elementsOptions = this.buildElementsOptions();
+
+    this.startedElementsOptions = JSON.stringify(elementsOptions);
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
       clientSecret: this.clientSecret,
-      elementsOptions: this.buildElementsOptions(),
+      elementsOptions,
     });
 
     emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
-    await whenStripeLoaded(this.stripeService, async () => {
-      await this.initElement();
-      this.stripeLoadedEventHandler();
-    });
+    await whenStripeLoaded(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
   }
 
   /**
@@ -425,7 +440,7 @@ export class StripeExpressCheckoutElement {
       return;
     }
 
-    if (!shouldRetryStripeInit(this.stripeService.state)) {
+    if (!shouldRetryStripeInit(this.stripeService.state, JSON.stringify(this.buildElementsOptions()) !== this.startedElementsOptions)) {
       return;
     }
 

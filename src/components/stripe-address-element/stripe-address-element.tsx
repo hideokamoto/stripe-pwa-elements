@@ -37,6 +37,9 @@ export class StripeAddressElement {
   private stripeService!: IStripeService;
   private addressElementManager!: IAddressElementManager;
 
+  /** Identifies the latest initStripe call */
+  private initGeneration = 0;
+
   /** initStripe called before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -87,6 +90,8 @@ export class StripeAddressElement {
       return;
     }
 
+    const generation = ++this.initGeneration;
+
     await this.stripeService.initialize(publishableKey, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -94,10 +99,14 @@ export class StripeAddressElement {
 
     emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
-    await whenStripeLoaded(this.stripeService, async () => {
-      await this.initElement();
-      this.stripeLoadedEventHandler();
-    });
+    await whenStripeLoaded(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
   }
 
   /**

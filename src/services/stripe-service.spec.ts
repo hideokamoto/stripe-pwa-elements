@@ -540,9 +540,23 @@ describe('StripeServiceClass', () => {
 
       it('keeps the options that a later peer leaves out', async () => {
         await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', peerOptions);
-        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { elementsOptions: undefined, defaultValues: undefined });
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { applicationName: 'peer-app' });
 
         expect(mockStripe.initCheckoutElementsSdk).toHaveBeenLastCalledWith({ clientSecret: 'cs_test_secret', ...peerOptions });
+      });
+
+      it('clears the options that a later peer sets to undefined', async () => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', peerOptions);
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { elementsOptions: undefined, defaultValues: undefined });
+
+        expect(mockStripe.initCheckoutElementsSdk).toHaveBeenLastCalledWith({ clientSecret: 'cs_test_secret', adaptivePricing: { allowed: true } });
+      });
+
+      it('keeps the connected account that a later peer leaves out', async () => {
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { stripeAccount: 'acct_xxx' });
+        await service.initializeWithCheckoutSession('pk_test_xxx', 'cs_test_secret', { adaptivePricing: { allowed: true } });
+
+        expect(service.state.stripeAccount).toBe('acct_xxx');
       });
 
       it('uses the options that a later peer gives', async () => {
@@ -780,6 +794,18 @@ describe('StripeServiceClass', () => {
       service.dispose();
 
       expect(mockStore.dispose).toHaveBeenCalled();
+    });
+
+    it('keeps nothing of a listener that was already unsubscribed', () => {
+      const dispose = vi.fn();
+
+      vi.mocked(mockStore.onChange).mockReturnValueOnce(dispose);
+
+      service.onChange('loadStripeStatus', vi.fn())();
+      expect(dispose).toHaveBeenCalledTimes(1);
+
+      service.dispose();
+      expect(dispose).toHaveBeenCalledTimes(1);
     });
 
     it('disposes onChange listeners registered with the store', () => {

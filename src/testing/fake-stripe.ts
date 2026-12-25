@@ -60,13 +60,18 @@ class FakeElementRegistry {
 }
 
 export class FakeElementsGroup extends FakeElementRegistry {
-  constructor(readonly options?: { clientSecret?: string; mode?: string; currency?: string }) {
+  constructor(readonly options?: { clientSecret?: string; mode?: string; currency?: string; appearance?: unknown }) {
     super();
   }
 
-  create(type: string, options?: unknown) {
+  /** A group allows one element of each type, and one address per mode, until it is destroyed; `unmount()` is not enough */
+  create(type: string, options?: { mode?: string }) {
     if (type === 'linkAuthentication' && this.options?.clientSecret == null && this.options?.mode == null) {
       throw integrationError('A clientSecret or mode is required.');
+    }
+
+    if (this.elements.some(element => element.type === type && (element.options as typeof options)?.mode === options?.mode && !element.destroyed)) {
+      throw integrationError(`Can only create one Element of type ${type}.`);
     }
 
     return this.add(type, options);
@@ -143,6 +148,14 @@ export const createFakeStripe = () => {
           throw integrationError('Invalid value for elements(): clientSecret should be a client secret of a PaymentIntent or SetupIntent.');
         }
 
+        if (options?.currency != null && !/^[a-z]{3}$/.test(options.currency)) {
+          throw integrationError('Invalid value for elements(): currency.');
+        }
+
+        if (options?.appearance != null && typeof options.appearance !== 'object') {
+          throw integrationError('Invalid value for elements(): appearance should be an object.');
+        }
+
         const group = new FakeElementsGroup(options);
 
         groups.push(group);
@@ -152,6 +165,10 @@ export const createFakeStripe = () => {
       initCheckoutElementsSdk: (options: ConstructorParameters<typeof FakeCheckout>[0]) => {
         if (!/^cs_\w+_secret_\w+$/.test(options.clientSecret)) {
           throw integrationError('Invalid value for initCheckoutElementsSdk(): clientSecret.');
+        }
+
+        if (options.defaultValues != null && typeof options.defaultValues !== 'object') {
+          throw integrationError('Invalid value for initCheckoutElementsSdk(): options.defaultValues should be an object.');
         }
 
         const checkout = new FakeCheckout(options);

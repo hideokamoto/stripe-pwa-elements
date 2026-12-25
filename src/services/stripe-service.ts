@@ -40,7 +40,7 @@ class StripeServiceClass implements IStripeService {
   /** Incremented on every init so that a slower, older call cannot overwrite newer state */
   private initGeneration = 0;
 
-  private changeListeners: Map<string, Array<() => void>> = new Map();
+  private changeListeners = new Set<() => void>();
 
   /**
    * Get the reactive state object
@@ -59,14 +59,15 @@ class StripeServiceClass implements IStripeService {
   onChange<K extends keyof StripeServiceState>(key: K, callback: (newValue: StripeServiceState[K]) => void): () => void {
     const dispose = this.store.onChange(key, callback);
 
-    // Track listeners for cleanup
-    if (!this.changeListeners.has(key as string)) {
-      this.changeListeners.set(key as string, []);
-    }
+    // A shared service outlives its components, so it must not hold on to a listener that is gone
+    const unsubscribe = () => {
+      dispose();
+      this.changeListeners.delete(unsubscribe);
+    };
 
-    this.changeListeners.get(key as string).push(dispose);
+    this.changeListeners.add(unsubscribe);
 
-    return dispose;
+    return unsubscribe;
   }
 
   /**
@@ -174,7 +175,7 @@ class StripeServiceClass implements IStripeService {
    * Initialize Stripe.js client with Checkout Session mode
    * @param publishableKey - Your Stripe publishable API key
    * @param checkoutSessionClientSecret - The client secret from Checkout Session
-   * @param options - Optional configuration. For the same session, options that are left out keep the value a peer gave
+   * @param options - Optional configuration. For the same session, an option that is left out keeps the value a peer gave, and `undefined` clears it
    */
   async initializeWithCheckoutSession(
     publishableKey: string,
@@ -182,20 +183,16 @@ class StripeServiceClass implements IStripeService {
     options?: { stripeAccount?: string; applicationName?: string; adaptivePricing?: StripeCheckoutElementsSdkOptions['adaptivePricing'] } & CheckoutSessionOptions,
   ): Promise<void> {
     const generation = ++this.initGeneration;
+    const { stripeAccount, applicationName: _applicationName, ...sessionOptions } = options ?? {};
     const peerOptions = this.checkoutOptions?.clientSecret === checkoutSessionClientSecret ? this.checkoutOptions : undefined;
-    const checkoutOptions: StripeCheckoutElementsSdkOptions = {
-      clientSecret: checkoutSessionClientSecret,
-      elementsOptions: options?.elementsOptions ?? peerOptions?.elementsOptions,
-      defaultValues: options?.defaultValues ?? peerOptions?.defaultValues,
-      adaptivePricing: options?.adaptivePricing ?? peerOptions?.adaptivePricing,
-    };
+    const checkoutOptions: StripeCheckoutElementsSdkOptions = { ...peerOptions, ...sessionOptions, clientSecret: checkoutSessionClientSecret };
 
     this.store.state.publishableKey = publishableKey;
     this.store.state.isCheckoutSession = true;
     this.checkoutOptions = checkoutOptions;
     this.assignAccountAndApplicationName(options);
 
-    await this.loadAndMountStripe(publishableKey, options?.stripeAccount, generation, 'Failed to initialize Stripe Checkout:', stripe => {
+    await this.loadAndMountStripe(publishableKey, stripeAccount, generation, 'Failed to initialize Stripe Checkout:', stripe => {
       this.store.state.checkout = stripe.initCheckoutElementsSdk(checkoutOptions);
       this.store.state.elements = undefined;
       this.store.state.elementsBoundToClientSecret = false;
@@ -308,10 +305,7 @@ class StripeServiceClass implements IStripeService {
    */
   dispose(): void {
     // Dispose all onChange listeners
-    this.changeListeners.forEach(listeners => {
-      listeners.forEach(dispose => dispose());
-    });
-    this.changeListeners.clear();
+    this.changeListeners.forEach(unsubscribe => unsubscribe());
 
     // Dispose the store
     this.store.dispose();

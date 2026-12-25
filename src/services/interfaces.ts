@@ -137,7 +137,7 @@ export interface IStripeService {
    * Initialize Stripe.js with Checkout Session mode
    * @param publishableKey - Your Stripe publishable API key
    * @param checkoutSessionClientSecret - The client secret from Checkout Session
-   * @param options - Optional configuration. For the same session, options that are left out keep the value a peer gave
+   * @param options - Optional configuration. For the same session, an option that is left out keeps the value a peer gave, and `undefined` clears it
    */
   initializeWithCheckoutSession(
     publishableKey: string,

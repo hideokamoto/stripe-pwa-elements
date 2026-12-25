@@ -566,9 +566,8 @@ export class StripePaymentSheet {
       await this.stripeService.initializeWithCheckoutSession(this.publishableKey, clientSecret, {
         stripeAccount: this.stripeAccount,
         applicationName: this.applicationName,
-        // `{}` clears the earlier value; an option that is left out keeps it
-        elementsOptions: toCheckoutElementsOptions(this.options) ?? {},
-        defaultValues: toCheckoutDefaultValues(this.options) ?? {},
+        elementsOptions: toCheckoutElementsOptions(this.options),
+        defaultValues: toCheckoutDefaultValues(this.options),
       });
 
       if (generation !== this.sheet.generation) {

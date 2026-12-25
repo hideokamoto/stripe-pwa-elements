@@ -305,7 +305,7 @@ export namespace Components {
          */
         "handleCurrencyChange"?: CurrencySelectorChangeHandler;
         /**
-          * Get Stripe.js, and initialize elements. Without a client secret, the call waits until `clientSecret` is set.
+          * Get Stripe.js, and initialize elements. Without a client secret the call resolves at once, and the element starts when `clientSecret` is set. Listen to `stripeLoaded` to know when it is ready.
           * @param publishableKey - Your Stripe publishable API key
           * @param options - Optional initialization options (e.g., stripeAccount)
           * @example ``` const stripeCurrencySelector = document.createElement('stripe-currency-selector'); customElements  .whenDefined('stripe-currency-selector')  .then(() => {    stripeCurrencySelector.initStripe('pk_test_XXXXXXXXX')  }) ```

@@ -26,6 +26,9 @@ export class StripeCurrencySelector {
   // Injected dependencies
   private stripeService!: IStripeService;
 
+  /** Identifies the latest initStripe call */
+  private initGeneration = 0;
+
   /** initStripe called before the client secret is set, or before the service exists (custom-elements build, before componentWillLoad) */
   private pendingStripeInit?: { publishableKey: string; options?: InitStripeOptions };
 
@@ -127,7 +130,8 @@ export class StripeCurrencySelector {
 
   /**
    * Get Stripe.js, and initialize elements.
-   * Without a client secret, the call waits until `clientSecret` is set.
+   * Without a client secret the call resolves at once, and the element starts when `clientSecret` is set.
+   * Listen to `stripeLoaded` to know when it is ready.
    * @param publishableKey - Your Stripe publishable API key
    * @param options - Optional initialization options (e.g., stripeAccount)
    * @example
@@ -149,6 +153,8 @@ export class StripeCurrencySelector {
 
     this.pendingStripeInit = undefined;
 
+    const generation = ++this.initGeneration;
+
     await this.stripeService.initializeWithCheckoutSession(publishableKey, this.clientSecret, {
       stripeAccount: options?.stripeAccount,
       applicationName: this.applicationName,
@@ -157,10 +163,14 @@ export class StripeCurrencySelector {
 
     emitStripeLoadFailedIfNeeded(this.stripeService, error => this.stripeLoadFailed.emit(error));
 
-    await whenStripeLoaded(this.stripeService, async () => {
-      await this.initElement();
-      this.stripeLoadedEventHandler();
-    });
+    await whenStripeLoaded(
+      this.stripeService,
+      async () => {
+        await this.initElement();
+        this.stripeLoadedEventHandler();
+      },
+      () => generation === this.initGeneration,
+    );
   }
 
   /**
