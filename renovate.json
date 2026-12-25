@@ -3,8 +3,8 @@
   "extends": ["github>hideokamoto/renovate-config"],
   "packageRules": [
     {
-      "description": "Documentation and example apps are not part of the published npm package, so their updates stay manual.",
-      "matchFileNames": ["docs/**", "examples/**"],
+      "description": "Documentation, the component catalog and example apps are not part of the published npm package, so their updates stay manual.",
+      "matchFileNames": ["docs/**", "examples/**", "catalog/**"],
       "automerge": false
     }
   ]

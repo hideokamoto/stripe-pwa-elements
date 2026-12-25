@@ -19,6 +19,8 @@ Install the skill into a project with \`npx skills add hideokamoto/stripe-pwa-el
 export default defineConfig({
 	site,
 	adapter: cloudflare({ prerenderEnvironment: 'node' }),
+	// Starlight adds the locale to sidebar links. The catalog (built from ../catalog into public/catalog) has no locales.
+	redirects: { '/en/catalog': '/catalog/' },
 	integrations: [
 		mermaid({
 			autoTheme: true,
@@ -49,7 +51,10 @@ export default defineConfig({
 				{
 					label: 'Components',
 					translations: { ja: 'コンポーネント' },
-					items: [{ autogenerate: { directory: 'components' } }],
+					items: [
+						{ label: 'Component catalog', link: '/catalog/', translations: { ja: 'コンポーネントカタログ' } },
+						{ autogenerate: { directory: 'components' } },
+					],
 				},
 			],
 		}),

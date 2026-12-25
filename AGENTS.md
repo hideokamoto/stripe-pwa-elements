@@ -24,6 +24,7 @@ Japanese docs: [AI コーディングエージェント](https://stripe-pwa-elem
 | Agent guardrail scripts | — | `pnpm run check:agent` (deprecated demo usage, secret patterns, `StripeServiceClass` DI) |
 | Example bundle smoke | [`example/`](example/) | `pnpm run build && pnpm run example:copy && pnpm run check:example-smoke` (also in CI build job) |
 | Per-component demo index | [`example/FEATURE_MAP.md`](example/FEATURE_MAP.md) | `pnpm run example:serve` after `example:copy` |
+| Component catalog (states, args tables) | [`catalog/`](catalog/) | `pnpm run catalog:dev`; `docs:build` publishes it at `/catalog/` (not a PR check) |
 | Canonical interactive demos | [`examples/codesandbox`](examples/codesandbox/) | `pnpm -C examples/codesandbox dev` |
 | Static HTML copies | [`example/`](example/) via `example:copy` | Not the source of truth — see [`example/README.md`](example/README.md) |
 | Real browser + Stripe.js | [`e2e/stripe/`](e2e/stripe/) | `pnpm run verify:agent -- --stripe-e2e` after default steps (optional, not in default CI) |
