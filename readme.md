@@ -8,6 +8,8 @@
 
 Framework-agnostic Stripe payment components built with Web Components. Works with any web framework — React, Vue, Angular, Svelte, or plain HTML.
 
+`stripe-pwa-elements` gets about 93,000 downloads a month from npm (as of December 27, 2026). The npm downloads badge above shows the current number.
+
 Contributing with a coding agent? See [`AGENTS.md`](AGENTS.md) and run `pnpm run verify:agent` before opening a PR.
 
 > **Note:** The current npm package is **`stripe-pwa-elements`** (this repo).
@@ -28,9 +30,9 @@ See [`examples/codesandbox`](examples/codesandbox) for details.
 
 ## Used in production
 
-[![capacitor-community/stripe](https://img.shields.io/badge/capacitor--community%2Fstripe-4000%2B%20weekly%20downloads-brightgreen)](https://github.com/capacitor-community/stripe)
+[![@capacitor-community/stripe weekly npm downloads](https://img.shields.io/npm/dw/%40capacitor-community%2Fstripe.svg?label=%40capacitor-community%2Fstripe)](https://www.npmjs.com/package/@capacitor-community/stripe)
 
-This library powers the Web implementation of [`@capacitor-community/stripe`](https://github.com/capacitor-community/stripe), which receives 4,000+ weekly downloads. If you use Capacitor for cross-platform apps, `stripe-pwa-elements` handles all Stripe UI on the web layer.
+This library powers the Web implementation of [`@capacitor-community/stripe`](https://github.com/capacitor-community/stripe), which gets about 30,000 weekly npm downloads (as of December 27, 2026; the badge above shows the current number). If you use Capacitor for cross-platform apps, `stripe-pwa-elements` handles all Stripe UI on the web layer.
 
 ## Why stripe-pwa-elements?
 
@@ -112,9 +114,9 @@ The component emits a `defaultFormSubmitResult` event when the payment completes
 
 ### Trust signal
 
-[![capacitor-community/stripe — 4000+ weekly downloads](https://img.shields.io/badge/capacitor--community%2Fstripe-4000%2B%20weekly%20downloads-brightgreen)](https://github.com/capacitor-community/stripe)
+[![@capacitor-community/stripe weekly npm downloads](https://img.shields.io/npm/dw/%40capacitor-community%2Fstripe.svg?label=%40capacitor-community%2Fstripe)](https://www.npmjs.com/package/@capacitor-community/stripe)
 
-Used in production as the web layer of [`@capacitor-community/stripe`](https://github.com/capacitor-community/stripe), which sees 4,000+ weekly npm downloads across Capacitor-powered iOS and Android apps.
+Used in production as the web layer of [`@capacitor-community/stripe`](https://github.com/capacitor-community/stripe), the Stripe plugin for Capacitor apps. The badge above shows its current weekly npm downloads.
 
 ## Features
 
